@@ -241,6 +241,31 @@ class ApiClient {
     }
   }
 
+  Future<List<JsonMap>> searchNearbyPlaces(double lat, double lng) async {
+    try {
+      final uri = Uri.parse(
+        'https://nominatim.openstreetmap.org/search'
+        '?format=json&limit=12&accept-language=ja'
+        '&viewbox=${lng - 0.01},${lat + 0.01},${lng + 0.01},${lat - 0.01}&bounded=1',
+      );
+      final res = await http.get(
+        uri,
+        headers: {'User-Agent': 'OshiMapApp/1.0'},
+      );
+      if (res.statusCode != 200) return [];
+      final items = jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
+      return items.map((item) => <String, dynamic>{
+        'name': item['name']?.toString().isNotEmpty == true
+            ? item['name'].toString()
+            : item['display_name']?.toString().split(',').first ?? '場所',
+        'address': item['display_name']?.toString() ?? '',
+        'type': item['type']?.toString() ?? '',
+      }).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
   Future<JsonMap> createOfficialSpot({
     required int groupId,
     required String spotType,

@@ -482,6 +482,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
         colorScheme: ColorScheme.fromSeed(seedColor: _themeColor),
         useMaterial3: true,
         fontFamily: 'Noto Sans JP',
+        fontFamilyFallback: const ['Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', 'sans-serif'],
       ),
       home: _isLoggedIn
           ? MainHomeScreen(
@@ -648,6 +649,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   final TextEditingController _placeSearchController = TextEditingController();
   List<JsonMap> _placeSearchResults = [];
   bool _isSearchingPlace = false;
+  bool _isReloading = false;
+  String? _reloadError;
 
   static const _expenseCategories = [
     'チケット',
@@ -730,35 +733,74 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       return dLat < 0.002 && dLng < 0.002;
     }).toList();
     final reverseLabel = await widget.api.reverseGeocode(lat, lng);
+    final nearbyPlaces = await widget.api.searchNearbyPlaces(lat, lng);
     if (!mounted) return;
     await showModalBottomSheet<void>(
       context: context,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('選択した場所', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 10),
-            Text('緯度: ${lat.toStringAsFixed(6)}'),
-            Text('経度: ${lng.toStringAsFixed(6)}'),
-            if (nearby.isNotEmpty) ...[
-              const SizedBox(height: 12),
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Text(
-                nearby.first['place_name']?.toString() ??
-                    nearby.first['title']?.toString() ??
-                    '近くのスポット',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                nearby.isNotEmpty
+                    ? (nearby.first['place_name']?.toString() ?? nearby.first['title']?.toString() ?? '選択した場所')
+                    : (nearbyPlaces.isNotEmpty ? nearbyPlaces.first['name'].toString() : '選択した場所'),
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 12),
+              const Text('住所', style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Text(reverseLabel ?? '住所情報を取得できませんでした'),
+              const SizedBox(height: 12),
+              const Text('周辺の建物・ランドマーク・駅・POI', style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              if (nearbyPlaces.isEmpty && nearby.isEmpty)
+                const Text('周辺スポットは見つかりませんでした')
+              else
+                ...[
+                  ...nearbyPlaces.take(8).map((place) => ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.place_outlined),
+                    title: Text(place['name'].toString()),
+                    subtitle: Text(place['address'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  )),
+                  ...nearby.take(5).map((pin) => ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.location_on),
+                    title: Text(pin['place_name']?.toString() ?? pin['title']?.toString() ?? '聖地'),
+                  )),
+                ],
+              const SizedBox(height: 12),
+              const Text('座標', style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Text('緯度 ${lat.toStringAsFixed(6)}  /  経度 ${lng.toStringAsFixed(6)}'),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton.icon(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    final title = nearby.isNotEmpty
+                        ? (nearby.first['place_name']?.toString() ?? nearby.first['title']?.toString())
+                        : (nearbyPlaces.isNotEmpty ? nearbyPlaces.first['name']?.toString() : null);
+                    _showAddPinDialog(lat, lng, initialTitle: title ?? '選択した場所', initialMemo: reverseLabel);
+                  },
+                  icon: const Icon(Icons.add_location_alt),
+                  label: const Text('聖地ピンを追加'),
+                ),
               ),
             ],
-            if (reverseLabel != null) ...[
-              const SizedBox(height: 12),
-              const Text('住所・場所', style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 4),
-              Text(reverseLabel),
-            ],
-          ],
+          ),
         ),
       ),
     );
@@ -876,6 +918,24 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       });
     } catch (e) {
       _showError(e);
+    }
+  }
+
+  Future<void> _refreshAllData() async {
+    if (!mounted) return;
+    setState(() {
+      _isReloading = true;
+      _reloadError = null;
+    });
+    try {
+      await Future.wait([
+        _loadActivity(),
+        _loadPinsAndRankings(),
+      ]);
+    } catch (e) {
+      if (mounted) setState(() => _reloadError = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _isReloading = false);
     }
   }
 
@@ -1991,23 +2051,186 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     );
   }
 
+  Future<void> _showCreatePostDialog() async {
+    final textController = TextEditingController();
+    final placeController = TextEditingController();
+    final selectedImages = <({String name, Uint8List bytes})>[];
+    double? lat;
+    double? lng;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('投稿を追加', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: textController,
+                    maxLines: 5,
+                    decoration: const InputDecoration(labelText: '本文', hintText: '推し活の思い出を入力', border: OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: selectedImages.length >= 4
+                        ? null
+                        : () async {
+                            final files = await ImagePicker().pickMultiImage(limit: 4 - selectedImages.length, maxWidth: 1600, imageQuality: 85);
+                            for (final file in files) {
+                              if (selectedImages.length >= 4) break;
+                              selectedImages.add((name: file.name, bytes: await file.readAsBytes()));
+                            }
+                            setSheetState(() {});
+                          },
+                    icon: const Icon(Icons.add_photo_alternate),
+                    label: Text('写真を追加 (${selectedImages.length}/4)'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: placeController,
+                    decoration: const InputDecoration(
+                      labelText: '場所（任意）',
+                      hintText: '例: 横浜アリーナ',
+                      prefixIcon: Icon(Icons.location_on_outlined),
+                      border: OutlineInputBorder(),
+                    ),
+                    onChanged: (_) => setSheetState(() {}),
+                  ),
+                  if (lat != null && lng != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text('位置情報: ${lat!.toStringAsFixed(5)}, ${lng!.toStringAsFixed(5)}'),
+                    ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: const Text('キャンセル'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: textController.text.trim().isEmpty && selectedImages.isEmpty
+                              ? null
+                              : () async {
+                                  final groupId = _activeGroupId;
+                                  if (groupId == null) {
+                                    Navigator.pop(ctx);
+                                    _showError('推しグループを選択してください');
+                                    return;
+                                  }
+                                  try {
+                                    final photoUrls = <String>[];
+                                    for (final image in selectedImages) {
+                                      photoUrls.add(await widget.api.uploadImage(image.bytes, image.name));
+                                    }
+                                    if (lat != null && lng != null) {
+                                      await widget.api.createPin(
+                                        groupId: groupId,
+                                        placeName: placeController.text.trim().isEmpty ? '投稿場所' : placeController.text.trim(),
+                                        lat: lat ?? 0,
+                                        lng: lng ?? 0,
+                                        status: 'VISITED',
+                                        memo: textController.text.trim().isEmpty ? null : textController.text.trim(),
+                                        photoUrls: photoUrls,
+                                      );
+                                    } else {
+                                      _pins = [
+                                        ..._pins,
+                                        <String, dynamic>{
+                                          'id': -DateTime.now().millisecondsSinceEpoch,
+                                          'group_id': groupId,
+                                          'username': _me?['username'] ?? 'ユーザー',
+                                          'place_name': '',
+                                          'memo': textController.text.trim(),
+                                          'photos': photoUrls,
+                                          'status': 'VISITED',
+                                          'like_count': 0,
+                                        },
+                                      ];
+                                      if (mounted) setState(() {});
+                                    }
+                                    if (!ctx.mounted) return;
+                                    Navigator.pop(ctx);
+                                    await _loadPinsAndRankings();
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('投稿を追加しました')));
+                                    }
+                                  } catch (e) {
+                                    _showError(e);
+                                  }
+                                },
+                          child: const Text('投稿する'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildTimelineTab() {
     final timelinePins = _pins.where((pin) {
       if (_activeGroupId == null) return false;
       return pin['group_id'] == _activeGroupId || pin['group_id'] == null;
     }).toList();
     if (timelinePins.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(16),
-          child: Text('まだ投稿がありません。推しマップから聖地を投稿しよう！', textAlign: TextAlign.center),
+      return RefreshIndicator(
+        onRefresh: _refreshAllData,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            SizedBox(
+              height: 48,
+              child: FilledButton.icon(
+                onPressed: _showCreatePostDialog,
+                icon: const Icon(Icons.add),
+                label: const Text('投稿を追加'),
+              ),
+            ),
+            const SizedBox(height: 24),
+            const Center(child: Text('まだ投稿がありません。推しマップから聖地を投稿しよう！', textAlign: TextAlign.center)),
+          ],
         ),
       );
     }
-    return ListView.builder(
-      padding: const EdgeInsets.all(12),
-      itemCount: timelinePins.length,
+    return RefreshIndicator(
+      onRefresh: _refreshAllData,
+      child: ListView.builder(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+      itemCount: timelinePins.length + 1,
       itemBuilder: (context, index) {
+        if (index == 0) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: SizedBox(
+              height: 48,
+              child: FilledButton.icon(
+                onPressed: _showCreatePostDialog,
+                icon: const Icon(Icons.add),
+                label: const Text('投稿を追加'),
+              ),
+            ),
+          );
+        }
+        index -= 1;
         final pin = timelinePins[index] as Map<String, dynamic>;
         final photos = (pin['photos'] as List?)?.map((e) => e.toString()).toList() ?? <String>[];
         final visited = pin['status'] == 'VISITED';
@@ -2076,6 +2299,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
           ),
         );
       },
+      ),
     );
   }
 
@@ -2096,7 +2320,23 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     Expanded(child: IndexedStack(index: _oshiActivityTab, children: [_buildTodoTab(), _buildExpenseTab(), _buildTimelineTab(), _buildRankingTab()])),
   ]));
 
-  Widget _buildSettingsTab() => Container(decoration: _wallpaperDecoration(), child: ListView(padding: const EdgeInsets.all(16), children: [
+  Widget _buildSettingsTab() => Container(
+    decoration: _wallpaperDecoration(),
+    child: RefreshIndicator(
+      onRefresh: _refreshAllData,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+        children: [
+          if (_reloadError != null)
+            Card(
+              color: Colors.red.withValues(alpha: 0.08),
+              child: ListTile(
+                leading: const Icon(Icons.error_outline, color: Colors.red),
+                title: const Text('データを読み込めませんでした'),
+                subtitle: Text(_reloadError!),
+                trailing: TextButton(onPressed: _refreshAllData, child: const Text('再試行')),
+              ),
+            ),
     _buildOshiSettingsTab(),
     const Divider(),
     Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -2162,7 +2402,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     ),
     const SizedBox(height: 24),
     SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: widget.onLogout, icon: const Icon(Icons.logout), label: const Text('ログアウト'))),
-  ]));
+        ],
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -2175,6 +2418,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         backgroundColor: widget.themeColor.withValues(alpha: 0.15),
         actions: _tabIndex == 0
             ? [
@@ -2212,11 +2458,16 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
           ],
         ),
       ),
-      body: IndexedStack(
-        index: _tabIndex,
-        children: [
-          _buildActivityTab(),
-          Stack(
+      body: SafeArea(
+        top: true,
+        bottom: false,
+        child: Stack(
+          children: [
+            IndexedStack(
+              index: _tabIndex,
+              children: [
+                RefreshIndicator(onRefresh: _refreshAllData, child: _buildActivityTab()),
+                Stack(
             children: [
               Column(
                 children: [
@@ -2338,11 +2589,39 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               ),
             ],
           ),
-          OshipediaScreen(api: widget.api, themeColor: widget.themeColor),
-          _buildSettingsTab(),
-        ],
+                OshipediaScreen(api: widget.api, themeColor: widget.themeColor),
+                _buildSettingsTab(),
+              ],
+            ),
+            if (_isReloading)
+              Positioned(
+                top: 12,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Card(
+                    elevation: 4,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: const [
+                          SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                          SizedBox(width: 10),
+                          Text('Reload'),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: NavigationBar(
+        height: 64,
         selectedIndex: _tabIndex,
         onDestinationSelected: (idx) {
           setState(() => _tabIndex = idx);
@@ -2355,6 +2634,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
           NavigationDestination(icon: Icon(Icons.menu_book), label: '推しWiki'),
           NavigationDestination(icon: Icon(Icons.settings), label: '設定'),
         ],
+        ),
       ),
     );
   }
