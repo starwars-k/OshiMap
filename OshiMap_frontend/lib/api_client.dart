@@ -1,10 +1,11 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-typedef HeaderMap = Map<String,String>;
-typedef JsonMap = Map<String,dynamic>;
+typedef HeaderMap = Map<String, String>;
+typedef JsonMap = Map<String, dynamic>;
 
 class ApiClient {
   static const String defaultBaseUrl = String.fromEnvironment(
@@ -32,7 +33,7 @@ class ApiClient {
   }
 
   Future<HeaderMap> _headers({bool auth = false}) async {
-    final headers = <String,String>{'Content-Type': 'application/json'};
+    final headers = <String, String>{'Content-Type': 'application/json'};
     if (auth) {
       final token = await getToken();
       if (token != null) {
@@ -46,7 +47,11 @@ class ApiClient {
     final res = await http.post(
       Uri.parse('$baseUrl/auth/signup'),
       headers: await _headers(),
-      body: jsonEncode({'username': username, 'email': email, 'password': password}),
+      body: jsonEncode({
+        'username': username,
+        'email': email,
+        'password': password,
+      }),
     );
     final data = jsonDecode(res.body) as JsonMap;
     if (res.statusCode == 201) {
@@ -71,7 +76,10 @@ class ApiClient {
   }
 
   Future<List<dynamic>> getGroups() async {
-    final res = await http.get(Uri.parse('$baseUrl/groups'), headers: await _headers());
+    final res = await http.get(
+      Uri.parse('$baseUrl/groups'),
+      headers: await _headers(),
+    );
     if (res.statusCode == 200) {
       return (jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>?) ?? [];
     }
@@ -111,7 +119,12 @@ class ApiClient {
     throw Exception('Failed to load oshis');
   }
 
-  Future<void> addUserOshi(int groupId, {int? memberId, required String startedAt, bool isPrimary = true}) async {
+  Future<void> addUserOshi(
+    int groupId, {
+    int? memberId,
+    required String startedAt,
+    bool isPrimary = true,
+  }) async {
     final res = await http.post(
       Uri.parse('$baseUrl/users/me/oshis'),
       headers: await _headers(auth: true),
@@ -128,7 +141,12 @@ class ApiClient {
     }
   }
 
-  Future<void> updateUserOshi(int oshiId, {int? memberId, required String startedAt, bool isPrimary = true}) async {
+  Future<void> updateUserOshi(
+    int oshiId, {
+    int? memberId,
+    required String startedAt,
+    bool isPrimary = true,
+  }) async {
     final res = await http.put(
       Uri.parse('$baseUrl/users/me/oshis/$oshiId'),
       headers: await _headers(auth: true),
@@ -177,7 +195,12 @@ class ApiClient {
     }
   }
 
-  Future<void> updatePin({required int pinId, required String title, required String memo, required String status}) async {
+  Future<void> updatePin({
+    required int pinId,
+    required String title,
+    required String memo,
+    required String status,
+  }) async {
     final res = await http.put(
       Uri.parse('$baseUrl/pins/$pinId'),
       headers: await _headers(auth: true),
@@ -189,7 +212,9 @@ class ApiClient {
   Future<List<JsonMap>> searchPlaces(String query) async {
     try {
       final res = await http.get(
-        Uri.parse('https://nominatim.openstreetmap.org/search?q=${Uri.encodeComponent(query)}&format=json&limit=5&accept-language=ja'),
+        Uri.parse(
+          'https://nominatim.openstreetmap.org/search?q=${Uri.encodeComponent(query)}&format=json&limit=5&accept-language=ja',
+        ),
         headers: {'User-Agent': 'OshiMapApp/1.0'},
       );
       if (res.statusCode != 200) return [];
@@ -198,7 +223,9 @@ class ApiClient {
         final nameValue = item['name']?.toString();
         final displayName = item['display_name']?.toString() ?? '';
         return <String, dynamic>{
-          'name': (nameValue?.isNotEmpty == true ? nameValue : displayName.split(',').first),
+          'name': (nameValue?.isNotEmpty == true
+              ? nameValue
+              : displayName.split(',').first),
           'subtitle': displayName,
           'lat': double.parse(item['lat'].toString()),
           'lng': double.parse(item['lon'].toString()),
@@ -254,13 +281,17 @@ class ApiClient {
       );
       if (res.statusCode != 200) return [];
       final items = jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
-      return items.map((item) => <String, dynamic>{
-        'name': item['name']?.toString().isNotEmpty == true
-            ? item['name'].toString()
-            : item['display_name']?.toString().split(',').first ?? '場所',
-        'address': item['display_name']?.toString() ?? '',
-        'type': item['type']?.toString() ?? '',
-      }).toList();
+      return items
+          .map(
+            (item) => <String, dynamic>{
+              'name': item['name']?.toString().isNotEmpty == true
+                  ? item['name'].toString()
+                  : item['display_name']?.toString().split(',').first ?? '場所',
+              'address': item['display_name']?.toString() ?? '',
+              'type': item['type']?.toString() ?? '',
+            },
+          )
+          .toList();
     } catch (_) {
       return [];
     }
@@ -307,7 +338,9 @@ class ApiClient {
     if (token != null) {
       request.headers['Authorization'] = 'Bearer $token';
     }
-    request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+    request.files.add(
+      http.MultipartFile.fromBytes('file', bytes, filename: filename),
+    );
     final streamed = await request.send();
     final body = utf8.decode(await streamed.stream.toBytes());
     final data = jsonDecode(body) as JsonMap;
@@ -363,7 +396,10 @@ class ApiClient {
   }
 
   Future<List<dynamic>> getGroupRankings() async {
-    final res = await http.get(Uri.parse('$baseUrl/rankings/groups'), headers: await _headers());
+    final res = await http.get(
+      Uri.parse('$baseUrl/rankings/groups'),
+      headers: await _headers(),
+    );
     if (res.statusCode == 200) {
       return (jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>?) ?? [];
     }
@@ -380,7 +416,10 @@ class ApiClient {
         return jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
       }
     } catch (_) {}
-    return {'show_group_ranking_chart': true, 'show_group_ranking_count': false};
+    return {
+      'show_group_ranking_chart': true,
+      'show_group_ranking_count': false,
+    };
   }
 
   Future<void> updateUsername(String username) async {
@@ -392,11 +431,17 @@ class ApiClient {
     if (res.statusCode != 200) throw Exception('Failed to update username');
   }
 
-  Future<void> updatePassword(String currentPassword, String newPassword) async {
+  Future<void> updatePassword(
+    String currentPassword,
+    String newPassword,
+  ) async {
     final res = await http.put(
       Uri.parse('$baseUrl/users/me/password'),
       headers: await _headers(auth: true),
-      body: jsonEncode({'current_password': currentPassword, 'new_password': newPassword}),
+      body: jsonEncode({
+        'current_password': currentPassword,
+        'new_password': newPassword,
+      }),
     );
     if (res.statusCode != 200) {
       final data = jsonDecode(res.body) as JsonMap;
@@ -419,7 +464,8 @@ class ApiClient {
       headers: await _headers(auth: true),
       body: jsonEncode({'home_latitude': lat, 'home_longitude': lng}),
     );
-    if (res.statusCode != 200) throw Exception('Failed to update home location');
+    if (res.statusCode != 200)
+      throw Exception('Failed to update home location');
   }
 
   Future<List<dynamic>> getTodos({int? groupId}) async {
@@ -428,15 +474,24 @@ class ApiClient {
       Uri.parse('$baseUrl/todos$query'),
       headers: await _headers(auth: true),
     );
-    if (res.statusCode == 200) return jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
+    if (res.statusCode == 200)
+      return jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
     throw Exception('Failed to load todos');
   }
 
-  Future<void> createTodo({required int groupId, required String title, String? dueDate}) async {
+  Future<void> createTodo({
+    required int groupId,
+    required String title,
+    String? dueDate,
+  }) async {
     final res = await http.post(
       Uri.parse('$baseUrl/todos'),
       headers: await _headers(auth: true),
-      body: jsonEncode({'group_id': groupId, 'title': title, 'due_date': dueDate}),
+      body: jsonEncode({
+        'group_id': groupId,
+        'title': title,
+        'due_date': dueDate,
+      }),
     );
     if (res.statusCode != 201) throw Exception('Failed to create todo');
   }
@@ -462,7 +517,8 @@ class ApiClient {
       Uri.parse('$baseUrl/expenses'),
       headers: await _headers(auth: true),
     );
-    if (res.statusCode == 200) return jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
+    if (res.statusCode == 200)
+      return jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
     throw Exception('Failed to load expenses');
   }
 
@@ -497,12 +553,17 @@ class ApiClient {
     if (res.statusCode != 200) throw Exception('Failed to delete expense');
   }
 
-  Future<List<dynamic>> fetchWikiPages({String? category, int? groupId, String? query}) async {
+  Future<List<dynamic>> fetchWikiPages({
+    String? category,
+    int? groupId,
+    String? query,
+  }) async {
     final params = <String, String>{};
     if (category != null) params['category'] = category;
     if (groupId != null) params['group_id'] = groupId.toString();
     if (query != null && query.isNotEmpty) params['q'] = query;
-    final uri = Uri.parse('$baseUrl/wiki/pages').replace(queryParameters: params);
+    final uri = Uri.parse('$baseUrl/wiki/pages')
+        .replace(queryParameters: params);
     final res = await http.get(uri, headers: await _headers());
     if (res.statusCode == 200) {
       return jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;

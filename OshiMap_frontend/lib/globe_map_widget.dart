@@ -37,6 +37,7 @@ class GlobeMapController {
     void onSuccess(JSNumber lat, JSNumber lng) {
       completer.complete((lat: lat.toDartDouble, lng: lng.toDartDouble));
     }
+
     void onError() => completer.complete(null);
     oshiGlobe.getCurrentPosition(onSuccess.toJS, onError.toJS);
     return completer.future;
@@ -99,7 +100,14 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
           }
         }
       }).toJS;
-      final div = oshiGlobe.createElement(_viewType, widget.initialLat, widget.initialLng, widget.initialZoom, mapClick, pinClick);
+      final div = oshiGlobe.createElement(
+        _viewType,
+        widget.initialLat,
+        widget.initialLng,
+        widget.initialZoom,
+        mapClick,
+        pinClick,
+      );
       _syncPins();
       oshiGlobe.setPointerEvents(_viewType, widget.interactive);
       return div;
@@ -114,7 +122,9 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
   @override
   void didUpdateWidget(covariant GlobeMapWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.pins != widget.pins || oldWidget.themeColorHex != widget.themeColorHex) _syncPins();
+    if (oldWidget.pins != widget.pins ||
+        oldWidget.themeColorHex != widget.themeColorHex)
+      _syncPins();
     if (oldWidget.interactive != widget.interactive) {
       oshiGlobe.setPointerEvents(_viewType, widget.interactive);
     }

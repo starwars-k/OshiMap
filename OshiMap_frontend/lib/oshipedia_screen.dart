@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+
 import 'api_client.dart';
 
 class OshipediaScreen extends StatefulWidget {
   final ApiClient api;
   final Color themeColor;
-  const OshipediaScreen({super.key, required this.api, required this.themeColor});
+  const OshipediaScreen({
+    super.key,
+    required this.api,
+    required this.themeColor,
+  });
 
   @override
   State<OshipediaScreen> createState() => _OshipediaScreenState();
@@ -38,7 +43,10 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         final oshi = raw as Map<String, dynamic>;
         final groupId = (oshi['group_id'] as num?)?.toInt();
         final name = oshi['group_name']?.toString();
-        if (groupId != null && name != null && name.isNotEmpty && seen.add(groupId)) {
+        if (groupId != null &&
+            name != null &&
+            name.isNotEmpty &&
+            seen.add(groupId)) {
           configured.add({'id': groupId, 'name': name});
         }
       }
@@ -52,7 +60,9 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         });
         return;
       }
-      final allowedIds = configured.map((g) => (g['id'] as num).toInt()).toSet();
+      final allowedIds = configured
+          .map((g) => (g['id'] as num).toInt())
+          .toSet();
       if (_groupId == null || !allowedIds.contains(_groupId)) {
         _groupId = (configured.first['id'] as num).toInt();
       }
@@ -64,7 +74,9 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       final restrictedPages = pages.where((raw) {
         final page = raw as Map<String, dynamic>;
         final pageGroupId = (page['group_id'] as num?)?.toInt();
-        return pageGroupId != null && allowedIds.contains(pageGroupId) && pageGroupId == _groupId;
+        return pageGroupId != null &&
+            allowedIds.contains(pageGroupId) &&
+            pageGroupId == _groupId;
       }).toList();
       if (!mounted) return;
       setState(() {
@@ -137,7 +149,10 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                     prefixIcon: const Icon(Icons.search),
                     filled: true,
                     fillColor: Colors.white,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                   onSubmitted: (_) => _load(),
                 ),
@@ -172,7 +187,10 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
               child: SizedBox(
                 height: 48,
                 child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
                   scrollDirection: Axis.horizontal,
                   children: [
                     for (final tab in [
@@ -197,11 +215,15 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
               ),
             ),
             if (_loading)
-              const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
+              const SliverFillRemaining(
+                child: Center(child: CircularProgressIndicator()),
+              )
             else if (_error != null)
               SliverFillRemaining(child: Center(child: Text(_error!)))
             else if (_pages.isEmpty)
-              const SliverFillRemaining(child: Center(child: Text('記事がまだありません')))
+              const SliverFillRemaining(
+                child: Center(child: Text('記事がまだありません')),
+              )
             else
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
@@ -240,32 +262,54 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(spacing: 6, children: [
-                Chip(
-                  label: Text(_categoryLabel(category), style: const TextStyle(color: Colors.white, fontSize: 12)),
-                  backgroundColor: _categoryColor(category),
-                  visualDensity: VisualDensity.compact,
-                  side: BorderSide.none,
-                ),
-                if (page['group_name'] != null)
+              Wrap(
+                spacing: 6,
+                children: [
                   Chip(
-                    label: Text(page['group_name'].toString()),
+                    label: Text(
+                      _categoryLabel(category),
+                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                    ),
+                    backgroundColor: _categoryColor(category),
                     visualDensity: VisualDensity.compact,
-                    backgroundColor: widget.themeColor.withValues(alpha: 0.15),
+                    side: BorderSide.none,
                   ),
-              ]),
+                  if (page['group_name'] != null)
+                    Chip(
+                      label: Text(page['group_name'].toString()),
+                      visualDensity: VisualDensity.compact,
+                      backgroundColor: widget.themeColor.withValues(
+                        alpha: 0.15,
+                      ),
+                    ),
+                ],
+              ),
               const SizedBox(height: 8),
-              Text(page['title'].toString(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              Text(
+                page['title'].toString(),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               const SizedBox(height: 6),
-              Text(page['summary']?.toString() ?? '', maxLines: 3, overflow: TextOverflow.ellipsis),
+              Text(
+                page['summary']?.toString() ?? '',
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
               if (tags.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Text(tags.split(',').map((tag) => '#${tag.trim()}').join('  '),
-                    style: TextStyle(color: widget.themeColor, fontSize: 12)),
+                Text(
+                  tags.split(',').map((tag) => '#${tag.trim()}').join('  '),
+                  style: TextStyle(color: widget.themeColor, fontSize: 12),
+                ),
               ],
               const SizedBox(height: 8),
-              Text('最終更新: ${page['updated_at'] ?? ''}  •  ${page['updated_by_name'] ?? '不明'}',
-                  style: const TextStyle(fontSize: 12, color: Colors.black54)),
+              Text(
+                '最終更新: ${page['updated_at'] ?? ''}  •  ${page['updated_by_name'] ?? '不明'}',
+                style: const TextStyle(fontSize: 12, color: Colors.black54),
+              ),
             ],
           ),
         ),
@@ -303,19 +347,30 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
               children: [
                 Chip(
                   label: Text(_categoryLabel(page['category'].toString())),
-                  backgroundColor: _categoryColor(page['category'].toString()).withValues(alpha: 0.18),
+                  backgroundColor: _categoryColor(page['category'].toString())
+                      .withValues(alpha: 0.18),
                 ),
                 if (page['summary']?.toString().isNotEmpty == true) ...[
                   const SizedBox(height: 8),
-                  Text(page['summary'].toString(), style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text(
+                    page['summary'].toString(),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                 ],
                 if (page['official_spot'] != null) ...[
                   const SizedBox(height: 12),
                   Card(
                     child: ListTile(
-                      leading: const Icon(Icons.location_on, color: Colors.deepPurple),
-                      title: Text(page['official_spot']['name']?.toString() ?? ''),
-                      subtitle: Text('緯度 ${page['official_spot']['latitude']} / 経度 ${page['official_spot']['longitude']}'),
+                      leading: const Icon(
+                        Icons.location_on,
+                        color: Colors.deepPurple,
+                      ),
+                      title: Text(
+                        page['official_spot']['name']?.toString() ?? '',
+                      ),
+                      subtitle: Text(
+                        '緯度 ${page['official_spot']['latitude']} / 経度 ${page['official_spot']['longitude']}',
+                      ),
                     ),
                   ),
                 ],
@@ -333,7 +388,9 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         ),
       );
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
@@ -342,13 +399,19 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       if (line.startsWith('## ')) {
         return Padding(
           padding: const EdgeInsets.only(top: 18, bottom: 6),
-          child: Text(line.substring(3), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+          child: Text(
+            line.substring(3),
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+          ),
         );
       }
       if (line.startsWith('# ')) {
         return Padding(
           padding: const EdgeInsets.only(top: 20, bottom: 8),
-          child: Text(line.substring(2), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+          child: Text(
+            line.substring(2),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          ),
         );
       }
       if (line.trim().isEmpty) return const SizedBox(height: 8);
@@ -369,7 +432,10 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              const Text('編集履歴', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              const Text(
+                '編集履歴',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 8),
               ...revisions.map((raw) {
                 final revision = raw as Map<String, dynamic>;
@@ -377,7 +443,9 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   child: ListTile(
                     leading: const Icon(Icons.edit_note),
                     title: Text(revision['edit_summary']?.toString() ?? ''),
-                    subtitle: Text('${revision['edited_by_name'] ?? '不明'}  •  ${revision['created_at'] ?? ''}'),
+                    subtitle: Text(
+                      '${revision['edited_by_name'] ?? '不明'}  •  ${revision['created_at'] ?? ''}',
+                    ),
                   ),
                 );
               }),
@@ -386,7 +454,9 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         ),
       );
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
@@ -394,23 +464,40 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     final token = await widget.api.getToken();
     if (token == null) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('記事を書くにはログインが必要です')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('記事を書くにはログインが必要です')));
       }
       return;
     }
-    final titleController = TextEditingController(text: page?['title']?.toString());
-    final summaryController = TextEditingController(text: page?['summary']?.toString());
-    final contentController = TextEditingController(text: page?['content_md']?.toString());
-    final tagsController = TextEditingController(text: page?['tags']?.toString());
+    final titleController = TextEditingController(
+      text: page?['title']?.toString(),
+    );
+    final summaryController = TextEditingController(
+      text: page?['summary']?.toString(),
+    );
+    final contentController = TextEditingController(
+      text: page?['content_md']?.toString(),
+    );
+    final tagsController = TextEditingController(
+      text: page?['tags']?.toString(),
+    );
     final editSummaryController = TextEditingController();
     String category = page?['category']?.toString() ?? 'SPOT_VENUE';
-    final allowedGroupIds = _groups.map((g) => (g['id'] as num).toInt()).toSet();
-    final existingGroupId = page?['group_id'] == null ? null : (page!['group_id'] as num).toInt();
-    int? groupId = existingGroupId != null && allowedGroupIds.contains(existingGroupId)
+    final allowedGroupIds = _groups
+        .map((g) => (g['id'] as num).toInt())
+        .toSet();
+    final existingGroupId = page?['group_id'] == null
+        ? null
+        : (page!['group_id'] as num).toInt();
+    int? groupId =
+        existingGroupId != null && allowedGroupIds.contains(existingGroupId)
         ? existingGroupId
-        : (_groupId ?? (_groups.isEmpty ? null : (_groups.first['id'] as num).toInt()));
+        : (_groupId ??
+              (_groups.isEmpty ? null : (_groups.first['id'] as num).toInt()));
     if (groupId == null) return;
-    int? spotId = page?['official_spot_id'] == null ? null : (page!['official_spot_id'] as num).toInt();
+    int? spotId = page?['official_spot_id'] == null
+        ? null
+        : (page!['official_spot_id'] as num).toInt();
     List<dynamic> spots = [];
     try {
       spots = await widget.api.getOfficialSpots(groupId: groupId);
@@ -423,7 +510,9 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       useSafeArea: true,
       builder: (_) => StatefulBuilder(
         builder: (context, setSheetState) => Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
           child: DraggableScrollableSheet(
             initialChildSize: 0.94,
             builder: (_, controller) => Scaffold(
@@ -432,9 +521,12 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 actions: [
                   TextButton(
                     onPressed: () async {
-                      if (groupId == null || !allowedGroupIds.contains(groupId)) {
+                      if (groupId == null ||
+                          !allowedGroupIds.contains(groupId)) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('設定済みの推しグループのみ記事に関連付けできます')),
+                          const SnackBar(
+                            content: Text('設定済みの推しグループのみ記事に関連付けできます'),
+                          ),
                         );
                         return;
                       }
@@ -452,14 +544,19 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                         if (page == null) {
                           await widget.api.createWikiPage(payload);
                         } else {
-                          await widget.api.updateWikiPage((page['id'] as num).toInt(), payload);
+                          await widget.api.updateWikiPage(
+                            (page['id'] as num).toInt(),
+                            payload,
+                          );
                         }
                         if (!context.mounted) return;
                         Navigator.pop(context);
                         await _load();
                       } catch (e) {
                         if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                          ScaffoldMessenger.of(
+                            context,
+                          ).showSnackBar(SnackBar(content: Text(e.toString())));
                         }
                       }
                     },
@@ -475,20 +572,38 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                     initialValue: category,
                     decoration: const InputDecoration(labelText: 'カテゴリー'),
                     items: const [
-                      DropdownMenuItem(value: 'SPOT_VENUE', child: Text('聖地・ライブ会場')),
-                      DropdownMenuItem(value: 'GROUP_MEMBER', child: Text('グループ・メンバー＆ディスコグラフィ')),
-                      DropdownMenuItem(value: 'GLOSSARY_CALL', child: Text('推し活用語・コール・ペンライトカラー')),
+                      DropdownMenuItem(
+                        value: 'SPOT_VENUE',
+                        child: Text('聖地・ライブ会場'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'GROUP_MEMBER',
+                        child: Text('グループ・メンバー＆ディスコグラフィ'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'GLOSSARY_CALL',
+                        child: Text('推し活用語・コール・ペンライトカラー'),
+                      ),
                     ],
-                    onChanged: (value) => setSheetState(() => category = value ?? category),
+                    onChanged: (value) =>
+                        setSheetState(() => category = value ?? category),
                   ),
                   const SizedBox(height: 12),
-                  TextField(controller: titleController, decoration: const InputDecoration(labelText: 'タイトル')),
+                  TextField(
+                    controller: titleController,
+                    decoration: const InputDecoration(labelText: 'タイトル'),
+                  ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int?>(
                     initialValue: groupId,
                     decoration: const InputDecoration(labelText: '関連グループ'),
                     items: [
-                      ..._groups.map((g) => DropdownMenuItem<int?>(value: (g['id'] as num).toInt(), child: Text(g['name'].toString()))),
+                      ..._groups.map(
+                        (g) => DropdownMenuItem<int?>(
+                          value: (g['id'] as num).toInt(),
+                          child: Text(g['name'].toString()),
+                        ),
+                      ),
                     ],
                     onChanged: (value) => setSheetState(() => groupId = value),
                   ),
@@ -497,19 +612,32 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                     initialValue: spotId,
                     decoration: const InputDecoration(labelText: '公式スポット（任意）'),
                     items: [
-                      const DropdownMenuItem<int?>(value: null, child: Text('なし')),
-                      ...spots.map((spot) => DropdownMenuItem<int?>(value: (spot['id'] as num).toInt(), child: Text(spot['title'].toString()))),
+                      const DropdownMenuItem<int?>(
+                        value: null,
+                        child: Text('なし'),
+                      ),
+                      ...spots.map(
+                        (spot) => DropdownMenuItem<int?>(
+                          value: (spot['id'] as num).toInt(),
+                          child: Text(spot['title'].toString()),
+                        ),
+                      ),
                     ],
                     onChanged: (value) => setSheetState(() => spotId = value),
                   ),
                   const SizedBox(height: 12),
-                  TextField(controller: summaryController, maxLines: 2, decoration: const InputDecoration(labelText: '概要')),
+                  TextField(
+                    controller: summaryController,
+                    maxLines: 2,
+                    decoration: const InputDecoration(labelText: '概要'),
+                  ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () {
                       String template;
                       if (category == 'SPOT_VENUE') {
-                        template = '# 基本情報\n\n# アクセス\n\n# 収容人数・特徴\n\n# 座席・持ち物メモ\n';
+                        template =
+                            '# 基本情報\n\n# アクセス\n\n# 収容人数・特徴\n\n# 座席・持ち物メモ\n';
                       } else if (category == 'GROUP_MEMBER') {
                         template = '# プロフィール\n\n# ディスコグラフィ\n\n- シングル\n- アルバム\n\n# 推しメン情報\n';
                       } else {
@@ -525,12 +653,22 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                     controller: contentController,
                     minLines: 12,
                     maxLines: null,
-                    decoration: const InputDecoration(labelText: '本文（Markdown）', alignLabelWithHint: true, border: OutlineInputBorder()),
+                    decoration: const InputDecoration(
+                      labelText: '本文（Markdown）',
+                      alignLabelWithHint: true,
+                      border: OutlineInputBorder(),
+                    ),
                   ),
                   const SizedBox(height: 12),
-                  TextField(controller: tagsController, decoration: const InputDecoration(labelText: 'タグ（カンマ区切り）')),
+                  TextField(
+                    controller: tagsController,
+                    decoration: const InputDecoration(labelText: 'タグ（カンマ区切り）'),
+                  ),
                   const SizedBox(height: 12),
-                  TextField(controller: editSummaryController, decoration: const InputDecoration(labelText: '編集メモ')),
+                  TextField(
+                    controller: editSummaryController,
+                    decoration: const InputDecoration(labelText: '編集メモ'),
+                  ),
                 ],
               ),
             ),
