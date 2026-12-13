@@ -8,6 +8,35 @@ typedef HeaderMap = Map<String, String>;
 typedef JsonMap = Map<String, dynamic>;
 
 class ApiClient {
+  static final List<int> _requestLatencies = <int>[];
+  static DateTime? _lastRequestAt;
+
+  static int get rollingAverageLatency {
+    if (_requestLatencies.isEmpty) return 0;
+    return _requestLatencies.fold<int>(0, (sum, value) => sum + value) ~/
+        _requestLatencies.length;
+  }
+
+  static bool get shouldPredictLongAction {
+    final idleForLong =
+        _lastRequestAt == null ||
+        DateTime.now().difference(_lastRequestAt!).inMinutes >= 10;
+    return idleForLong || rollingAverageLatency > 600;
+  }
+
+  static Future<T> trackRequest<T>(Future<T> Function() action) async {
+    final stopwatch = Stopwatch()..start();
+    try {
+      return await action();
+    } finally {
+      stopwatch.stop();
+      _requestLatencies.add(stopwatch.elapsedMilliseconds);
+      if (_requestLatencies.length > 20) {
+        _requestLatencies.removeAt(0);
+      }
+      _lastRequestAt = DateTime.now();
+    }
+  }
   static const String defaultBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'http://localhost:8080/api/v1',
@@ -216,7 +245,8 @@ class ApiClient {
   }
 
   Future<List<JsonMap>> searchPlaces(String query) async {
-    try {
+    return trackRequest(() async {
+      try {
       final res = await http.get(
         Uri.parse(
           'https://nominatim.openstreetmap.org/search?q=${Uri.encodeComponent(query)}&format=json&limit=5&accept-language=ja',
@@ -237,9 +267,10 @@ class ApiClient {
           'lng': double.parse(item['lon'].toString()),
         };
       }).toList();
-    } catch (_) {
-      return [];
-    }
+      } catch (_) {
+        return <JsonMap>[];
+      }
+    });
   }
 
   Future<List<dynamic>> getOfficialSpots({int? groupId}) async {
@@ -257,7 +288,8 @@ class ApiClient {
   }
 
   Future<String?> reverseGeocode(double lat, double lng) async {
-    try {
+    return trackRequest(() async {
+      try {
       final uri = Uri.parse(
         'https://nominatim.openstreetmap.org/reverse?lat=$lat&lon=$lng&format=json&accept-language=ja',
       );
@@ -269,13 +301,15 @@ class ApiClient {
       final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
       final displayName = data['display_name']?.toString();
       return displayName == null || displayName.isEmpty ? null : displayName;
-    } catch (_) {
-      return null;
-    }
+      } catch (_) {
+        return null;
+      }
+    });
   }
 
   Future<List<JsonMap>> searchNearbyPlaces(double lat, double lng) async {
-    try {
+    return trackRequest(() async {
+      try {
       final uri = Uri.parse(
         'https://nominatim.openstreetmap.org/search'
         '?format=json&limit=12&accept-language=ja'
@@ -298,9 +332,10 @@ class ApiClient {
             },
           )
           .toList();
-    } catch (_) {
-      return [];
-    }
+      } catch (_) {
+        return <JsonMap>[];
+      }
+    });
   }
 
   Future<JsonMap> createOfficialSpot({
@@ -577,17 +612,19 @@ class ApiClient {
     int? groupId,
     String? query,
   }) async {
-    final params = <String, String>{};
-    if (category != null) params['category'] = category;
-    if (groupId != null) params['group_id'] = groupId.toString();
-    if (query != null && query.isNotEmpty) params['q'] = query;
-    final uri = Uri.parse('$baseUrl/wiki/pages')
-        .replace(queryParameters: params);
-    final res = await http.get(uri, headers: await _headers());
-    if (res.statusCode == 200) {
-      return jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
-    }
-    throw Exception('Wiki記事一覧の取得に失敗しました');
+    return trackRequest(() async {
+      final params = <String, String>{};
+      if (category != null) params['category'] = category;
+      if (groupId != null) params['group_id'] = groupId.toString();
+      if (query != null && query.isNotEmpty) params['q'] = query;
+      final uri = Uri.parse('$baseUrl/wiki/pages')
+          .replace(queryParameters: params);
+      final res = await http.get(uri, headers: await _headers());
+      if (res.statusCode == 200) {
+        return jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
+      }
+      throw Exception('Wiki記事一覧の取得に失敗しました');
+    });
   }
 
   Future<JsonMap> fetchWikiPageDetail(int id) async {

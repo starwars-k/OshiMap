@@ -1,4 +1,5 @@
 // ignore: deprecated_member_use
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -41,6 +42,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
   List<dynamic> _groups = [];
   List<JsonMap> _userOshis = [];
   int _maxOshiSlots = 0;
+
 
   @override
   void initState() {
@@ -1077,6 +1079,60 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   bool _isMapInteracting = false;
   bool _showMapTapInstruction = false;
 
+  Future<T?> _runDurationAwareAction<T>(
+    Future<T> Function() action, {
+    bool predictedLong = false,
+  }) async {
+    final stopwatch = Stopwatch()..start();
+    Timer? overlayTimer;
+    bool overlayShown = false;
+    final shouldShowNow =
+        predictedLong || ApiClient.shouldPredictLongAction;
+
+    overlayTimer = Timer(
+      Duration(milliseconds: shouldShowNow ? 0 : 400),
+      () async {
+        if (!mounted) return;
+        overlayShown = true;
+        await showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => const PopScope(
+            canPop: false,
+            child: Scaffold(
+              backgroundColor: Color(0xB3FFFFFF),
+              body: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircularProgressIndicator(),
+                    SizedBox(height: 16),
+                    Text('読み込み中...', style: TextStyle(fontSize: 16)),
+                    SizedBox(height: 8),
+                    Text(
+                      'サーバー起動中のため少しお時間がかかる場合があります',
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    try {
+      return await action();
+    } finally {
+      stopwatch.stop();
+      overlayTimer.cancel();
+      if (overlayShown && mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+    }
+  }
+
   static const _expenseCategories = ['チケット', 'グッズ', '遠征・交通', 'カフェ・コラボ', 'その他'];
   static const _expenseCategoryColors = [
     Color(0xFFE91E63),
@@ -1149,7 +1205,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   }
 
   Future<void> _moveToCurrentLocation() async {
-    final pos = await GlobeMapController.getCurrentPosition();
+    final pos = await _runDurationAwareAction(
+      GlobeMapController.getCurrentPosition,
+    );
     if (pos != null) {
       if (!mounted) return;
       setState(() {
@@ -1247,10 +1305,11 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                     ),
               ],
               const SizedBox(height: 12),
-              const Text('座標', style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 4),
               Text(
-                '緯度 ${lat.toStringAsFixed(6)}  /  経度 ${lng.toStringAsFixed(6)}',
+                reverseLabel?.isNotEmpty == true
+                    ? '場所: $reverseLabel'
+                    : '選択した場所',
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
               SizedBox(
@@ -1418,7 +1477,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       _reloadError = null;
     });
     try {
-      await Future.wait([_loadActivity(), _loadPinsAndRankings()]);
+      await _runDurationAwareAction(
+        () => Future.wait([_loadActivity(), _loadPinsAndRankings()])
+            .then((_) => true),
+      );
     } catch (e) {
       if (mounted)
         setState(
@@ -1616,7 +1678,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         });
       }
     }
-    results.addAll(await widget.api.searchPlaces(query));
+    results.addAll(await _runDurationAwareAction(
+          () => widget.api.searchPlaces(query),
+        ) ??
+        []);
     if (!mounted || _tabIndex != 1) {
       return;
     }
@@ -2585,9 +2650,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                               border: OutlineInputBorder(),
                             ),
                             onSubmitted: (query) async {
-                              searchResults = await widget.api.searchPlaces(
-                                query,
-                              );
+                              searchResults = await _runDurationAwareAction(
+                                    () => widget.api.searchPlaces(query),
+                                  ) ??
+                                  [];
                               setDialogState(() {});
                             },
                           ),
@@ -2596,9 +2662,12 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                         IconButton.filled(
                           tooltip: '検索',
                           onPressed: () async {
-                            searchResults = await widget.api.searchPlaces(
-                              searchController.text,
-                            );
+                            searchResults = await _runDurationAwareAction(
+                                  () => widget.api.searchPlaces(
+                                    searchController.text,
+                                  ),
+                                ) ??
+                                [];
                             setDialogState(() {});
                           },
                           icon: const Icon(Icons.search),
@@ -2668,7 +2737,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            '緯度 ${selectedLat.toStringAsFixed(6)} / 経度 ${selectedLng.toStringAsFixed(6)}',
+                            _homeLat == selectedLat && _homeLng == selectedLng
+                                ? '設定済み'
+                                : '地図をタップして位置を選択',
                           ),
                         ),
                         TextButton.icon(
@@ -3370,9 +3441,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   if (lat != null && lng != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        '位置情報: ${lat!.toStringAsFixed(5)}, ${lng!.toStringAsFixed(5)}',
-                      ),
+                      child: Text(placeController.text.isNotEmpty
+                          ? '場所: ${placeController.text}'
+                          : '位置: 設定済み'),
                     ),
                   const SizedBox(height: 16),
                   Row(
@@ -3739,7 +3810,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   subtitle: Text(
                     _homeLat == null || _homeLng == null
                         ? '未設定'
-                        : '設定済み (${_homeLat!.toStringAsFixed(4)}, ${_homeLng!.toStringAsFixed(4)})',
+                        : '設定済み',
                   ),
                   trailing: TextButton(
                     onPressed: _showHomeLocationDialog,
@@ -4199,7 +4270,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                     ),
                                     color: Colors.white,
                                     child: const Text(
-                                      '地図をタップすると、場所の緯度・経度や近くのスポットを表示します',
+                                      '地図をタップして場所や近くのスポットを表示します',
                                       style: TextStyle(fontSize: 13),
                                     ),
                                   ),

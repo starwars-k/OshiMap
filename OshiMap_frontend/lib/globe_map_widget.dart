@@ -177,6 +177,7 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
   Widget build(BuildContext context) {
     _register();
     return Listener(
+      behavior: HitTestBehavior.translucent,
       onPointerDown: (_) {
         _pointerCount++;
         _dragging = false;

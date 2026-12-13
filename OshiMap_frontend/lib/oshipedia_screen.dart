@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 
 import 'api_client.dart';
 
@@ -24,6 +25,56 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   bool _loading = true;
   String? _error;
 
+  Future<T?> _runDurationAwareAction<T>(Future<T> Function() action) async {
+    final stopwatch = Stopwatch()..start();
+    Timer? timer;
+    bool shown = false;
+    timer = Timer(
+      Duration(
+        milliseconds:
+            ApiClient.shouldPredictLongAction ? 0 : 400,
+      ),
+      () async {
+        if (!mounted) return;
+        shown = true;
+        await showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => const PopScope(
+            canPop: false,
+            child: Scaffold(
+              backgroundColor: Color(0xB3FFFFFF),
+              body: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircularProgressIndicator(),
+                    SizedBox(height: 16),
+                    Text('読み込み中...'),
+                    SizedBox(height: 8),
+                    Text(
+                      'サーバー起動中のため少しお時間がかかる場合があります',
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    try {
+      return await action();
+    } finally {
+      stopwatch.stop();
+      timer.cancel();
+      if (shown && mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -37,24 +88,25 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   }
 
   Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      if (widget.groupId == null) {
-        if (!mounted) return;
-        setState(() {
-          _pages = [];
-          _loading = false;
-        });
-        return;
-      }
-      final pages = await widget.api.fetchWikiPages(
-        category: _category.isEmpty ? null : _category,
-        groupId: widget.groupId,
-        query: _searchController.text,
-      );
+    await _runDurationAwareAction(() async {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+      try {
+        if (widget.groupId == null) {
+          if (!mounted) return;
+          setState(() {
+            _pages = [];
+            _loading = false;
+          });
+          return;
+        }
+        final pages = await widget.api.fetchWikiPages(
+          category: _category.isEmpty ? null : _category,
+          groupId: widget.groupId,
+          query: _searchController.text,
+        );
       final restrictedPages = pages.where((raw) {
         final page = raw as Map<String, dynamic>;
         final pageGroupId = (page['group_id'] as num?)?.toInt();
@@ -65,13 +117,14 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         _pages = restrictedPages;
         _loading = false;
       });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e.toString();
-        _loading = false;
-      });
-    }
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _error = e.toString();
+          _loading = false;
+        });
+      }
+    });
   }
 
   String _categoryLabel(String category) {
@@ -325,7 +378,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                         page['official_spot']['name']?.toString() ?? '',
                       ),
                       subtitle: Text(
-                        '緯度 ${page['official_spot']['latitude']} / 経度 ${page['official_spot']['longitude']}',
+                        'スポット情報',
                       ),
                     ),
                   ),
