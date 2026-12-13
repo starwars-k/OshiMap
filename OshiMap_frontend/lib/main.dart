@@ -1,5 +1,7 @@
 // ignore: deprecated_member_use
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'api_client.dart';
 import 'globe_map_widget.dart';
 
@@ -965,6 +967,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     String status = 'VISITED';
     bool isSaving = false;
     String? errorMessage;
+    List<({String name, Uint8List bytes})> selectedImages = [];
 
     setState(() => _isModalOpen = true);
     await showDialog<void>(
@@ -994,6 +997,67 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                 decoration: const InputDecoration(labelText: '思い出メモ（任意）'),
                 maxLines: 2,
               ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: isSaving || selectedImages.length >= 4
+                    ? null
+                    : () async {
+                        final files = await ImagePicker().pickMultiImage(
+                          limit: 4 - selectedImages.length,
+                          maxWidth: 1600,
+                          imageQuality: 85,
+                        );
+                        final additions = <({String name, Uint8List bytes})>[];
+                        for (final file in files) {
+                          if (selectedImages.length + additions.length >= 4) break;
+                          additions.add((name: file.name, bytes: await file.readAsBytes()));
+                        }
+                        setDialogState(() => selectedImages = [...selectedImages, ...additions]);
+                      },
+                icon: const Icon(Icons.add_photo_alternate),
+                label: Text('写真を追加 (${selectedImages.length}/4)'),
+              ),
+              if (selectedImages.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 72,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: selectedImages.asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final img = entry.value;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: Stack(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.memory(img.bytes, width: 64, height: 64, fit: BoxFit.cover),
+                            ),
+                            Positioned(
+                              top: 0,
+                              right: 0,
+                              child: IconButton(
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                icon: const Icon(Icons.cancel, size: 20),
+                                onPressed: isSaving
+                                    ? null
+                                    : () => setDialogState(() {
+                                          selectedImages = [
+                                            ...selectedImages.take(index),
+                                            ...selectedImages.skip(index + 1),
+                                          ];
+                                        }),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
               if (errorMessage != null) ...[
                 const SizedBox(height: 12),
                 Text(errorMessage!, style: const TextStyle(color: Colors.red)),
@@ -1014,16 +1078,30 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                       });
                       try {
                         final pinMemo = memoCtrl.text.trim();
-                        await widget.api.createPin(
+                        final uploadedUrls = <String>[];
+                        for (final img in selectedImages) {
+                          uploadedUrls.add(await widget.api.uploadImage(img.bytes, img.name));
+                        }
+                        final result = await widget.api.createPin(
                           groupId: groupId,
                           placeName: nameCtrl.text.trim(),
                           lat: lat,
                           lng: lng,
                           status: status,
                           memo: pinMemo.isEmpty ? null : pinMemo,
+                          photoUrls: uploadedUrls,
                         );
                         if (ctx.mounted) Navigator.pop(ctx);
                         await _loadPinsAndRankings();
+                        final me = await widget.api.getMe();
+                        if (mounted) setState(() => _me = me);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(
+                              '聖地ピンを保存しました！（+${result['earned_points'] ?? (uploadedUrls.isNotEmpty ? 20 : 10)}pt 獲得）',
+                            )),
+                          );
+                        }
                       } catch (e) {
                         setDialogState(() {
                           isSaving = false;
@@ -1041,6 +1119,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   }
 
   void _showPinDetail(Map<String, dynamic> pin) {
+    final photos = (pin['photos'] as List?)?.map((e) => e.toString()).toList() ?? <String>[];
     setState(() => _isModalOpen = true);
     showModalBottomSheet(
       context: context,
@@ -1065,6 +1144,30 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
             if (pin['memo'] != null) ...[
               const SizedBox(height: 8),
               Text(pin['memo']),
+            ],
+            if (photos.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 150,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: photos.map((url) => Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: GestureDetector(
+                      onTap: () => showDialog<void>(
+                        context: ctx,
+                        builder: (_) => Dialog(
+                          child: InteractiveViewer(child: Image.network(url)),
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.network(url, width: 150, height: 150, fit: BoxFit.cover),
+                      ),
+                    ),
+                  )).toList(),
+                ),
+              ),
             ],
             const SizedBox(height: 16),
             Row(

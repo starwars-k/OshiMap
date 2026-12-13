@@ -50,6 +50,7 @@ func main() {
 	authHandler := &handler.AuthHandler{Pool: pool}
 	oshiPinHandler := &handler.OshiPinHandler{Pool: pool}
 	activityHandler := &handler.ActivityHandler{Pool: pool}
+	uploadHandler := &handler.UploadHandler{}
 
 	v1 := r.Group("/api/v1")
 	{
@@ -76,6 +77,7 @@ func main() {
 			protected.DELETE("/users/me/oshis/:id", oshiPinHandler.DeleteUserOshi)
 			protected.GET("/pins", oshiPinHandler.GetPins)
 			protected.POST("/pins", oshiPinHandler.CreatePin)
+			protected.POST("/upload", uploadHandler.UploadImage)
 			protected.POST("/pins/:id/like", oshiPinHandler.ToggleLike)
 			protected.GET("/todos", activityHandler.GetTodos)
 			protected.POST("/todos", activityHandler.CreateTodo)

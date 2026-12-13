@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -158,13 +159,30 @@ class ApiClient {
     throw Exception('Failed to load pins');
   }
 
-  Future<void> createPin({
+  Future<String> uploadImage(Uint8List bytes, String filename) async {
+    final token = await getToken();
+    final request = http.MultipartRequest('POST', Uri.parse('$baseUrl/upload'));
+    if (token != null) {
+      request.headers['Authorization'] = 'Bearer $token';
+    }
+    request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+    final streamed = await request.send();
+    final body = utf8.decode(await streamed.stream.toBytes());
+    final data = jsonDecode(body) as JsonMap;
+    if (streamed.statusCode == 200) {
+      return data['url'] as String;
+    }
+    throw Exception(data['error'] ?? 'Failed to upload image');
+  }
+
+  Future<JsonMap> createPin({
     required int groupId,
     required String placeName,
     required double lat,
     required double lng,
     required String status,
     String? memo,
+    List<String> photoUrls = const [],
   }) async {
     final res = await http.post(
       Uri.parse('$baseUrl/pins'),
@@ -177,7 +195,7 @@ class ApiClient {
         'status': status,
         'memo': memo,
         'is_public': true,
-        'photo_urls': [],
+        'photo_urls': photoUrls,
       }),
     );
     if (res.statusCode != 201) {
@@ -192,6 +210,7 @@ class ApiClient {
       }
       throw Exception('Failed to create pin (HTTP ${res.statusCode})');
     }
+    return jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
   }
 
   Future<void> toggleLike(int pinId) async {

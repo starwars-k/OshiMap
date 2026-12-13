@@ -336,6 +336,9 @@ func (h *OshiPinHandler) GetPins(c *gin.Context) {
 		var photos []string
 
 		if err := rows.Scan(&id, &ownerID, &username, &placeName, &lat, &lng, &status, &memo, &isPublic, &likesCount, &photos); err == nil {
+			if photos == nil {
+				photos = []string{}
+			}
 			pins = append(pins, gin.H{
 				"id":          id,
 				"user_id":     ownerID,
@@ -376,6 +379,10 @@ func (h *OshiPinHandler) CreatePin(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	if len(req.PhotoURLs) > 4 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Maximum 4 photos allowed per pin"})
+		return
+	}
 	if req.Status == "" {
 		req.Status = "VISITED"
 	}
@@ -400,11 +407,27 @@ func (h *OshiPinHandler) CreatePin(c *gin.Context) {
 	}
 
 	for i, url := range req.PhotoURLs {
-		_, err := tx.Exec(ctx, `INSERT INTO pin_photos (pin_id, image_url, display_order) VALUES ($1, $2, $3)`, pinID, url, i)
+		if url == "" {
+			continue
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO pin_photos (pin_id, image_url, display_order) VALUES ($1, $2, $3)`, pinID, url, i+1)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save pin photo"})
 			return
 		}
+	}
+
+	earnedPoints := 10
+	if len(req.PhotoURLs) > 0 {
+		earnedPoints = 20
+	}
+	var totalPoints int
+	if err := tx.QueryRow(ctx,
+		`UPDATE users SET points = points + $1 WHERE id = $2 RETURNING points`,
+		earnedPoints, userID,
+	).Scan(&totalPoints); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to award points"})
+		return
 	}
 
 	if err := tx.Commit(ctx); err != nil {
@@ -412,7 +435,7 @@ func (h *OshiPinHandler) CreatePin(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{"id": pinID, "message": "Pin created successfully"})
+	c.JSON(http.StatusCreated, gin.H{"id": pinID, "earned_points": earnedPoints, "total_points": totalPoints})
 }
 
 // 6. いいねトグル（登録/解除とキャッシュ更新）
