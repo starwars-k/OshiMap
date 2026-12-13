@@ -102,7 +102,7 @@ func main() {
 
 	r.GET("/health", func(c *gin.Context) { c.JSON(200, gin.H{"status": "ok"}) })
 
-		admin := v1.Group("/admin", handler.AdminKeyMiddleware())
+		admin := v1.Group("/admin", middleware.AdminMiddleware())
 		{
 			admin.GET("/stats", adminHandler.GetDashboardStats)
 			admin.GET("/settings", adminHandler.GetSettings)
