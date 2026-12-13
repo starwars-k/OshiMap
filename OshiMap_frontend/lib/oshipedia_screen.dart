@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'dart:async';
 
 import 'api_client.dart';
@@ -32,10 +33,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     Timer? timer;
     bool shown = false;
     timer = Timer(
-      Duration(
-        milliseconds:
-            ApiClient.shouldPredictLongAction ? 0 : 400,
-      ),
+      Duration(milliseconds: ApiClient.shouldPredictLongAction ? 0 : 400),
       () async {
         if (!mounted) return;
         shown = true;
@@ -116,16 +114,16 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
           groupId: widget.groupId,
           query: _searchController.text,
         );
-      final restrictedPages = pages.where((raw) {
-        final page = raw as Map<String, dynamic>;
-        final pageGroupId = (page['group_id'] as num?)?.toInt();
-        return pageGroupId != null && pageGroupId == widget.groupId;
-      }).toList();
-      if (!mounted) return;
-      setState(() {
-        _pages = restrictedPages;
-        _loading = false;
-      });
+        final restrictedPages = pages.where((raw) {
+          final page = raw as Map<String, dynamic>;
+          final pageGroupId = (page['group_id'] as num?)?.toInt();
+          return pageGroupId != null && pageGroupId == widget.groupId;
+        }).toList();
+        if (!mounted) return;
+        setState(() {
+          _pages = restrictedPages;
+          _loading = false;
+        });
       } catch (e) {
         if (!mounted) return;
         setState(() {
@@ -181,7 +179,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         : '選択中の推しグループ';
     final lead = _pages.isNotEmpty
         ? (_pages.first['summary']?.toString() ??
-            '$groupNameに関する聖地、メンバー、推し活情報をまとめた百科事典ページ。')
+              '$groupNameに関する聖地、メンバー、推し活情報をまとめた百科事典ページ。')
         : '$groupNameに関する聖地、メンバー、推し活情報をまとめた百科事典ページ。';
     final sections = _pages.isEmpty
         ? <Map<String, dynamic>>[
@@ -197,144 +195,370 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(child: Text(_error!))
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-                    children: [
-                      Text(groupName,
-                          style: const TextStyle(
-                              fontSize: 30, fontWeight: FontWeight.bold)),
-                      const Divider(height: 18, thickness: 1),
-                      Text(lead),
-                      const SizedBox(height: 12),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: OutlinedButton.icon(
-                          onPressed: () => _openEditor(),
-                          icon: const Icon(Icons.add),
-                          label: const Text('セクションを追加'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Table(
-                            columnWidths: const {
-                              0: FixedColumnWidth(112),
-                              1: FlexColumnWidth(),
-                            },
-                            children: [
-                              _infoRow('名称', groupName),
-                              _themeInfoRow(),
-                              _infoRow('記事・トピック', '${sections.length}件'),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text('目次',
-                                  style: TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold)),
-                              const SizedBox(height: 6),
-                              for (var i = 0; i < sections.length; i++)
-                                _tocItem(i + 1,
-                                    sections[i]['title']?.toString() ??
-                                        'セクション ${i + 1}'),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      for (var i = 0; i < sections.length; i++)
-                        _buildEncSection(sections[i], i),
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: Alignment.center,
-                        child: OutlinedButton.icon(
-                          onPressed: () => _openEditor(),
-                          icon: const Icon(Icons.add),
-                          label: const Text('セクションを追加'),
-                        ),
-                      ),
-                    ],
+          ? Center(child: Text(_error!))
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                controller: _scrollController,
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                children: [
+                  Text(
+                    groupName,
+                    style: const TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
                   ),
+                  const Divider(
+                    height: 18,
+                    thickness: 1,
+                    color: Color(0xFFA2A9B1),
+                  ),
+                  const Text(
+                    '出典: Oshipedia（推しペディア）',
+                    style: TextStyle(fontSize: 12, color: Colors.black54),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(lead, style: const TextStyle(fontSize: 16, height: 1.7)),
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _openEditor(),
+                      icon: const Icon(Icons.add),
+                      label: const Text('セクションを追加'),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _buildInfobox(groupName, sections),
+                  const SizedBox(height: 12),
+                  _buildTableOfContents(sections),
+                  const SizedBox(height: 12),
+                  _buildMemberTable(sections),
+                  const SizedBox(height: 12),
+                  _buildSpotTable(sections),
+                  const SizedBox(height: 12),
+                  for (var i = 0; i < sections.length; i++)
+                    _buildEncSection(sections[i], i),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.center,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _openEditor(),
+                      icon: const Icon(Icons.add),
+                      label: const Text('セクションを追加'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+
+  Widget _buildInfobox(String groupName, List<Map<String, dynamic>> sections) {
+    final members = sections
+        .where((page) => page['category'] == 'GROUP_MEMBER')
+        .toList();
+    final spots = sections
+        .where((page) => page['category'] == 'SPOT_VENUE')
+        .toList();
+    final colorHex =
+        '#${widget.themeColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: const Color(0xFFA2A9B1), width: 1),
+        color: Colors.white,
+      ),
+      child: Table(
+        border: TableBorder.all(color: const Color(0xFFA2A9B1), width: 1),
+        columnWidths: const {0: FixedColumnWidth(112), 1: FlexColumnWidth()},
+        children: [
+          TableRow(
+            decoration: const BoxDecoration(color: Color(0xFFEAECF0)),
+            children: [
+              _tableCell('項目', bold: true),
+              _tableCell('概要', bold: true),
+            ],
+          ),
+          TableRow(
+            children: [_tableCell('グループ名', bold: true), _tableCell(groupName)],
+          ),
+          TableRow(
+            children: [
+              _tableCell('テーマカラー', bold: true),
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: widget.themeColor,
+                        border: Border.all(color: const Color(0xFFA2A9B1)),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(colorHex),
+                  ],
                 ),
+              ),
+            ],
+          ),
+          TableRow(
+            children: [
+              _tableCell('メンバー数', bold: true),
+              _tableCell('${members.isEmpty ? 0 : members.length}人'),
+            ],
+          ),
+          TableRow(
+            children: [
+              _tableCell('関連スポット数', bold: true),
+              _tableCell('${spots.length}件'),
+            ],
+          ),
+          TableRow(
+            children: [
+              _tableCell('セクション数', bold: true),
+              _tableCell('${sections.length}件'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTableOfContents(List<Map<String, dynamic>> sections) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: const Color(0xFFA2A9B1)),
+        color: Colors.white,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            '目次',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 6),
+          _tocItem(1, '概要'),
+          _tocItem(2, 'メンバー・担当カラー'),
+          _tocItem(3, '聖地・関連スポット'),
+          for (var i = 0; i < sections.length; i++)
+            _tocItem(i + 4, sections[i]['title']?.toString() ?? 'セクション'),
+        ],
+      ),
+    );
+  }
+
+  Widget _tableCell(String text, {bool bold = false}) {
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+        ),
+      ),
     );
   }
 
   TableRow _infoRow(String label, String value) {
-    return TableRow(children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Text(label,
-            style: const TextStyle(fontWeight: FontWeight.bold)),
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Text(value),
-      ),
-    ]);
+    return TableRow(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Text(value),
+        ),
+      ],
+    );
   }
 
   TableRow _themeInfoRow() {
-    return TableRow(children: [
-      const Padding(
-        padding: EdgeInsets.symmetric(vertical: 7),
-        child: Text('テーマカラー',
-            style: TextStyle(fontWeight: FontWeight.bold)),
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Row(
-          children: [
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                color: widget.themeColor,
-                border: Border.all(color: Colors.black26),
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text('#${widget.themeColor.toARGB32().toRadixString(16).substring(2).toUpperCase()}'),
-          ],
+    return TableRow(
+      children: [
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 7),
+          child: Text('テーマカラー', style: TextStyle(fontWeight: FontWeight.bold)),
         ),
-      ),
-    ]);
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: widget.themeColor,
+                  border: Border.all(color: Colors.black26),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '#${widget.themeColor.toARGB32().toRadixString(16).substring(2).toUpperCase()}',
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _tocItem(int number, String title) {
     final key = _sectionKeys.putIfAbsent(title, () => GlobalKey());
     return InkWell(
-      onTap: () => Scrollable.ensureVisible(
-        key.currentContext!,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeInOut,
-      ),
+      onTap: () {
+        final context = key.currentContext;
+        if (context != null) {
+          Scrollable.ensureVisible(
+            context,
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeInOut,
+          );
+        }
+      },
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Text('$number. $title',
-            style: TextStyle(
-                color: widget.themeColor, fontWeight: FontWeight.w600)),
+        child: Text(
+          '$number. $title',
+          style: TextStyle(
+            color: widget.themeColor,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMemberTable(List<Map<String, dynamic>> sections) {
+    final members = sections
+        .where((page) => page['category'] == 'GROUP_MEMBER')
+        .toList();
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: const Color(0xFFA2A9B1)),
+        color: Colors.white,
+      ),
+      child: Table(
+        border: TableBorder.all(color: const Color(0xFFA2A9B1), width: 1),
+        columnWidths: const {
+          0: FlexColumnWidth(1),
+          1: FlexColumnWidth(1),
+          2: FlexColumnWidth(2),
+        },
+        children: [
+          TableRow(
+            decoration: const BoxDecoration(color: Color(0xFFEAECF0)),
+            children: [
+              _tableCell('メンバー名', bold: true),
+              _tableCell('担当カラー', bold: true),
+              _tableCell('プロフィール・備考', bold: true),
+            ],
+          ),
+          if (members.isEmpty)
+            TableRow(
+              children: [
+                _tableCell('情報なし'),
+                _tableCell('―'),
+                _tableCell('メンバー情報を追加してください。'),
+              ],
+            )
+          else
+            for (final member in members)
+              TableRow(
+                children: [
+                  _tableCell(member['title']?.toString() ?? 'メンバー'),
+                  Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 18,
+                          height: 18,
+                          decoration: BoxDecoration(
+                            color: widget.themeColor,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: const Color(0xFFA2A9B1)),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const Text('グループテーマ'),
+                      ],
+                    ),
+                  ),
+                  _tableCell(member['summary']?.toString() ?? ''),
+                ],
+              ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSpotTable(List<Map<String, dynamic>> sections) {
+    final spots = sections
+        .where((page) => page['category'] == 'SPOT_VENUE')
+        .toList();
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: const Color(0xFFA2A9B1)),
+        color: Colors.white,
+      ),
+      child: Table(
+        border: TableBorder.all(color: const Color(0xFFA2A9B1), width: 1),
+        columnWidths: const {
+          0: FlexColumnWidth(1),
+          1: FlexColumnWidth(1),
+          2: FlexColumnWidth(2),
+        },
+        children: [
+          TableRow(
+            decoration: const BoxDecoration(color: Color(0xFFEAECF0)),
+            children: [
+              _tableCell('スポット名', bold: true),
+              _tableCell('エリア・カテゴリ', bold: true),
+              _tableCell('概要', bold: true),
+            ],
+          ),
+          if (spots.isEmpty)
+            TableRow(
+              children: [
+                _tableCell('情報なし'),
+                _tableCell('―'),
+                _tableCell('関連スポットを追加してください。'),
+              ],
+            )
+          else
+            for (final spot in spots)
+              TableRow(
+                children: [
+                  _tableCell(spot['title']?.toString() ?? 'スポット'),
+                  _tableCell(
+                    spot['tags']?.toString().isNotEmpty == true
+                        ? spot['tags'].toString()
+                        : '聖地・関連スポット',
+                  ),
+                  _tableCell(spot['summary']?.toString() ?? ''),
+                ],
+              ),
+        ],
       ),
     );
   }
 
   Widget _buildEncSection(Map<String, dynamic> page, int index) {
-    final title = page['title']?.toString() ??
-        (index == 0 ? '概要' : 'セクション ${index + 1}');
+    final title =
+        page['title']?.toString() ?? (index == 0 ? '概要' : 'セクション ${index + 1}');
     final key = _sectionKeys.putIfAbsent(title, () => GlobalKey());
     final summary = page['summary']?.toString() ?? '';
     final content = page['content_md']?.toString() ?? '';
@@ -344,20 +568,43 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Divider(height: 24, thickness: 1),
-          Row(
-            children: [
-              Expanded(
-                child: Text(title,
+          const SizedBox(height: 20),
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: Color(0xFFA2A9B1), width: 1),
+              ),
+            ),
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.end,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    title,
                     style: const TextStyle(
-                        fontSize: 21, fontWeight: FontWeight.bold)),
-              ),
-              TextButton.icon(
-                onPressed: id == null ? () => _openEditor() : () => _openEditor(page: page),
-                icon: const Icon(Icons.edit, size: 18),
-                label: const Text('編集'),
-              ),
-            ],
+                      fontSize: 21,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: id == null
+                      ? () => _openEditor()
+                      : () => _openEditor(page: page),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: const Text(
+                    '[編集]',
+                    style: TextStyle(fontSize: 12, color: Colors.blue),
+                  ),
+                ),
+              ],
+            ),
           ),
           if (summary.isNotEmpty)
             Text(summary, style: const TextStyle(height: 1.5)),
@@ -491,9 +738,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                       title: Text(
                         page['official_spot']['name']?.toString() ?? '',
                       ),
-                      subtitle: Text(
-                        'スポット情報',
-                      ),
+                      subtitle: Text('スポット情報'),
                     ),
                   ),
                 ],
@@ -518,31 +763,147 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   }
 
   List<Widget> _renderMarkdown(String markdown) {
-    return markdown.split('\n').map((line) {
-      if (line.startsWith('## ')) {
-        return Padding(
-          padding: const EdgeInsets.only(top: 18, bottom: 6),
-          child: Text(
-            line.substring(3),
-            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+    final lines = markdown.split('\n');
+    final widgets = <Widget>[];
+    for (var i = 0; i < lines.length; i++) {
+      final line = lines[i].trimRight();
+      final trimmed = line.trim();
+      if (trimmed.isEmpty) {
+        widgets.add(const SizedBox(height: 8));
+        continue;
+      }
+      if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+        final tableLines = <String>[trimmed];
+        while (i + 1 < lines.length) {
+          final next = lines[i + 1].trim();
+          if (!next.startsWith('|') || !next.endsWith('|')) break;
+          tableLines.add(next);
+          i++;
+        }
+        final dataLines = tableLines.where((row) {
+          final cells = row
+              .substring(1, row.length - 1)
+              .split('|')
+              .map((cell) => cell.trim())
+              .toList();
+          return !cells.every((cell) => RegExp(r'^:?-+:?$').hasMatch(cell));
+        }).toList();
+        if (dataLines.isNotEmpty) {
+          final rows = dataLines.map((row) {
+            return row
+                .substring(1, row.length - 1)
+                .split('|')
+                .map((cell) => cell.trim())
+                .toList();
+          }).toList();
+          final columnCount = rows.fold<int>(
+            0,
+            (max, row) => row.length > max ? row.length : max,
+          );
+          widgets.add(
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFFA2A9B1)),
+              ),
+              child: Table(
+                border: TableBorder.all(
+                  color: const Color(0xFFA2A9B1),
+                  width: 1,
+                ),
+                columnWidths: {
+                  for (var c = 0; c < columnCount; c++)
+                    c: const FlexColumnWidth(),
+                },
+                children: [
+                  for (var r = 0; r < rows.length; r++)
+                    TableRow(
+                      decoration: r == 0
+                          ? const BoxDecoration(color: Color(0xFFEAECF0))
+                          : null,
+                      children: [
+                        for (var c = 0; c < columnCount; c++)
+                          _tableCell(
+                            c < rows[r].length ? rows[r][c] : '',
+                            bold: r == 0,
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          );
+        }
+        continue;
+      }
+      if (trimmed.startsWith('### ')) {
+        widgets.add(
+          Container(
+            margin: const EdgeInsets.only(top: 14, bottom: 6),
+            decoration: const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: Color(0xFFA2A9B1), width: 1),
+              ),
+            ),
+            child: Text(
+              trimmed.substring(4),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ),
+        );
+      } else if (trimmed.startsWith('## ')) {
+        widgets.add(
+          Container(
+            margin: const EdgeInsets.only(top: 18, bottom: 8),
+            decoration: const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: Color(0xFFA2A9B1), width: 1),
+              ),
+            ),
+            child: Text(
+              trimmed.substring(3),
+              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+            ),
+          ),
+        );
+      } else if (trimmed.startsWith('# ')) {
+        widgets.add(
+          Container(
+            margin: const EdgeInsets.only(top: 20, bottom: 8),
+            decoration: const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: Color(0xFFA2A9B1), width: 1),
+              ),
+            ),
+            child: Text(
+              trimmed.substring(2),
+              style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+            ),
+          ),
+        );
+      } else if (RegExp(r'^[-*]\s').hasMatch(trimmed)) {
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(left: 12, bottom: 4),
+            child: Text(
+              '• ${trimmed.replaceFirst(RegExp(r'^[-*]\s'), '')}',
+              style: const TextStyle(fontSize: 15, height: 1.7),
+            ),
+          ),
+        );
+      } else {
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(
+              trimmed,
+              style: const TextStyle(fontSize: 15, height: 1.7),
+            ),
           ),
         );
       }
-      if (line.startsWith('# ')) {
-        return Padding(
-          padding: const EdgeInsets.only(top: 20, bottom: 8),
-          child: Text(
-            line.substring(2),
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-        );
-      }
-      if (line.trim().isEmpty) return const SizedBox(height: 8);
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Text(line.replaceFirst(RegExp(r'^[-*] '), '• ')),
-      );
-    }).toList();
+    }
+    return widgets;
   }
 
   Future<void> _showRevisions(int id) async {
@@ -614,8 +975,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         : (page!['group_id'] as num).toInt();
     int? groupId =
         existingGroupId != null && allowedGroupIds.contains(existingGroupId)
-            ? existingGroupId
-            : widget.groupId;
+        ? existingGroupId
+        : widget.groupId;
     if (groupId == null) return;
     int? spotId = page?['official_spot_id'] == null
         ? null

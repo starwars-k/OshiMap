@@ -43,7 +43,6 @@ class _OshiMapAppState extends State<OshiMapApp> {
   List<JsonMap> _userOshis = [];
   int _maxOshiSlots = 0;
 
-
   @override
   void initState() {
     super.initState();
@@ -1086,8 +1085,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     final stopwatch = Stopwatch()..start();
     Timer? overlayTimer;
     bool overlayShown = false;
-    final shouldShowNow =
-        predictedLong || ApiClient.shouldPredictLongAction;
+    final shouldShowNow = predictedLong || ApiClient.shouldPredictLongAction;
 
     overlayTimer = Timer(
       Duration(milliseconds: shouldShowNow ? 0 : 400),
@@ -1162,7 +1160,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         'place_name': '現在地',
         'is_official': false,
         'is_self': true,
-        'marker_color': '#4285F4',
+        'is_current_location': true,
+        'marker_color': '#1A73E8',
+        'marker_shape': 'double_ring',
       });
     }
     if (_mapFilter == 'ALL' || _mapFilter == 'OFFICIAL') {
@@ -1265,44 +1265,61 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   Text(
                     nearby.isNotEmpty
                         ? (nearby.first['place_name']?.toString() ??
-                            nearby.first['title']?.toString() ??
-                            '選択した場所')
+                              nearby.first['title']?.toString() ??
+                              '選択した場所')
                         : (nearbyPlaces.isNotEmpty
-                            ? nearbyPlaces.first['name'].toString()
-                            : '選択した場所'),
+                              ? nearbyPlaces.first['name'].toString()
+                              : '選択した場所'),
                     style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text('住所',
-                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  const Text(
+                    '住所',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 4),
                   Text(reverseLabel ?? '住所を確認中…'),
                   const SizedBox(height: 12),
-                  const Text('周辺の建物・ランドマーク・駅・POI',
-                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  const Text(
+                    '周辺の建物・ランドマーク・駅・POI',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 6),
                   if (nearbyPlaces.isEmpty && nearby.isEmpty)
                     const Text('周辺スポットを確認中…')
                   else ...[
-                    ...nearbyPlaces.take(8).map((place) => ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.place_outlined),
-                          title: Text(place['name'].toString()),
-                          subtitle: Text(place['address'].toString(),
-                              maxLines: 2, overflow: TextOverflow.ellipsis),
-                        )),
-                    ...nearby.take(5).map((pin) => ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.location_on),
-                          title: Text(pin['place_name']?.toString() ??
-                              pin['title']?.toString() ??
-                              '聖地'),
-                        )),
+                    ...nearbyPlaces
+                        .take(8)
+                        .map(
+                          (place) => ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.place_outlined),
+                            title: Text(place['name'].toString()),
+                            subtitle: Text(
+                              place['address'].toString(),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                    ...nearby
+                        .take(5)
+                        .map(
+                          (pin) => ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.location_on),
+                            title: Text(
+                              pin['place_name']?.toString() ??
+                                  pin['title']?.toString() ??
+                                  '聖地',
+                            ),
+                          ),
+                        ),
                   ],
                   const SizedBox(height: 16),
                   SizedBox(
@@ -1313,10 +1330,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                         Navigator.pop(ctx);
                         final title = nearby.isNotEmpty
                             ? (nearby.first['place_name']?.toString() ??
-                                nearby.first['title']?.toString())
+                                  nearby.first['title']?.toString())
                             : (nearbyPlaces.isNotEmpty
-                                ? nearbyPlaces.first['name']?.toString()
-                                : null);
+                                  ? nearbyPlaces.first['name']?.toString()
+                                  : null);
                         _showAddPinDialog(
                           lat,
                           lng,
@@ -1473,8 +1490,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     });
     try {
       await _runDurationAwareAction(
-        () => Future.wait([_loadActivity(), _loadPinsAndRankings()])
-            .then((_) => true),
+        () =>
+            Future.wait([_loadActivity(), _loadPinsAndRankings()])
+                .then((_) => true),
       );
     } catch (e) {
       if (mounted)
@@ -1673,10 +1691,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         });
       }
     }
-    results.addAll(await _runDurationAwareAction(
-          () => widget.api.searchPlaces(query),
-        ) ??
-        []);
+    results.addAll(
+      await _runDurationAwareAction(() => widget.api.searchPlaces(query)) ?? [],
+    );
     if (!mounted || _tabIndex != 1) {
       return;
     }
@@ -2645,7 +2662,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                               border: OutlineInputBorder(),
                             ),
                             onSubmitted: (query) async {
-                              searchResults = await _runDurationAwareAction(
+                              searchResults =
+                                  await _runDurationAwareAction(
                                     () => widget.api.searchPlaces(query),
                                   ) ??
                                   [];
@@ -2657,7 +2675,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                         IconButton.filled(
                           tooltip: '検索',
                           onPressed: () async {
-                            searchResults = await _runDurationAwareAction(
+                            searchResults =
+                                await _runDurationAwareAction(
                                   () => widget.api.searchPlaces(
                                     searchController.text,
                                   ),
@@ -3436,9 +3455,11 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   if (lat != null && lng != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Text(placeController.text.isNotEmpty
-                          ? '場所: ${placeController.text}'
-                          : '位置: 設定済み'),
+                      child: Text(
+                        placeController.text.isNotEmpty
+                            ? '場所: ${placeController.text}'
+                            : '位置: 設定済み',
+                      ),
                     ),
                   const SizedBox(height: 16),
                   Row(
@@ -3803,9 +3824,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   leading: const Icon(Icons.home),
                   title: const Text('自宅エリア設定'),
                   subtitle: Text(
-                    _homeLat == null || _homeLng == null
-                        ? '未設定'
-                        : '設定済み',
+                    _homeLat == null || _homeLng == null ? '未設定' : '設定済み',
                   ),
                   trailing: TextButton(
                     onPressed: _showHomeLocationDialog,
