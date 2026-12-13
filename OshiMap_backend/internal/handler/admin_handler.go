@@ -1,0 +1,180 @@
+package handler
+
+import (
+	"net/http"
+	"os"
+
+	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type AdminHandler struct {
+	Pool *pgxpool.Pool
+}
+
+func AdminKeyMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		expected := os.Getenv("ADMIN_API_KEY")
+		provided := c.GetHeader("X-Admin-Key")
+		if expected == "" || provided != expected {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized admin key"})
+			return
+		}
+		c.Next()
+	}
+}
+
+func (h *AdminHandler) GetDashboardStats(c *gin.Context) {
+	ctx := c.Request.Context()
+	var totalUsers, totalPins, totalOfficialSpots int
+	if err := h.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM users`).Scan(&totalUsers); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch dashboard stats"})
+		return
+	}
+	if err := h.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM map_pins`).Scan(&totalPins); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch dashboard stats"})
+		return
+	}
+	if err := h.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM official_spots`).Scan(&totalOfficialSpots); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch dashboard stats"})
+		return
+	}
+
+	dailyUsers := make([]gin.H, 0)
+	rows, err := h.Pool.Query(ctx, `SELECT TO_CHAR(DATE(created_at), 'YYYY-MM-DD') AS d, COUNT(*) FROM users WHERE created_at >= NOW() - INTERVAL '14 days' GROUP BY d ORDER BY d ASC`)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch dashboard stats"})
+		return
+	}
+	for rows.Next() {
+		var date string
+		var count int
+		if err := rows.Scan(&date, &count); err == nil {
+			dailyUsers = append(dailyUsers, gin.H{"date": date, "count": count})
+		}
+	}
+	rows.Close()
+
+	monthlyUsers := make([]gin.H, 0)
+	rows, err = h.Pool.Query(ctx, `SELECT TO_CHAR(created_at, 'YYYY-MM') AS m, COUNT(*) FROM users WHERE created_at >= NOW() - INTERVAL '6 months' GROUP BY m ORDER BY m ASC`)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch dashboard stats"})
+		return
+	}
+	for rows.Next() {
+		var month string
+		var count int
+		if err := rows.Scan(&month, &count); err == nil {
+			monthlyUsers = append(monthlyUsers, gin.H{"month": month, "count": count})
+		}
+	}
+	rows.Close()
+
+	c.JSON(http.StatusOK, gin.H{
+		"total_users": totalUsers, "total_pins": totalPins,
+		"total_official_spots": totalOfficialSpots,
+		"daily_users": dailyUsers, "monthly_users": monthlyUsers,
+	})
+}
+
+func (h *AdminHandler) GetSettings(c *gin.Context) {
+	rows, err := h.Pool.Query(c.Request.Context(), `SELECT key, value_bool FROM app_settings`)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch settings"})
+		return
+	}
+	defer rows.Close()
+	settings := make(map[string]bool)
+	for rows.Next() {
+		var key string
+		var value bool
+		if err := rows.Scan(&key, &value); err == nil {
+			settings[key] = value
+		}
+	}
+	c.JSON(http.StatusOK, settings)
+}
+
+func (h *AdminHandler) UpdateSettings(c *gin.Context) {
+	var req struct {
+		ShowGroupRankingChart *bool `json:"show_group_ranking_chart"`
+		ShowGroupRankingCount *bool `json:"show_group_ranking_count"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	ctx := c.Request.Context()
+	if req.ShowGroupRankingChart != nil {
+		if _, err := h.Pool.Exec(ctx,
+			`INSERT INTO app_settings (key, value_bool, updated_at) VALUES ('show_group_ranking_chart', $1, NOW())
+			 ON CONFLICT (key) DO UPDATE SET value_bool = EXCLUDED.value_bool, updated_at = NOW()`,
+			*req.ShowGroupRankingChart,
+		); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update settings"})
+			return
+		}
+	}
+	if req.ShowGroupRankingCount != nil {
+		if _, err := h.Pool.Exec(ctx,
+			`INSERT INTO app_settings (key, value_bool, updated_at) VALUES ('show_group_ranking_count', $1, NOW())
+			 ON CONFLICT (key) DO UPDATE SET value_bool = EXCLUDED.value_bool, updated_at = NOW()`,
+			*req.ShowGroupRankingCount,
+		); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update settings"})
+			return
+		}
+	}
+	h.GetSettings(c)
+}
+
+func (h *AdminHandler) CreateGroup(c *gin.Context) {
+	var req struct {
+		Name           string `json:"name" binding:"required"`
+		ThemeColorHex  string `json:"theme_color_hex" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	var id int64
+	if err := h.Pool.QueryRow(c.Request.Context(),
+		`INSERT INTO oshi_groups (name, theme_color_hex) VALUES ($1, $2) RETURNING id`,
+		req.Name, req.ThemeColorHex,
+	).Scan(&id); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create group"})
+		return
+	}
+	c.JSON(http.StatusCreated, gin.H{"id": id})
+}
+
+func (h *AdminHandler) CreateMember(c *gin.Context) {
+	var req struct {
+		GroupID         int64  `json:"group_id" binding:"required"`
+		Name            string `json:"name" binding:"required"`
+		MemberColorHex  string `json:"member_color_hex" binding:"required"`
+		DisplayOrder    int    `json:"display_order"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	var id int64
+	if err := h.Pool.QueryRow(c.Request.Context(),
+		`INSERT INTO oshi_members (group_id, name, member_color_hex, display_order) VALUES ($1, $2, $3, $4) RETURNING id`,
+		req.GroupID, req.Name, req.MemberColorHex, req.DisplayOrder,
+	).Scan(&id); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create member"})
+		return
+	}
+	c.JSON(http.StatusCreated, gin.H{"id": id})
+}
+
+func (h *AdminHandler) DeleteOfficialSpot(c *gin.Context) {
+	if _, err := h.Pool.Exec(c.Request.Context(), `DELETE FROM official_spots WHERE id = $1`, c.Param("id")); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete official spot"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"deleted": true})
+}

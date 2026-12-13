@@ -159,6 +159,64 @@ class ApiClient {
     throw Exception('Failed to load pins');
   }
 
+  Future<void> deletePin(int pinId) async {
+    final res = await http.delete(
+      Uri.parse('$baseUrl/pins/$pinId'),
+      headers: await _headers(auth: true),
+    );
+    if (res.statusCode != 200) {
+      final data = jsonDecode(res.body) as JsonMap;
+      throw Exception(data['error'] ?? 'Failed to delete pin');
+    }
+  }
+
+  Future<List<dynamic>> getOfficialSpots({int? groupId}) async {
+    final query = groupId == null ? '' : '?group_id=$groupId';
+    final res = await http.get(
+      Uri.parse('$baseUrl/official-spots$query'),
+      headers: await _headers(auth: true),
+    );
+    if (res.statusCode == 200) {
+      return (jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>?) ?? [];
+    }
+    throw Exception('Failed to load official spots');
+  }
+
+  Future<JsonMap> createOfficialSpot({
+    required int groupId,
+    required String spotType,
+    required String title,
+    String? description,
+    required double latitude,
+    required double longitude,
+  }) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/official-spots'),
+      headers: await _headers(auth: true),
+      body: jsonEncode({
+        'group_id': groupId,
+        'spot_type': spotType,
+        'title': title,
+        'description': description ?? '',
+        'latitude': latitude,
+        'longitude': longitude,
+      }),
+    );
+    final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
+    if (res.statusCode == 201) return data;
+    throw Exception(data['error'] ?? 'Failed to create official spot');
+  }
+
+  Future<JsonMap> redeemOshiSlot() async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/users/me/redeem-slot'),
+      headers: await _headers(auth: true),
+    );
+    final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
+    if (res.statusCode == 200) return data;
+    throw Exception(data['error'] ?? 'Failed to redeem oshi slot');
+  }
+
   Future<String> uploadImage(Uint8List bytes, String filename) async {
     final token = await getToken();
     final request = http.MultipartRequest('POST', Uri.parse('$baseUrl/upload'));

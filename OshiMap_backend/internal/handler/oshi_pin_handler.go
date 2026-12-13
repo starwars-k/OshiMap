@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -355,6 +356,106 @@ func (h *OshiPinHandler) GetPins(c *gin.Context) {
 		}
 	}
 	c.JSON(http.StatusOK, pins)
+}
+
+func (h *OshiPinHandler) DeletePin(c *gin.Context) {
+	userID := c.MustGet("user_id").(int64)
+	pinID := c.Param("id")
+	tag, err := h.Pool.Exec(c.Request.Context(), `DELETE FROM map_pins WHERE id = $1 AND user_id = $2`, pinID, userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete pin"})
+		return
+	}
+	if tag.RowsAffected() == 0 {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Pin not found or unauthorized"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"deleted": true})
+}
+
+func (h *OshiPinHandler) GetOfficialSpots(c *gin.Context) {
+	ctx := c.Request.Context()
+	query := `SELECT s.id, s.group_id, g.name, g.theme_color_hex, s.spot_type, s.title, COALESCE(s.description, ''), s.latitude, s.longitude, s.created_by
+		FROM official_spots s JOIN oshi_groups g ON s.group_id = g.id`
+	var rows pgx.Rows
+	var err error
+	if groupID := c.Query("group_id"); groupID != "" {
+		id, parseErr := strconv.ParseInt(groupID, 10, 64)
+		if parseErr != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid group ID"})
+			return
+		}
+		query += ` WHERE s.group_id = $1 ORDER BY s.id DESC`
+		rows, err = h.Pool.Query(ctx, query, id)
+	} else {
+		query += ` ORDER BY s.id DESC`
+		rows, err = h.Pool.Query(ctx, query)
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch official spots"})
+		return
+	}
+	defer rows.Close()
+
+	result := make([]gin.H, 0)
+	for rows.Next() {
+		var id, groupID, createdBy int64
+		var groupName, themeColor, spotType, title, description string
+		var latitude, longitude float64
+		if err := rows.Scan(&id, &groupID, &groupName, &themeColor, &spotType, &title, &description, &latitude, &longitude, &createdBy); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to read official spots"})
+			return
+		}
+		result = append(result, gin.H{
+			"id": id, "group_id": groupID, "group_name": groupName,
+			"theme_color_hex": themeColor, "spot_type": spotType, "title": title,
+			"description": description, "latitude": latitude, "longitude": longitude,
+			"created_by": createdBy,
+		})
+	}
+	c.JSON(http.StatusOK, result)
+}
+
+type CreateOfficialSpotRequest struct {
+	GroupID     int64    `json:"group_id" binding:"required"`
+	SpotType    string   `json:"spot_type"`
+	Title       string   `json:"title" binding:"required"`
+	Description string   `json:"description"`
+	Latitude    *float64 `json:"latitude" binding:"required"`
+	Longitude   *float64 `json:"longitude" binding:"required"`
+}
+
+func (h *OshiPinHandler) CreateOfficialSpot(c *gin.Context) {
+	userID := c.MustGet("user_id").(int64)
+	var req CreateOfficialSpotRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if req.SpotType == "" {
+		req.SpotType = "EVENT_SPOT"
+	}
+
+	var spotID int64
+	ctx := c.Request.Context()
+	err := h.Pool.QueryRow(ctx,
+		`INSERT INTO official_spots (group_id, spot_type, title, description, latitude, longitude, created_by)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+		req.GroupID, req.SpotType, req.Title, req.Description, *req.Latitude, *req.Longitude, userID,
+	).Scan(&spotID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create official spot"})
+		return
+	}
+
+	var totalPoints int
+	if err := h.Pool.QueryRow(ctx,
+		`UPDATE users SET points = points + 15 WHERE id = $1 RETURNING points`, userID,
+	).Scan(&totalPoints); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to award points"})
+		return
+	}
+	c.JSON(http.StatusCreated, gin.H{"id": spotID, "earned_points": 15, "total_points": totalPoints})
 }
 
 // 5. 新規ピン登録（写真URL配列も同時保存）

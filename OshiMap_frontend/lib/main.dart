@@ -628,6 +628,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   List<dynamic> _pins = [];
   List<dynamic> _rankings = [];
   JsonMap? _me;
+  int? _currentUserId;
+  int _points = 0;
+  List<dynamic> _officialSpots = [];
+  String _mapFilter = 'ALL';
   String _wallpaper = 'default';
   int _oshiActivityTab = 0;
   List<dynamic> _todos = [];
@@ -665,6 +669,32 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     return null;
   }
 
+  List<Map<String, dynamic>> get _combinedMarkers {
+    final markers = <Map<String, dynamic>>[];
+    if (_mapFilter == 'ALL' || _mapFilter == 'OFFICIAL') {
+      markers.addAll(_officialSpots.map((spot) {
+        final map = Map<String, dynamic>.from(spot as Map);
+        map['is_official'] = true;
+        map['place_name'] = map['title'];
+        return map;
+      }));
+    }
+    if (_mapFilter != 'OFFICIAL') {
+      markers.addAll(_pins.where((pin) {
+        final map = pin as Map<String, dynamic>;
+        if (_mapFilter == 'VISITED') return map['status'] == 'VISITED';
+        if (_mapFilter == 'WANT_TO_GO') return map['status'] == 'WANT_TO_GO';
+        if (_mapFilter == 'MINE') return _currentUserId != null && map['user_id'] == _currentUserId;
+        return true;
+      }).map((pin) {
+        final map = Map<String, dynamic>.from(pin as Map);
+        map['is_official'] = false;
+        return map;
+      }));
+    }
+    return markers;
+  }
+
   String get _activeGroupName {
     return (_activeOshi?['group_name'] as String?) ??
         (_selectedGroup?['name'] as String?) ??
@@ -700,6 +730,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       setState(() {
         _groups = groups;
         _maxOshiSlots = me['max_oshi_slots'] as int;
+        _currentUserId = (me['id'] as num?)?.toInt();
+        _points = (me['points'] as num?)?.toInt() ?? 0;
         _userOshis = oshis.cast<JsonMap>();
         _me = me;
         _wallpaper = (me['wallpaper_url'] as String?) ?? 'default';
@@ -770,9 +802,11 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     try {
       final rankings = await widget.api.getGroupRankings();
       final pins = groupId == null ? <dynamic>[] : await widget.api.getPins(groupId);
+      final officialSpots = await widget.api.getOfficialSpots(groupId: groupId);
       if (!mounted || _activeGroupId != groupId) return;
       setState(() {
         _pins = pins;
+        _officialSpots = officialSpots;
         _rankings = rankings;
       });
     } catch (e) {
@@ -961,10 +995,12 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     }
   }
 
-  Future<void> _showAddPinDialog(double lat, double lng) async {
-    final nameCtrl = TextEditingController();
-    final memoCtrl = TextEditingController();
+  Future<void> _showAddPinDialog(double lat, double lng, {String? initialTitle, String? initialMemo}) async {
+    final nameCtrl = TextEditingController(text: initialTitle);
+    final memoCtrl = TextEditingController(text: initialMemo);
     String status = 'VISITED';
+    bool isWikiSpot = false;
+    String spotType = 'EVENT_SPOT';
     bool isSaving = false;
     String? errorMessage;
     List<({String name, Uint8List bytes})> selectedImages = [];
@@ -978,27 +1014,51 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, label: Text('自分の聖地ピン')),
+                  ButtonSegment(value: true, label: Text('みんなの聖地Wikiに追加')),
+                ],
+                selected: {isWikiSpot},
+                onSelectionChanged: isSaving ? null : (values) => setDialogState(() => isWikiSpot = values.first),
+              ),
+              const SizedBox(height: 12),
+              if (isWikiSpot)
+                DropdownButtonFormField<String>(
+                  initialValue: spotType,
+                  decoration: const InputDecoration(labelText: 'スポットタイプ'),
+                  items: const [
+                    DropdownMenuItem(value: 'LIVE_VENUE', child: Text('ライブ会場')),
+                    DropdownMenuItem(value: 'MV_LOCATION', child: Text('MVロケ地')),
+                    DropdownMenuItem(value: 'EVENT_SPOT', child: Text('イベント・聖地')),
+                    DropdownMenuItem(value: 'COLLAB_CAFE', child: Text('コラボカフェ')),
+                  ],
+                  onChanged: (value) => setDialogState(() => spotType = value ?? 'EVENT_SPOT'),
+                ),
               TextField(
                 controller: nameCtrl,
                 decoration: const InputDecoration(labelText: '場所名（例: 横浜アリーナ、MVロケ地）'),
               ),
               const SizedBox(height: 12),
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'VISITED', label: Text('行った！'), icon: Icon(Icons.check_circle)),
-                  ButtonSegment(value: 'WANT_TO_GO', label: Text('行きたい'), icon: Icon(Icons.star)),
-                ],
-                selected: {status},
-                onSelectionChanged: (val) => setDialogState(() => status = val.first),
-              ),
-              const SizedBox(height: 12),
+              if (!isWikiSpot) ...[
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'VISITED', label: Text('行った！'), icon: Icon(Icons.check_circle)),
+                    ButtonSegment(value: 'WANT_TO_GO', label: Text('行きたい'), icon: Icon(Icons.star)),
+                  ],
+                  selected: {status},
+                  onSelectionChanged: (val) => setDialogState(() => status = val.first),
+                ),
+                const SizedBox(height: 12),
+              ],
               TextField(
                 controller: memoCtrl,
-                decoration: const InputDecoration(labelText: '思い出メモ（任意）'),
+                decoration: InputDecoration(labelText: isWikiSpot ? '説明（任意）' : '思い出メモ（任意）'),
                 maxLines: 2,
               ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
+              if (!isWikiSpot) ...[
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
                 onPressed: isSaving || selectedImages.length >= 4
                     ? null
                     : () async {
@@ -1058,6 +1118,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   ),
                 ),
               ],
+              ],
               if (errorMessage != null) ...[
                 const SizedBox(height: 12),
                 Text(errorMessage!, style: const TextStyle(color: Colors.red)),
@@ -1078,6 +1139,26 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                       });
                       try {
                         final pinMemo = memoCtrl.text.trim();
+                        if (isWikiSpot) {
+                          await widget.api.createOfficialSpot(
+                            groupId: groupId,
+                            spotType: spotType,
+                            title: nameCtrl.text.trim(),
+                            description: pinMemo.isEmpty ? null : pinMemo,
+                            latitude: lat,
+                            longitude: lng,
+                          );
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          await _loadPinsAndRankings();
+                          final me = await widget.api.getMe();
+                          if (mounted) setState(() { _me = me; _points = (me['points'] as num?)?.toInt() ?? _points; });
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('+15pt 獲得！聖地Wikiに追加しました')),
+                            );
+                          }
+                          return;
+                        }
                         final uploadedUrls = <String>[];
                         for (final img in selectedImages) {
                           uploadedUrls.add(await widget.api.uploadImage(img.bytes, img.name));
@@ -1119,6 +1200,62 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   }
 
   void _showPinDetail(Map<String, dynamic> pin) {
+    if (pin['is_official'] == true) {
+      setState(() => _isModalOpen = true);
+      showModalBottomSheet(
+        context: context,
+        builder: (ctx) {
+          const spotLabels = {
+            'LIVE_VENUE': 'ライブ会場',
+            'MV_LOCATION': 'MVロケ地',
+            'EVENT_SPOT': 'イベント・聖地',
+            'COLLAB_CAFE': 'コラボカフェ',
+          };
+          final spotType = pin['spot_type'] as String? ?? 'EVENT_SPOT';
+          return Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Chip(
+                  label: Text('公式・Wiki聖地'),
+                  backgroundColor: Color(0xFFEDE9FE),
+                  side: BorderSide(color: Color(0xFF7C3AED)),
+                  labelStyle: TextStyle(color: Color(0xFF7C3AED), fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Text(spotLabels[spotType] ?? spotType),
+                const SizedBox(height: 8),
+                Text(pin['title'] as String? ?? '', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                if ((pin['description'] as String? ?? '').isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(pin['description'] as String),
+                ],
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _showAddPinDialog(
+                        (pin['latitude'] as num).toDouble(),
+                        (pin['longitude'] as num).toDouble(),
+                        initialTitle: pin['title'] as String?,
+                      );
+                    },
+                    child: const Text('この場所を自分のピンに記録'),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ).whenComplete(() {
+        if (mounted) setState(() => _isModalOpen = false);
+      });
+      return;
+    }
     final photos = (pin['photos'] as List?)?.map((e) => e.toString()).toList() ?? <String>[];
     setState(() => _isModalOpen = true);
     showModalBottomSheet(
@@ -1183,6 +1320,26 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                 ),
               ],
             ),
+            if (_currentUserId != null && pin['user_id'] == _currentUserId) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('このピンを削除'),
+                  onPressed: () async {
+                    try {
+                      await widget.api.deletePin((pin['id'] as num).toInt());
+                      if (ctx.mounted) Navigator.pop(ctx);
+                      await _loadPinsAndRankings();
+                    } catch (e) {
+                      _showError(e);
+                    }
+                  },
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -1652,9 +1809,52 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       Text(_me?['username'] as String? ?? '', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
       Text(_me?['email'] as String? ?? ''),
       const SizedBox(height: 12),
-      Text('保有ポイント数 ${(_me?['points'] as num?)?.toInt() ?? 0} pt', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      Text('保有ポイント数 $_points pt', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
       Text('推し枠 (${_userOshis.length} / $_maxOshiSlots 枠)'),
     ]))),
+    const SizedBox(height: 8),
+    Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('ポイント交換', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text('推し登録枠 +1枠拡張（現在 $_maxOshiSlots / 5枠）'),
+            const Text('100 pt 消費して推せるグループ数を1枠増やします'),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _points >= 100 && _maxOshiSlots < 5
+                    ? () async {
+                        try {
+                          final result = await widget.api.redeemOshiSlot();
+                          if (!mounted) return;
+                          setState(() {
+                            _points = (result['points'] as num).toInt();
+                            _maxOshiSlots = (result['max_oshi_slots'] as num).toInt();
+                            if (_me != null) {
+                              _me!['points'] = _points;
+                              _me!['max_oshi_slots'] = _maxOshiSlots;
+                            }
+                          });
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('推し枠を1枠拡張しました')),
+                          );
+                        } catch (e) {
+                          _showError(e);
+                        }
+                      }
+                    : null,
+                child: const Text('交換する (100pt)'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
     ListTile(leading: const Icon(Icons.person), title: const Text('ユーザーネーム変更'), onTap: _showUsernameDialog),
     ListTile(leading: const Icon(Icons.lock), title: const Text('パスワード変更'), onTap: _showPasswordDialog),
     ListTile(leading: const Icon(Icons.wallpaper), title: const Text('壁紙変更'), onTap: _showWallpaperDialog),
@@ -1710,6 +1910,31 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
             children: [
               Column(
                 children: [
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      children: [
+                        for (final filter in const {
+                          'ALL': 'すべて',
+                          'OFFICIAL': '公式・Wiki',
+                          'VISITED': '訪問済み',
+                          'WANT_TO_GO': '行きたい',
+                          'MINE': '自分の投稿',
+                        }.entries)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text(filter.value),
+                              selected: _mapFilter == filter.key,
+                              onSelected: (_) => setState(() => _mapFilter = filter.key),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -1725,7 +1950,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                       initialLat: _homeLat ?? 35.6580,
                       initialLng: _homeLng ?? 139.7016,
                       initialZoom: _homeLat != null && _homeLng != null ? 11.5 : 2.3,
-                      pins: _pins,
+                      pins: _combinedMarkers,
                       themeColorHex: '#${widget.themeColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}',
                       interactive: !_isModalOpen,
                       onMapTap: (lat, lng) => _showAddPinDialog(lat, lng),

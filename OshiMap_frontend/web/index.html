@@ -98,11 +98,18 @@
             el.style.color = '#fff';
             el.style.fontWeight = 'bold';
             el.style.fontSize = '14px';
-            el.style.background = pin.status === 'VISITED' ? themeColorHex : '#F59E0B';
-            el.textContent = pin.status === 'VISITED' ? '♥' : '★';
+            const isOfficial = Boolean(pin.is_official);
+            if (isOfficial) {
+              el.style.background = '#7C3AED';
+              el.style.border = '3px solid #FDE047';
+              el.textContent = '✦';
+            } else {
+              el.style.background = pin.status === 'VISITED' ? themeColorHex : '#F59E0B';
+              el.textContent = pin.status === 'VISITED' ? '♥' : '★';
+            }
             el.addEventListener('click', (ev) => {
               ev.stopPropagation();
-              entry.onPinClick(pin.id);
+              entry.onPinClick(pin.id, isOfficial);
             });
             const marker = new maplibregl.Marker({ element: el }).setLngLat([pin.longitude, pin.latitude]).addTo(entry.map);
             _markers[viewId].push(marker);

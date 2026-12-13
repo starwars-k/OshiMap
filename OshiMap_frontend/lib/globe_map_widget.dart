@@ -89,10 +89,11 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
       final mapClick = ((double lat, double lng) {
         if (widget.interactive) widget.onMapTap(lat, lng);
       }).toJS;
-      final pinClick = ((int id) {
+      final pinClick = ((JSNumber id, JSBoolean isOfficial) {
         for (final item in widget.pins) {
           final pin = item as Map<String, dynamic>;
-          if ((pin['id'] as num).toInt() == id) {
+          if ((pin['id'] as num).toInt() == id.toDartInt &&
+              (pin['is_official'] == true) == isOfficial.toDart) {
             widget.onPinTap(pin);
             break;
           }

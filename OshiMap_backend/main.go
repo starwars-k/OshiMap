@@ -39,7 +39,7 @@ func main() {
 	r.Use(func(c *gin.Context) {
 		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
 		c.Writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-		c.Writer.Header().Set("Access-Control-Allow-Headers", "Origin, Content-Type, Authorization")
+		c.Writer.Header().Set("Access-Control-Allow-Headers", "Origin, Content-Type, Authorization, X-Admin-Key")
 		if c.Request.Method == "OPTIONS" {
 			c.AbortWithStatus(http.StatusNoContent)
 			return
@@ -51,6 +51,7 @@ func main() {
 	oshiPinHandler := &handler.OshiPinHandler{Pool: pool}
 	activityHandler := &handler.ActivityHandler{Pool: pool}
 	uploadHandler := &handler.UploadHandler{}
+	adminHandler := &handler.AdminHandler{Pool: pool}
 
 	v1 := r.Group("/api/v1")
 	{
@@ -77,6 +78,10 @@ func main() {
 			protected.DELETE("/users/me/oshis/:id", oshiPinHandler.DeleteUserOshi)
 			protected.GET("/pins", oshiPinHandler.GetPins)
 			protected.POST("/pins", oshiPinHandler.CreatePin)
+			protected.DELETE("/pins/:id", oshiPinHandler.DeletePin)
+			protected.GET("/official-spots", oshiPinHandler.GetOfficialSpots)
+			protected.POST("/official-spots", oshiPinHandler.CreateOfficialSpot)
+			protected.POST("/users/me/redeem-slot", authHandler.RedeemOshiSlot)
 			protected.POST("/upload", uploadHandler.UploadImage)
 			protected.POST("/pins/:id/like", oshiPinHandler.ToggleLike)
 			protected.GET("/todos", activityHandler.GetTodos)
@@ -86,6 +91,16 @@ func main() {
 			protected.GET("/expenses", activityHandler.GetExpenses)
 			protected.POST("/expenses", activityHandler.CreateExpense)
 			protected.DELETE("/expenses/:id", activityHandler.DeleteExpense)
+		}
+
+		admin := v1.Group("/admin", handler.AdminKeyMiddleware())
+		{
+			admin.GET("/stats", adminHandler.GetDashboardStats)
+			admin.GET("/settings", adminHandler.GetSettings)
+			admin.PUT("/settings", adminHandler.UpdateSettings)
+			admin.POST("/groups", adminHandler.CreateGroup)
+			admin.POST("/members", adminHandler.CreateMember)
+			admin.DELETE("/official-spots/:id", adminHandler.DeleteOfficialSpot)
 		}
 	}
 

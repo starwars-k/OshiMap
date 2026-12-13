@@ -126,6 +126,36 @@ func (h *AuthHandler) GetMe(c *gin.Context) {
 	})
 }
 
+func (h *AuthHandler) RedeemOshiSlot(c *gin.Context) {
+	userID := c.MustGet("user_id").(int64)
+
+	var points, maxSlots int
+	if err := h.Pool.QueryRow(context.Background(),
+		`SELECT points, max_oshi_slots FROM users WHERE id = $1`, userID,
+	).Scan(&points, &maxSlots); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch user points"})
+		return
+	}
+	if maxSlots >= 5 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "推し枠は最大5枠まで拡張済みです"})
+		return
+	}
+	if points < 100 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ポイントが不足しています（100pt必要）"})
+		return
+	}
+
+	var newPoints, newMaxSlots int
+	if err := h.Pool.QueryRow(context.Background(),
+		`UPDATE users SET points = points - 100, max_oshi_slots = max_oshi_slots + 1 WHERE id = $1 RETURNING points, max_oshi_slots`,
+		userID,
+	).Scan(&newPoints, &newMaxSlots); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to redeem oshi slot"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"points": newPoints, "max_oshi_slots": newMaxSlots})
+}
+
 func (h *AuthHandler) UpdateHomeLocation(c *gin.Context) {
 	userID := c.MustGet("user_id").(int64)
 	var req struct {
