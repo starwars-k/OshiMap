@@ -373,6 +373,41 @@ func (h *OshiPinHandler) DeletePin(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"deleted": true})
 }
 
+type UpdatePinRequest struct {
+	Title  string `json:"title" binding:"required"`
+	Memo   string `json:"memo"`
+	Status string `json:"status"`
+}
+
+func (h *OshiPinHandler) UpdatePin(c *gin.Context) {
+	userID := c.MustGet("user_id").(int64)
+	pinID := c.Param("id")
+	var req UpdatePinRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if req.Status == "" {
+		req.Status = "VISITED"
+	}
+	if req.Status != "VISITED" && req.Status != "WANT_TO_GO" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid status"})
+		return
+	}
+	tag, err := h.Pool.Exec(c.Request.Context(),
+		`UPDATE map_pins SET title = $1, memo = $2, status = $3 WHERE id = $4 AND user_id = $5`,
+		req.Title, req.Memo, req.Status, pinID, userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update pin"})
+		return
+	}
+	if tag.RowsAffected() == 0 {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Pin not found or unauthorized"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"updated": true})
+}
+
 func (h *OshiPinHandler) GetOfficialSpots(c *gin.Context) {
 	ctx := c.Request.Context()
 	query := `SELECT s.id, s.group_id, g.name, g.theme_color_hex, s.spot_type, s.title, COALESCE(s.description, ''), s.latitude, s.longitude, s.created_by

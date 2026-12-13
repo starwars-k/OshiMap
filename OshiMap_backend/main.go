@@ -78,6 +78,7 @@ func main() {
 			protected.DELETE("/users/me/oshis/:id", oshiPinHandler.DeleteUserOshi)
 			protected.GET("/pins", oshiPinHandler.GetPins)
 			protected.POST("/pins", oshiPinHandler.CreatePin)
+			protected.PUT("/pins/:id", oshiPinHandler.UpdatePin)
 			protected.DELETE("/pins/:id", oshiPinHandler.DeletePin)
 			protected.GET("/official-spots", oshiPinHandler.GetOfficialSpots)
 			protected.POST("/official-spots", oshiPinHandler.CreateOfficialSpot)

@@ -643,6 +643,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   double? _homeLng;
   final GlobeMapController _globeController = GlobeMapController();
   bool _isModalOpen = false;
+  final TextEditingController _placeSearchController = TextEditingController();
+  List<JsonMap> _placeSearchResults = [];
+  bool _isSearchingPlace = false;
 
   static const _expenseCategories = [
     'チケット',
@@ -826,6 +829,146 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     } catch (e) {
       _showError(e);
     }
+  }
+
+  Future<void> _showOshiProfileSheet() async {
+    setState(() => _isModalOpen = true);
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (ctx) {
+          final visited = _pins.where((pin) => pin['status'] == 'VISITED').length;
+          final wantToGo = _pins.where((pin) => pin['status'] == 'WANT_TO_GO').length;
+          final expenseTotal = _expenses.fold<int>(0, (sum, expense) => sum + (expense['amount'] as num).toInt());
+          final activeBadge = _activeOshi == null
+              ? '推し未登録'
+              : '${_activeOshi!['group_name']}${_activeOshi!['member_name'] != null ? ' (${_activeOshi!['member_name']})' : ''}';
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_me?['username'] as String? ?? 'ユーザー', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    Chip(label: Text(activeBadge)),
+                    const SizedBox(height: 16),
+                    const Text('推し歴カウンター', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    ..._userOshis.map((oshi) {
+                      final startedAt = oshi['started_at'] as String?;
+                      final name = '${oshi['group_name']}${oshi['member_name'] != null ? ' (${oshi['member_name']})' : ''}';
+                      if (startedAt == null || startedAt.isEmpty) return Text('$name: 開始日未設定');
+                      final date = DateTime.tryParse(startedAt);
+                      if (date == null) return Text('$name: 開始日未設定');
+                      final days = DateTime.now().difference(date).inDays + 1;
+                      return Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('$name: 推し始めてから ${days < 1 ? 1 : days} 日目'));
+                    }),
+                    const SizedBox(height: 16),
+                    const Text('推し活サマリー', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    GridView.count(
+                      crossAxisCount: 2,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      childAspectRatio: 1.7,
+                      children: [
+                        Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('訪問済み聖地'), Text('$visited ヶ所', style: const TextStyle(fontWeight: FontWeight.bold))]))),
+                        Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('行きたい聖地'), Text('$wantToGo ヶ所', style: const TextStyle(fontWeight: FontWeight.bold))]))),
+                        Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('保有ポイント'), Text('$_points pt', style: const TextStyle(fontWeight: FontWeight.bold))]))),
+                        Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('累計推し活出費'), Text('¥$expenseTotal', style: const TextStyle(fontWeight: FontWeight.bold))]))),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    } finally {
+      if (mounted) setState(() => _isModalOpen = false);
+    }
+  }
+
+  Future<void> _performPlaceSearch(String q) async {
+    final query = q.trim();
+    if (query.isEmpty) {
+      setState(() => _placeSearchResults = []);
+      return;
+    }
+    setState(() => _isSearchingPlace = true);
+    final results = <JsonMap>[];
+    for (final spot in _officialSpots) {
+      final title = spot['title']?.toString() ?? '';
+      if (title.contains(query)) {
+        results.add({'name': title, 'subtitle': spot['description']?.toString() ?? '', 'lat': (spot['latitude'] as num).toDouble(), 'lng': (spot['longitude'] as num).toDouble()});
+      }
+    }
+    for (final pin in _pins) {
+      final title = pin['place_name']?.toString() ?? '';
+      if (title.contains(query)) {
+        results.add({'name': title, 'subtitle': pin['memo']?.toString() ?? '', 'lat': (pin['latitude'] as num).toDouble(), 'lng': (pin['longitude'] as num).toDouble()});
+      }
+    }
+    results.addAll(await widget.api.searchPlaces(query));
+    if (!mounted) return;
+    setState(() {
+      _placeSearchResults = results;
+      _isSearchingPlace = false;
+    });
+  }
+
+  Future<void> _showEditPinDialog(Map<String, dynamic> pin) async {
+    final titleCtrl = TextEditingController(text: pin['place_name']?.toString() ?? pin['title']?.toString());
+    final memoCtrl = TextEditingController(text: pin['memo']?.toString() ?? '');
+    String status = pin['status'] as String? ?? 'VISITED';
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('聖地ピンを編集'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: '場所名')),
+              TextField(controller: memoCtrl, decoration: const InputDecoration(labelText: 'メモ'), maxLines: 2),
+              const SizedBox(height: 12),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'VISITED', label: Text('訪問済み')),
+                  ButtonSegment(value: 'WANT_TO_GO', label: Text('行きたい')),
+                ],
+                selected: {status},
+                onSelectionChanged: (values) => setDialogState(() => status = values.first),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('キャンセル')),
+            FilledButton(
+              onPressed: () async {
+                if (titleCtrl.text.trim().isEmpty) return;
+                await widget.api.updatePin(
+                  pinId: (pin['id'] as num).toInt(),
+                  title: titleCtrl.text.trim(),
+                  memo: memoCtrl.text.trim(),
+                  status: status,
+                );
+                if (ctx.mounted) Navigator.pop(ctx);
+                await _loadPinsAndRankings();
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('聖地ピンを更新しました')));
+              },
+              child: const Text('保存'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _showOshiDialog({JsonMap? oshi}) async {
@@ -1322,22 +1465,36 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
             ),
             if (_currentUserId != null && pin['user_id'] == _currentUserId) ...[
               const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('このピンを削除'),
-                  onPressed: () async {
-                    try {
-                      await widget.api.deletePin((pin['id'] as num).toInt());
-                      if (ctx.mounted) Navigator.pop(ctx);
-                      await _loadPinsAndRankings();
-                    } catch (e) {
-                      _showError(e);
-                    }
-                  },
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('編集する'),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _showEditPinDialog(pin);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('このピンを削除'),
+                      onPressed: () async {
+                        try {
+                          await widget.api.deletePin((pin['id'] as num).toInt());
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          await _loadPinsAndRankings();
+                        } catch (e) {
+                          _showError(e);
+                        }
+                      },
+                    ),
+                  ),
+                ],
               ),
             ],
           ],
@@ -1786,20 +1943,109 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     );
   }
 
+  Widget _buildTimelineTab() {
+    final timelinePins = _pins.where((pin) {
+      if (_activeGroupId == null) return false;
+      return pin['group_id'] == _activeGroupId || pin['group_id'] == null;
+    }).toList();
+    if (timelinePins.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: Text('まだ投稿がありません。推しマップから聖地を投稿しよう！', textAlign: TextAlign.center),
+        ),
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.all(12),
+      itemCount: timelinePins.length,
+      itemBuilder: (context, index) {
+        final pin = timelinePins[index] as Map<String, dynamic>;
+        final photos = (pin['photos'] as List?)?.map((e) => e.toString()).toList() ?? <String>[];
+        final visited = pin['status'] == 'VISITED';
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Expanded(child: Text(pin['username']?.toString() ?? 'ユーザー', style: const TextStyle(fontWeight: FontWeight.bold))),
+                  Chip(
+                    label: Text(visited ? '訪問済み' : '行きたい'),
+                    backgroundColor: visited ? widget.themeColor.withValues(alpha: 0.2) : Colors.amber.withValues(alpha: 0.25),
+                  ),
+                ]),
+                Text(pin['place_name']?.toString() ?? pin['title']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
+                if ((pin['memo']?.toString() ?? '').isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(pin['memo'].toString()),
+                ],
+                if (photos.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 120,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: photos.map((url) => Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: GestureDetector(
+                          onTap: () => showDialog<void>(
+                            context: context,
+                            builder: (_) => Dialog(child: InteractiveViewer(child: Image.network(url))),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.network(url, width: 120, height: 120, fit: BoxFit.cover),
+                          ),
+                        ),
+                      )).toList(),
+                    ),
+                  ),
+                ],
+                Row(children: [
+                  TextButton.icon(
+                    onPressed: () async {
+                      await widget.api.toggleLike((pin['id'] as num).toInt());
+                      await _loadPinsAndRankings();
+                    },
+                    icon: Icon(pin['is_liked'] == true ? Icons.favorite : Icons.favorite_border,
+                        color: pin['is_liked'] == true ? Colors.pink : null),
+                    label: Text('${pin['like_count'] ?? pin['likes_count'] ?? 0}',
+                        style: TextStyle(color: pin['is_liked'] == true ? Colors.pink : null)),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () {
+                      setState(() => _tabIndex = 1);
+                      _globeController.flyTo((pin['latitude'] as num).toDouble(), (pin['longitude'] as num).toDouble(), zoom: 14.5);
+                    },
+                    child: const Text('地図で見る'),
+                  ),
+                ]),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildActivityTab() => Container(decoration: _wallpaperDecoration(), child: Column(children: [
     const SizedBox(height: 12),
     SegmentedButton<int>(
       showSelectedIcon: false,
-      style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6))),
+      style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4))),
       segments: const [
-        ButtonSegment<int>(value: 0, label: FittedBox(fit: BoxFit.scaleDown, child: Text('Todo', maxLines: 1, softWrap: false, style: TextStyle(fontSize: 12)))),
-        ButtonSegment<int>(value: 1, label: FittedBox(fit: BoxFit.scaleDown, child: Text('出費', maxLines: 1, softWrap: false, style: TextStyle(fontSize: 12)))),
-        ButtonSegment<int>(value: 2, label: FittedBox(fit: BoxFit.scaleDown, child: Text('対抗チャート', maxLines: 1, softWrap: false, style: TextStyle(fontSize: 12)))),
+        ButtonSegment<int>(value: 0, label: FittedBox(fit: BoxFit.scaleDown, child: Text('Todo', maxLines: 1, softWrap: false, style: TextStyle(fontSize: 11.5)))),
+        ButtonSegment<int>(value: 1, label: FittedBox(fit: BoxFit.scaleDown, child: Text('出費', maxLines: 1, softWrap: false, style: TextStyle(fontSize: 11.5)))),
+        ButtonSegment<int>(value: 2, label: FittedBox(fit: BoxFit.scaleDown, child: Text('タイムライン', maxLines: 1, softWrap: false, style: TextStyle(fontSize: 11.5)))),
+        ButtonSegment<int>(value: 3, label: FittedBox(fit: BoxFit.scaleDown, child: Text('対抗チャート', maxLines: 1, softWrap: false, style: TextStyle(fontSize: 11.5)))),
       ],
       selected: {_oshiActivityTab},
       onSelectionChanged: (values) => setState(() => _oshiActivityTab = values.first),
     ),
-    Expanded(child: IndexedStack(index: _oshiActivityTab, children: [_buildTodoTab(), _buildExpenseTab(), _buildRankingTab()])),
+    Expanded(child: IndexedStack(index: _oshiActivityTab, children: [_buildTodoTab(), _buildExpenseTab(), _buildTimelineTab(), _buildRankingTab()])),
   ]));
 
   Widget _buildSettingsTab() => Container(decoration: _wallpaperDecoration(), child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -1882,6 +2128,22 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: widget.themeColor.withValues(alpha: 0.15),
+        actions: _tabIndex == 0
+            ? [
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: IconButton(
+                    tooltip: '推し活プロフィール',
+                    onPressed: _showOshiProfileSheet,
+                    icon: CircleAvatar(
+                      radius: 16,
+                      backgroundColor: widget.themeColor,
+                      child: const Icon(Icons.person, color: Colors.white, size: 20),
+                    ),
+                  ),
+                ),
+              ]
+            : null,
         title: Row(
           children: [
             Flexible(child: Text(title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold))),
@@ -1910,6 +2172,64 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
             children: [
               Column(
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                    child: TextField(
+                      controller: _placeSearchController,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: '会場・駅・スポット名を検索',
+                        border: const OutlineInputBorder(),
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_placeSearchController.text.isNotEmpty)
+                              IconButton(
+                                icon: const Icon(Icons.clear),
+                                onPressed: () {
+                                  _placeSearchController.clear();
+                                  setState(() => _placeSearchResults = []);
+                                },
+                              ),
+                            IconButton(
+                              icon: const Icon(Icons.search),
+                              onPressed: () => _performPlaceSearch(_placeSearchController.text),
+                            ),
+                          ],
+                        ),
+                      ),
+                      onChanged: (_) => setState(() {}),
+                      onSubmitted: _performPlaceSearch,
+                    ),
+                  ),
+                  if (_isSearchingPlace)
+                    const Padding(padding: EdgeInsets.all(4), child: SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2)))
+                  else if (_placeSearchResults.isNotEmpty)
+                    Container(
+                      constraints: const BoxConstraints(maxHeight: 180),
+                      child: Material(
+                        elevation: 2,
+                        child: ListView(
+                          shrinkWrap: true,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          children: _placeSearchResults.map((result) => ListTile(
+                            dense: true,
+                            title: Text(result['name'].toString()),
+                            subtitle: Text(result['subtitle'].toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            onTap: () {
+                              FocusScope.of(context).unfocus();
+                              setState(() => _placeSearchResults = []);
+                              _globeController.flyTo(
+                                (result['lat'] as num).toDouble(),
+                                (result['lng'] as num).toDouble(),
+                                zoom: 14.5,
+                              );
+                            },
+                          )).toList(),
+                        ),
+                      ),
+                    ),
                   SizedBox(
                     width: double.infinity,
                     height: 52,

@@ -170,6 +170,38 @@ class ApiClient {
     }
   }
 
+  Future<void> updatePin({required int pinId, required String title, required String memo, required String status}) async {
+    final res = await http.put(
+      Uri.parse('$baseUrl/pins/$pinId'),
+      headers: await _headers(auth: true),
+      body: jsonEncode({'title': title, 'memo': memo, 'status': status}),
+    );
+    if (res.statusCode != 200) throw Exception('Failed to update pin');
+  }
+
+  Future<List<JsonMap>> searchPlaces(String query) async {
+    try {
+      final res = await http.get(
+        Uri.parse('https://nominatim.openstreetmap.org/search?q=${Uri.encodeComponent(query)}&format=json&limit=5&accept-language=ja'),
+        headers: {'User-Agent': 'OshiMapApp/1.0'},
+      );
+      if (res.statusCode != 200) return [];
+      final items = jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
+      return items.map((item) {
+        final nameValue = item['name']?.toString();
+        final displayName = item['display_name']?.toString() ?? '';
+        return <String, dynamic>{
+          'name': (nameValue?.isNotEmpty == true ? nameValue : displayName.split(',').first),
+          'subtitle': displayName,
+          'lat': double.parse(item['lat'].toString()),
+          'lng': double.parse(item['lon'].toString()),
+        };
+      }).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
   Future<List<dynamic>> getOfficialSpots({int? groupId}) async {
     final query = groupId == null ? '' : '?group_id=$groupId';
     final res = await http.get(
