@@ -208,4 +208,109 @@ class ApiClient {
     }
     throw Exception('Failed to load rankings');
   }
+
+  Future<void> updateUsername(String username) async {
+    final res = await http.put(
+      Uri.parse('$baseUrl/users/me/username'),
+      headers: await _headers(auth: true),
+      body: jsonEncode({'username': username}),
+    );
+    if (res.statusCode != 200) throw Exception('Failed to update username');
+  }
+
+  Future<void> updatePassword(String currentPassword, String newPassword) async {
+    final res = await http.put(
+      Uri.parse('$baseUrl/users/me/password'),
+      headers: await _headers(auth: true),
+      body: jsonEncode({'current_password': currentPassword, 'new_password': newPassword}),
+    );
+    if (res.statusCode != 200) {
+      final data = jsonDecode(res.body) as JsonMap;
+      throw Exception(data['error'] ?? 'Failed to update password');
+    }
+  }
+
+  Future<void> updateWallpaper(String? wallpaperUrl) async {
+    final res = await http.put(
+      Uri.parse('$baseUrl/users/me/wallpaper'),
+      headers: await _headers(auth: true),
+      body: jsonEncode({'wallpaper_url': wallpaperUrl}),
+    );
+    if (res.statusCode != 200) throw Exception('Failed to update wallpaper');
+  }
+
+  Future<List<dynamic>> getTodos({int? groupId}) async {
+    final query = groupId == null ? '' : '?group_id=$groupId';
+    final res = await http.get(
+      Uri.parse('$baseUrl/todos$query'),
+      headers: await _headers(auth: true),
+    );
+    if (res.statusCode == 200) return jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
+    throw Exception('Failed to load todos');
+  }
+
+  Future<void> createTodo({required int groupId, required String title, String? dueDate}) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/todos'),
+      headers: await _headers(auth: true),
+      body: jsonEncode({'group_id': groupId, 'title': title, 'due_date': dueDate}),
+    );
+    if (res.statusCode != 201) throw Exception('Failed to create todo');
+  }
+
+  Future<void> toggleTodo(int todoId) async {
+    final res = await http.patch(
+      Uri.parse('$baseUrl/todos/$todoId/toggle'),
+      headers: await _headers(auth: true),
+    );
+    if (res.statusCode != 200) throw Exception('Failed to update todo');
+  }
+
+  Future<void> deleteTodo(int todoId) async {
+    final res = await http.delete(
+      Uri.parse('$baseUrl/todos/$todoId'),
+      headers: await _headers(auth: true),
+    );
+    if (res.statusCode != 200) throw Exception('Failed to delete todo');
+  }
+
+  Future<List<dynamic>> getExpenses() async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/expenses'),
+      headers: await _headers(auth: true),
+    );
+    if (res.statusCode == 200) return jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
+    throw Exception('Failed to load expenses');
+  }
+
+  Future<void> createExpense({
+    required int groupId,
+    required String category,
+    required String title,
+    required int amount,
+    required String spentDate,
+    String? memo,
+  }) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/expenses'),
+      headers: await _headers(auth: true),
+      body: jsonEncode({
+        'group_id': groupId,
+        'category': category,
+        'title': title,
+        'amount': amount,
+        'spent_date': spentDate,
+        'memo': memo,
+      }),
+    );
+    if (res.statusCode != 201) throw Exception('Failed to create expense');
+  }
+
+  Future<void> deleteExpense(int expenseId) async {
+    final res = await http.delete(
+      Uri.parse('$baseUrl/expenses/$expenseId'),
+      headers: await _headers(auth: true),
+    );
+    if (res.statusCode != 200) throw Exception('Failed to delete expense');
+  }
 }

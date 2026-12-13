@@ -122,3 +122,66 @@ func (h *AuthHandler) GetMe(c *gin.Context) {
 		"wallpaper_url":  wallpaperURL,
 	})
 }
+
+func (h *AuthHandler) UpdateUsername(c *gin.Context) {
+	var req struct {
+		Username string `json:"username" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	userID := c.MustGet("user_id").(int64)
+	if _, err := h.Pool.Exec(context.Background(), `UPDATE users SET username = $1 WHERE id = $2`, req.Username, userID); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update username"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"username": req.Username})
+}
+
+func (h *AuthHandler) UpdatePassword(c *gin.Context) {
+	var req struct {
+		CurrentPassword string `json:"current_password" binding:"required"`
+		NewPassword     string `json:"new_password" binding:"required,min=6"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	userID := c.MustGet("user_id").(int64)
+	var passwordHash string
+	if err := h.Pool.QueryRow(context.Background(), `SELECT password_hash FROM users WHERE id = $1`, userID).Scan(&passwordHash); err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
+		return
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(passwordHash), []byte(req.CurrentPassword)); err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Current password is incorrect"})
+		return
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to hash password"})
+		return
+	}
+	if _, err := h.Pool.Exec(context.Background(), `UPDATE users SET password_hash = $1 WHERE id = $2`, string(hash), userID); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update password"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+func (h *AuthHandler) UpdateWallpaper(c *gin.Context) {
+	var req struct {
+		WallpaperURL *string `json:"wallpaper_url"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	userID := c.MustGet("user_id").(int64)
+	if _, err := h.Pool.Exec(context.Background(), `UPDATE users SET wallpaper_url = $1 WHERE id = $2`, req.WallpaperURL, userID); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update wallpaper"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"wallpaper_url": req.WallpaperURL})
+}

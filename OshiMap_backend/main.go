@@ -38,7 +38,7 @@ func main() {
 	// CORS設定
 	r.Use(func(c *gin.Context) {
 		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
-		c.Writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+		c.Writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 		c.Writer.Header().Set("Access-Control-Allow-Headers", "Origin, Content-Type, Authorization")
 		if c.Request.Method == "OPTIONS" {
 			c.AbortWithStatus(http.StatusNoContent)
@@ -49,6 +49,7 @@ func main() {
 
 	authHandler := &handler.AuthHandler{Pool: pool}
 	oshiPinHandler := &handler.OshiPinHandler{Pool: pool}
+	activityHandler := &handler.ActivityHandler{Pool: pool}
 
 	v1 := r.Group("/api/v1")
 	{
@@ -64,6 +65,9 @@ func main() {
 		protected.Use(middleware.AuthRequired())
 		{
 			protected.GET("/users/me", authHandler.GetMe)
+			protected.PUT("/users/me/username", authHandler.UpdateUsername)
+			protected.PUT("/users/me/password", authHandler.UpdatePassword)
+			protected.PUT("/users/me/wallpaper", authHandler.UpdateWallpaper)
 			protected.POST("/users/me/oshis", oshiPinHandler.AddUserOshi)
 			protected.GET("/users/me/oshis", oshiPinHandler.GetUserOshis)
 			protected.PUT("/users/me/oshis/:id", oshiPinHandler.UpdateUserOshi)
@@ -71,6 +75,13 @@ func main() {
 			protected.GET("/pins", oshiPinHandler.GetPins)
 			protected.POST("/pins", oshiPinHandler.CreatePin)
 			protected.POST("/pins/:id/like", oshiPinHandler.ToggleLike)
+			protected.GET("/todos", activityHandler.GetTodos)
+			protected.POST("/todos", activityHandler.CreateTodo)
+			protected.PATCH("/todos/:id/toggle", activityHandler.ToggleTodo)
+			protected.DELETE("/todos/:id", activityHandler.DeleteTodo)
+			protected.GET("/expenses", activityHandler.GetExpenses)
+			protected.POST("/expenses", activityHandler.CreateExpense)
+			protected.DELETE("/expenses/:id", activityHandler.DeleteExpense)
 		}
 	}
 
