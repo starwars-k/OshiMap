@@ -2,12 +2,14 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"log"
 	"net/http"
 	"os"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/joho/godotenv"
 	"github.com/starwars-k/OshiMap_backend/internal/handler"
 	"github.com/starwars-k/OshiMap_backend/internal/middleware"
@@ -32,6 +34,18 @@ func main() {
 		log.Fatalf("Database ping failed: %v\n", err)
 	}
 	log.Println("Connected to Neon PostgreSQL successfully!")
+
+	sqlDB, err := sql.Open("pgx", dbURL)
+	if err != nil {
+		log.Fatalf("Unable to open SQL database: %v\n", err)
+	}
+	defer sqlDB.Close()
+	if err := sqlDB.PingContext(ctx); err != nil {
+		log.Fatalf("SQL database ping failed: %v\n", err)
+	}
+	if err := handler.EnsureWikiSchema(sqlDB); err != nil {
+		log.Fatalf("Unable to ensure Wiki schema: %v\n", err)
+	}
 
 	r := gin.Default()
 
@@ -58,6 +72,7 @@ func main() {
 	activityHandler := &handler.ActivityHandler{Pool: pool}
 	uploadHandler := &handler.UploadHandler{}
 	adminHandler := &handler.AdminHandler{Pool: pool}
+	wikiHandler := handler.NewWikiHandler(sqlDB)
 
 	v1 := r.Group("/api/v1")
 	{
@@ -68,6 +83,9 @@ func main() {
 		v1.GET("/groups/:id/members", oshiPinHandler.GetGroupMembers)
 		v1.GET("/rankings/groups", oshiPinHandler.GetGroupRankings)
 		v1.GET("/config", oshiPinHandler.GetAppConfig)
+		v1.GET("/wiki/pages", wikiHandler.ListPages)
+		v1.GET("/wiki/pages/:id", wikiHandler.GetPage)
+		v1.GET("/wiki/pages/:id/revisions", wikiHandler.ListRevisions)
 
 		// 認証必須エンドポイント
 		protected := v1.Group("")
@@ -95,6 +113,8 @@ func main() {
 			protected.POST("/todos", activityHandler.CreateTodo)
 			protected.PATCH("/todos/:id/toggle", activityHandler.ToggleTodo)
 			protected.DELETE("/todos/:id", activityHandler.DeleteTodo)
+			protected.POST("/wiki/pages", wikiHandler.CreatePage)
+			protected.PUT("/wiki/pages/:id", wikiHandler.UpdatePage)
 			protected.GET("/expenses", activityHandler.GetExpenses)
 			protected.POST("/expenses", activityHandler.CreateExpense)
 			protected.DELETE("/expenses/:id", activityHandler.DeleteExpense)
@@ -112,6 +132,7 @@ func main() {
 			admin.POST("/members", adminHandler.CreateMember)
 			admin.GET("/official-spots", adminHandler.GetOfficialSpots)
 			admin.DELETE("/official-spots/:id", adminHandler.DeleteOfficialSpot)
+			admin.DELETE("/wiki/pages/:id", wikiHandler.DeletePage)
 		}
 	}
 

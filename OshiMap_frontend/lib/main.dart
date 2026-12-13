@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'api_client.dart';
 import 'globe_map_widget.dart';
+import 'oshipedia_screen.dart';
 
 void main() {
   runApp(const OshiMapApp());
@@ -2290,6 +2291,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               ),
             ],
           ),
+          OshipediaScreen(api: widget.api, themeColor: widget.themeColor),
           _buildSettingsTab(),
         ],
       ),
@@ -2303,6 +2305,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.favorite), label: '推し活'),
           NavigationDestination(icon: Icon(Icons.map), label: '推しマップ'),
+          NavigationDestination(icon: Icon(Icons.menu_book), label: '推しWiki'),
           NavigationDestination(icon: Icon(Icons.settings), label: '設定'),
         ],
       ),

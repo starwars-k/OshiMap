@@ -451,4 +451,61 @@ class ApiClient {
     );
     if (res.statusCode != 200) throw Exception('Failed to delete expense');
   }
+
+  Future<List<dynamic>> fetchWikiPages({String? category, int? groupId, String? query}) async {
+    final params = <String, String>{};
+    if (category != null) params['category'] = category;
+    if (groupId != null) params['group_id'] = groupId.toString();
+    if (query != null && query.isNotEmpty) params['q'] = query;
+    final uri = Uri.parse('$baseUrl/wiki/pages').replace(queryParameters: params);
+    final res = await http.get(uri, headers: await _headers());
+    if (res.statusCode == 200) {
+      return jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
+    }
+    throw Exception('Wiki記事一覧の取得に失敗しました');
+  }
+
+  Future<JsonMap> fetchWikiPageDetail(int id) async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/wiki/pages/$id'),
+      headers: await _headers(),
+    );
+    if (res.statusCode == 200) {
+      return jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
+    }
+    throw Exception('Wiki記事の取得に失敗しました');
+  }
+
+  Future<List<dynamic>> fetchWikiRevisions(int id) async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/wiki/pages/$id/revisions'),
+      headers: await _headers(),
+    );
+    if (res.statusCode == 200) {
+      return jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
+    }
+    throw Exception('編集履歴の取得に失敗しました');
+  }
+
+  Future<JsonMap> createWikiPage(Map<String, dynamic> payload) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/wiki/pages'),
+      headers: await _headers(auth: true),
+      body: jsonEncode(payload),
+    );
+    final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
+    if (res.statusCode == 201) return data;
+    throw Exception(data['error'] ?? 'Wiki記事の作成に失敗しました');
+  }
+
+  Future<JsonMap> updateWikiPage(int id, Map<String, dynamic> payload) async {
+    final res = await http.put(
+      Uri.parse('$baseUrl/wiki/pages/$id'),
+      headers: await _headers(auth: true),
+      body: jsonEncode(payload),
+    );
+    final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
+    if (res.statusCode == 200) return data;
+    throw Exception(data['error'] ?? 'Wiki記事の更新に失敗しました');
+  }
 }
