@@ -37,9 +37,15 @@ func main() {
 
 	// CORS設定
 	r.Use(func(c *gin.Context) {
-		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
-		c.Writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-		c.Writer.Header().Set("Access-Control-Allow-Headers", "Origin, Content-Type, Authorization, X-Admin-Key")
+		origin := c.Request.Header.Get("Origin")
+		allowedOrigin := origin == "https://starwars-k.github.io" ||
+			len(origin) >= len("http://localhost:") && origin[:len("http://localhost:")] == "http://localhost:" ||
+			len(origin) >= len("http://127.0.0.1:") && origin[:len("http://127.0.0.1:")] == "http://127.0.0.1:"
+		if allowedOrigin {
+			c.Writer.Header().Set("Access-Control-Allow-Origin", origin)
+			c.Writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+			c.Writer.Header().Set("Access-Control-Allow-Headers", "Origin, Content-Type, Accept, Authorization, X-Admin-Key")
+		}
 		if c.Request.Method == "OPTIONS" {
 			c.AbortWithStatus(http.StatusNoContent)
 			return
@@ -94,13 +100,17 @@ func main() {
 			protected.DELETE("/expenses/:id", activityHandler.DeleteExpense)
 		}
 
+	r.GET("/health", func(c *gin.Context) { c.JSON(200, gin.H{"status": "ok"}) })
+
 		admin := v1.Group("/admin", handler.AdminKeyMiddleware())
 		{
 			admin.GET("/stats", adminHandler.GetDashboardStats)
 			admin.GET("/settings", adminHandler.GetSettings)
 			admin.PUT("/settings", adminHandler.UpdateSettings)
 			admin.POST("/groups", adminHandler.CreateGroup)
+			admin.GET("/groups", adminHandler.GetGroups)
 			admin.POST("/members", adminHandler.CreateMember)
+			admin.GET("/official-spots", adminHandler.GetOfficialSpots)
 			admin.DELETE("/official-spots/:id", adminHandler.DeleteOfficialSpot)
 		}
 	}

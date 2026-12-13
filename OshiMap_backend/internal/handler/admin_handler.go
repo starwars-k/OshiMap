@@ -171,6 +171,62 @@ func (h *AdminHandler) CreateMember(c *gin.Context) {
 	c.JSON(http.StatusCreated, gin.H{"id": id})
 }
 
+func (h *AdminHandler) GetGroups(c *gin.Context) {
+	rows, err := h.Pool.Query(c.Request.Context(),
+		`SELECT id, name, theme_color_hex FROM oshi_groups ORDER BY id ASC`)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch groups"})
+		return
+	}
+	defer rows.Close()
+
+	groups := make([]gin.H, 0)
+	for rows.Next() {
+		var id int64
+		var name, themeColorHex string
+		if err := rows.Scan(&id, &name, &themeColorHex); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch groups"})
+			return
+		}
+		groups = append(groups, gin.H{
+			"id": id, "name": name, "theme_color_hex": themeColorHex,
+		})
+	}
+	c.JSON(http.StatusOK, groups)
+}
+
+func (h *AdminHandler) GetOfficialSpots(c *gin.Context) {
+	rows, err := h.Pool.Query(c.Request.Context(),
+		`SELECT s.id, s.group_id, g.name, s.spot_type, s.title, COALESCE(s.description, ''), s.latitude, s.longitude FROM official_spots s JOIN oshi_groups g ON s.group_id = g.id ORDER BY s.id DESC`)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch official spots"})
+		return
+	}
+	defer rows.Close()
+
+	spots := make([]gin.H, 0)
+	for rows.Next() {
+		var id, groupID int64
+		var groupName, spotType, title, description string
+		var latitude, longitude float64
+		if err := rows.Scan(&id, &groupID, &groupName, &spotType, &title, &description, &latitude, &longitude); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch official spots"})
+			return
+		}
+		spots = append(spots, gin.H{
+			"id": id,
+			"group_id": groupID,
+			"group_name": groupName,
+			"spot_type": spotType,
+			"title": title,
+			"description": description,
+			"latitude": latitude,
+			"longitude": longitude,
+		})
+	}
+	c.JSON(http.StatusOK, spots)
+}
+
 func (h *AdminHandler) DeleteOfficialSpot(c *gin.Context) {
 	if _, err := h.Pool.Exec(c.Request.Context(), `DELETE FROM official_spots WHERE id = $1`, c.Param("id")); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete official spot"})

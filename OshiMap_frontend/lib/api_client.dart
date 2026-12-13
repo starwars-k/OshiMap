@@ -7,7 +7,14 @@ typedef HeaderMap = Map<String,String>;
 typedef JsonMap = Map<String,dynamic>;
 
 class ApiClient {
-  static const String baseUrl = 'http://localhost:8080/api/v1';
+  static const String defaultBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://localhost:8080/api/v1',
+  );
+
+  final String baseUrl;
+
+  ApiClient({this.baseUrl = defaultBaseUrl});
 
   Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
