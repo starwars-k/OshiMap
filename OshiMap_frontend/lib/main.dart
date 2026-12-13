@@ -3000,6 +3000,58 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     ],
   );
 
+  Widget _buildOshiSettingsSection() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        'マイ推し一覧 (${_userOshis.length} / $_maxOshiSlots 枠)',
+        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+      ),
+      ..._userOshis.map((oshi) {
+        final selected = _activeOshi?['id'] == oshi['id'];
+        final colorHex =
+            oshi['member_color_hex']?.toString() ??
+            oshi['group_theme_color_hex']?.toString() ??
+            '#FF69B4';
+        final color = hexToColor(colorHex);
+        return Card(
+          color: selected ? color.withValues(alpha: 0.2) : null,
+          child: ListTile(
+            leading: CircleAvatar(backgroundColor: color),
+            title: Text(oshi['group_name'] as String),
+            subtitle: Text(oshi['member_name'] as String? ?? '箱推し（グループ全体）'),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (selected) const Icon(Icons.check_circle),
+                IconButton(
+                  icon: const Icon(Icons.edit),
+                  onPressed: () => _showOshiDialog(oshi: oshi),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete),
+                  onPressed: () => _deleteOshi(oshi),
+                ),
+              ],
+            ),
+            onTap: () async {
+              _selectOshi(oshi);
+              await _loadActivity();
+              await _loadPinsAndRankings();
+            },
+          ),
+        );
+      }),
+      FilledButton.icon(
+        onPressed: _userOshis.length >= _maxOshiSlots || _groups.isEmpty
+            ? null
+            : () => _showOshiDialog(),
+        icon: const Icon(Icons.add),
+        label: const Text('新しい推しを追加'),
+      ),
+    ],
+  );
+
   Widget _buildRankingTab() {
     if (!_showRankingChart) {
       return const Center(
@@ -3519,7 +3571,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               ),
             ),
           ),
-        _buildOshiSettingsTab(),
+        _buildOshiSettingsSection(),
         const Divider(),
         Card(
           child: Padding(
