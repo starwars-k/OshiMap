@@ -20,6 +20,8 @@ class OshipediaScreen extends StatefulWidget {
 
 class _OshipediaScreenState extends State<OshipediaScreen> {
   final _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  final Map<String, GlobalKey> _sectionKeys = {};
   String _category = '';
   List<dynamic> _pages = [];
   bool _loading = true;
@@ -79,6 +81,13 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _scrollController.dispose();
+    super.dispose();
   }
 
   @override
@@ -167,91 +176,196 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         ),
       );
     }
+    final groupName = _pages.isNotEmpty
+        ? (_pages.first['group_name']?.toString() ?? '選択中の推しグループ')
+        : '選択中の推しグループ';
+    final lead = _pages.isNotEmpty
+        ? (_pages.first['summary']?.toString() ??
+            '$groupNameに関する聖地、メンバー、推し活情報をまとめた百科事典ページ。')
+        : '$groupNameに関する聖地、メンバー、推し活情報をまとめた百科事典ページ。';
+    final sections = _pages.isEmpty
+        ? <Map<String, dynamic>>[
+            {
+              'title': '概要',
+              'summary': '$groupNameに関する基本情報を編集して共有できます。',
+              'content_md': '',
+            },
+          ]
+        : _pages.map((raw) => raw as Map<String, dynamic>).toList();
     return Scaffold(
       backgroundColor: const Color(0xFFFFF8FB),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: '推しpediaを検索',
-                    prefixIcon: const Icon(Icons.search),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                  onSubmitted: (_) => _load(),
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: 48,
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 6,
-                  ),
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    for (final tab in [
-                      ('', 'すべて'),
-                      ('SPOT_VENUE', '聖地・ライブ会場'),
-                      ('GROUP_MEMBER', 'グループ・メンバー'),
-                      ('GLOSSARY_CALL', '用語・コール・ペンラ'),
-                    ])
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(tab.$2),
-                          selected: _category == tab.$1,
-                          onSelected: (_) => setState(() {
-                            _category = tab.$1;
-                            _load();
-                          }),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(child: Text(_error!))
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                    children: [
+                      Text(groupName,
+                          style: const TextStyle(
+                              fontSize: 30, fontWeight: FontWeight.bold)),
+                      const Divider(height: 18, thickness: 1),
+                      Text(lead),
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          onPressed: () => _openEditor(),
+                          icon: const Icon(Icons.add),
+                          label: const Text('セクションを追加'),
                         ),
                       ),
-                  ],
-                ),
-              ),
-            ),
-            if (_loading)
-              const SliverFillRemaining(
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_error != null)
-              SliverFillRemaining(child: Center(child: Text(_error!)))
-            else if (_pages.isEmpty)
-              const SliverFillRemaining(
-                child: Center(child: Text('記事がまだありません')),
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) => _buildCard(_pages[index]),
-                    childCount: _pages.length,
+                      const SizedBox(height: 12),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Table(
+                            columnWidths: const {
+                              0: FixedColumnWidth(112),
+                              1: FlexColumnWidth(),
+                            },
+                            children: [
+                              _infoRow('名称', groupName),
+                              _themeInfoRow(),
+                              _infoRow('記事・トピック', '${sections.length}件'),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('目次',
+                                  style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 6),
+                              for (var i = 0; i < sections.length; i++)
+                                _tocItem(i + 1,
+                                    sections[i]['title']?.toString() ??
+                                        'セクション ${i + 1}'),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      for (var i = 0; i < sections.length; i++)
+                        _buildEncSection(sections[i], i),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.center,
+                        child: OutlinedButton.icon(
+                          onPressed: () => _openEditor(),
+                          icon: const Icon(Icons.add),
+                          label: const Text('セクションを追加'),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+    );
+  }
+
+  TableRow _infoRow(String label, String value) {
+    return TableRow(children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Text(label,
+            style: const TextStyle(fontWeight: FontWeight.bold)),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Text(value),
+      ),
+    ]);
+  }
+
+  TableRow _themeInfoRow() {
+    return TableRow(children: [
+      const Padding(
+        padding: EdgeInsets.symmetric(vertical: 7),
+        child: Text('テーマカラー',
+            style: TextStyle(fontWeight: FontWeight.bold)),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Row(
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: widget.themeColor,
+                border: Border.all(color: Colors.black26),
+                borderRadius: BorderRadius.circular(4),
               ),
+            ),
+            const SizedBox(width: 8),
+            Text('#${widget.themeColor.toARGB32().toRadixString(16).substring(2).toUpperCase()}'),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: widget.themeColor,
-        foregroundColor: Colors.white,
-        onPressed: () => _openEditor(),
-        icon: const Icon(Icons.edit),
-        label: const Text('記事を書く'),
+    ]);
+  }
+
+  Widget _tocItem(int number, String title) {
+    final key = _sectionKeys.putIfAbsent(title, () => GlobalKey());
+    return InkWell(
+      onTap: () => Scrollable.ensureVisible(
+        key.currentContext!,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeInOut,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Text('$number. $title',
+            style: TextStyle(
+                color: widget.themeColor, fontWeight: FontWeight.w600)),
+      ),
+    );
+  }
+
+  Widget _buildEncSection(Map<String, dynamic> page, int index) {
+    final title = page['title']?.toString() ??
+        (index == 0 ? '概要' : 'セクション ${index + 1}');
+    final key = _sectionKeys.putIfAbsent(title, () => GlobalKey());
+    final summary = page['summary']?.toString() ?? '';
+    final content = page['content_md']?.toString() ?? '';
+    final id = (page['id'] as num?)?.toInt();
+    return Container(
+      key: key,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Divider(height: 24, thickness: 1),
+          Row(
+            children: [
+              Expanded(
+                child: Text(title,
+                    style: const TextStyle(
+                        fontSize: 21, fontWeight: FontWeight.bold)),
+              ),
+              TextButton.icon(
+                onPressed: id == null ? () => _openEditor() : () => _openEditor(page: page),
+                icon: const Icon(Icons.edit, size: 18),
+                label: const Text('編集'),
+              ),
+            ],
+          ),
+          if (summary.isNotEmpty)
+            Text(summary, style: const TextStyle(height: 1.5)),
+          if (content.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            ..._renderMarkdown(content),
+          ],
+        ],
       ),
     );
   }

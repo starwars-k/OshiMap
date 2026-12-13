@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:ui_web' as ui_web;
+import 'package:http/http.dart' as http;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -85,6 +86,13 @@ class GlobeMapWidget extends StatefulWidget {
 }
 
 class _GlobeMapWidgetState extends State<GlobeMapWidget> {
+  static const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  static const tileAttribution =
+      '© OpenStreetMap contributors';
+  static const overpassUrl = 'https://overpass-api.de/api/interpreter';
+  static final Map<String, List<dynamic>> _overpassCache = {};
+  Timer? _overpassDebounce;
+  double _lastZoom = 0;
   double get _initialZoom => widget.initialZoom
       .clamp(GlobeMapController.minZoom, GlobeMapController.maxZoom)
       .toDouble();
@@ -108,6 +116,7 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
   void dispose() {
     _wheelTimer?.cancel();
     _dragEndTimer?.cancel();
+    _overpassDebounce?.cancel();
     super.dispose();
   }
 
@@ -154,10 +163,82 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
         'place_name': '現在地',
         'is_official': false,
         'is_self': true,
+        'is_current_location': true,
         'marker_color': '#4285F4',
+        'marker_shape': 'double_ring',
       });
     }
     oshiGlobe.setPins(_viewType, jsonEncode(pins), widget.themeColorHex);
+    _scheduleOverpass();
+  }
+
+  void _scheduleOverpass() {
+    _lastZoom = _initialZoom;
+    _overpassDebounce?.cancel();
+    if (_lastZoom < 13.5) return;
+    _overpassDebounce = Timer(const Duration(milliseconds: 350), _fetchOverpass);
+  }
+
+  Future<void> _fetchOverpass() async {
+    final lat = widget.initialLat;
+    final lng = widget.initialLng;
+    const radius = 0.018;
+    final south = lat - radius;
+    final north = lat + radius;
+    final west = lng - radius;
+    final east = lng + radius;
+    final grid =
+        '${lat.toStringAsFixed(2)},${lng.toStringAsFixed(2)},13';
+    if (_overpassCache.containsKey(grid)) return;
+    final query =
+        '[out:json][timeout:12];('
+        'node["railway"="station"]($south,$west,$north,$east);'
+        'way["building"]($south,$west,$north,$east);'
+        'node["historic"]($south,$west,$north,$east);'
+        'way["tourism"="attraction"]($south,$west,$north,$east);'
+        ');out center 90;';
+    try {
+      final res = await http
+          .post(Uri.parse(overpassUrl),
+              headers: const {'Content-Type': 'application/x-www-form-urlencoded'},
+              body: 'data=${Uri.encodeQueryComponent(query)}')
+          .timeout(const Duration(seconds: 12));
+      if (res.statusCode != 200) return;
+      final data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      final elements = (data['elements'] as List<dynamic>? ?? [])
+          .cast<Map<String, dynamic>>();
+      final markers = elements.map((element) {
+        final tags = element['tags'] as Map<String, dynamic>? ?? {};
+        final elementLat = (element['lat'] as num?)?.toDouble() ??
+            (element['center']?['lat'] as num?)?.toDouble();
+        final elementLng = (element['lon'] as num?)?.toDouble() ??
+            (element['center']?['lon'] as num?)?.toDouble();
+        final name = tags['name']?.toString();
+        final isStation = tags['railway'] == 'station';
+        return {
+          'id': -1000000 - (element['id'] as num).toInt(),
+          'latitude': elementLat,
+          'longitude': elementLng,
+          'place_name': name ?? (isStation ? '駅' : '建物・ランドマーク'),
+          'is_official': false,
+          'marker_kind': isStation ? 'station' : 'building',
+          'marker_label': name,
+        };
+      }).where((marker) =>
+          marker['latitude'] != null && marker['longitude'] != null).toList();
+      _overpassCache[grid] = markers;
+      if (!mounted) return;
+      oshiGlobe.setPins(
+        _viewType,
+        jsonEncode([
+          ...widget.pins.map((pin) => Map<String, dynamic>.from(pin as Map)),
+          ...markers,
+        ]),
+        widget.themeColorHex,
+      );
+    } catch (_) {
+      return;
+    }
   }
 
   @override

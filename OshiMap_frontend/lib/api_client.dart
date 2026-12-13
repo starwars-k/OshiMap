@@ -10,6 +10,7 @@ typedef JsonMap = Map<String, dynamic>;
 class ApiClient {
   static final List<int> _requestLatencies = <int>[];
   static DateTime? _lastRequestAt;
+  static final Map<String, String?> _reverseGeocodeCache = {};
 
   static int get rollingAverageLatency {
     if (_requestLatencies.isEmpty) return 0;
@@ -288,20 +289,28 @@ class ApiClient {
   }
 
   Future<String?> reverseGeocode(double lat, double lng) async {
+    final key =
+        '${lat.toStringAsFixed(5)},${lng.toStringAsFixed(5)}';
+    if (_reverseGeocodeCache.containsKey(key)) {
+      return _reverseGeocodeCache[key];
+    }
     return trackRequest(() async {
       try {
       final uri = Uri.parse(
         'https://nominatim.openstreetmap.org/reverse?lat=$lat&lon=$lng&format=json&accept-language=ja',
       );
-      final res = await http.get(
-        uri,
-        headers: {'User-Agent': 'OshiMapApp/1.0'},
-      );
+      final res = await http
+          .get(uri, headers: {'User-Agent': 'OshiMapApp/1.0'})
+          .timeout(const Duration(milliseconds: 2500));
       if (res.statusCode != 200) return null;
       final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
       final displayName = data['display_name']?.toString();
-      return displayName == null || displayName.isEmpty ? null : displayName;
+      final result =
+          displayName == null || displayName.isEmpty ? null : displayName;
+      _reverseGeocodeCache[key] = result;
+      return result;
       } catch (_) {
+        _reverseGeocodeCache[key] = null;
         return null;
       }
     });

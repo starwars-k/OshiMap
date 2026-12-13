@@ -1232,112 +1232,107 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       final dLng = (pinLng - lng).abs();
       return dLat < 0.002 && dLng < 0.002;
     }).toList();
-    final reverseLabel = await widget.api.reverseGeocode(lat, lng);
-    final nearbyPlaces = await widget.api.searchNearbyPlaces(lat, lng);
-    if (!mounted) return;
+    String? reverseLabel;
+    List<JsonMap> nearbyPlaces = const <JsonMap>[];
+    bool sheetLookupStarted = false;
     await showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                nearby.isNotEmpty
-                    ? (nearby.first['place_name']?.toString() ??
-                          nearby.first['title']?.toString() ??
-                          '選択した場所')
-                    : (nearbyPlaces.isNotEmpty
-                          ? nearbyPlaces.first['name'].toString()
-                          : '選択した場所'),
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Text('住所', style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 4),
-              Text(reverseLabel ?? '住所情報を取得できませんでした'),
-              const SizedBox(height: 12),
-              const Text(
-                '周辺の建物・ランドマーク・駅・POI',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 6),
-              if (nearbyPlaces.isEmpty && nearby.isEmpty)
-                const Text('周辺スポットは見つかりませんでした')
-              else ...[
-                ...nearbyPlaces
-                    .take(8)
-                    .map(
-                      (place) => ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.place_outlined),
-                        title: Text(place['name'].toString()),
-                        subtitle: Text(
-                          place['address'].toString(),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                ...nearby
-                    .take(5)
-                    .map(
-                      (pin) => ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.location_on),
-                        title: Text(
-                          pin['place_name']?.toString() ??
-                              pin['title']?.toString() ??
-                              '聖地',
-                        ),
-                      ),
-                    ),
-              ],
-              const SizedBox(height: 12),
-              Text(
-                reverseLabel?.isNotEmpty == true
-                    ? '場所: $reverseLabel'
-                    : '選択した場所',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: FilledButton.icon(
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    final title = nearby.isNotEmpty
+      builder: (ctx) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          if (!sheetLookupStarted) {
+            sheetLookupStarted = true;
+            unawaited(() async {
+              final label = await widget.api.reverseGeocode(lat, lng);
+              final places = await widget.api.searchNearbyPlaces(lat, lng);
+              if (!sheetContext.mounted) return;
+              setSheetState(() {
+                reverseLabel = label;
+                nearbyPlaces = places;
+              });
+            }());
+          }
+          return SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    nearby.isNotEmpty
                         ? (nearby.first['place_name']?.toString() ??
-                              nearby.first['title']?.toString())
+                            nearby.first['title']?.toString() ??
+                            '選択した場所')
                         : (nearbyPlaces.isNotEmpty
-                              ? nearbyPlaces.first['name']?.toString()
-                              : null);
-                    _showAddPinDialog(
-                      lat,
-                      lng,
-                      initialTitle: title ?? '選択した場所',
-                      initialMemo: reverseLabel,
-                    );
-                  },
-                  icon: const Icon(Icons.add_location_alt),
-                  label: const Text('聖地ピンを追加'),
-                ),
+                            ? nearbyPlaces.first['name'].toString()
+                            : '選択した場所'),
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('住所',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 4),
+                  Text(reverseLabel ?? '住所を確認中…'),
+                  const SizedBox(height: 12),
+                  const Text('周辺の建物・ランドマーク・駅・POI',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 6),
+                  if (nearbyPlaces.isEmpty && nearby.isEmpty)
+                    const Text('周辺スポットを確認中…')
+                  else ...[
+                    ...nearbyPlaces.take(8).map((place) => ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.place_outlined),
+                          title: Text(place['name'].toString()),
+                          subtitle: Text(place['address'].toString(),
+                              maxLines: 2, overflow: TextOverflow.ellipsis),
+                        )),
+                    ...nearby.take(5).map((pin) => ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.location_on),
+                          title: Text(pin['place_name']?.toString() ??
+                              pin['title']?.toString() ??
+                              '聖地'),
+                        )),
+                  ],
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        final title = nearby.isNotEmpty
+                            ? (nearby.first['place_name']?.toString() ??
+                                nearby.first['title']?.toString())
+                            : (nearbyPlaces.isNotEmpty
+                                ? nearbyPlaces.first['name']?.toString()
+                                : null);
+                        _showAddPinDialog(
+                          lat,
+                          lng,
+                          initialTitle: title ?? '選択した場所',
+                          initialMemo: reverseLabel,
+                        );
+                      },
+                      icon: const Icon(Icons.add_location_alt),
+                      label: const Text('聖地ピンを追加'),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
     if (mounted) setState(() => _isModalOpen = false);
@@ -4371,7 +4366,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                     ),
                     NavigationDestination(
                       icon: Icon(Icons.menu_book),
-                      label: '推しpedia',
+                      label: 'Oshipedia',
                     ),
                     NavigationDestination(
                       icon: Icon(Icons.settings),
