@@ -205,7 +205,12 @@ class ApiClient {
     final res = await http.put(
       Uri.parse('$baseUrl/pins/$pinId'),
       headers: await _headers(auth: true),
-      body: jsonEncode({'title': title, 'memo': memo, 'status': status, 'visibility': visibility}),
+      body: jsonEncode({
+        'title': title,
+        'memo': memo,
+        'status': status,
+        'visibility': visibility,
+      }),
     );
     if (res.statusCode != 200) throw Exception('Failed to update pin');
   }
@@ -432,6 +437,17 @@ class ApiClient {
       body: jsonEncode({'username': username}),
     );
     if (res.statusCode != 200) throw Exception('Failed to update username');
+  }
+
+  Future<void> deleteAccount() async {
+    final res = await http.delete(
+      Uri.parse('$baseUrl/auth/me'),
+      headers: await _headers(auth: true),
+    );
+    if (res.statusCode != 200) {
+      final data = jsonDecode(res.body) as JsonMap;
+      throw Exception(data['error'] ?? 'Failed to delete account');
+    }
   }
 
   Future<void> updatePassword(

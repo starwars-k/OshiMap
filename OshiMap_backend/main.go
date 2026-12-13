@@ -95,6 +95,7 @@ func main() {
 		protected.Use(middleware.AuthRequired())
 		{
 			protected.GET("/users/me", authHandler.GetMe)
+			protected.DELETE("/auth/me", authHandler.DeleteMe)
 			protected.PUT("/users/me/username", authHandler.UpdateUsername)
 			protected.PUT("/users/me/password", authHandler.UpdatePassword)
 			protected.PUT("/users/me/wallpaper", authHandler.UpdateWallpaper)
@@ -123,7 +124,7 @@ func main() {
 			protected.DELETE("/expenses/:id", activityHandler.DeleteExpense)
 		}
 
-	r.GET("/health", func(c *gin.Context) { c.JSON(200, gin.H{"status": "ok"}) })
+		r.GET("/health", func(c *gin.Context) { c.JSON(200, gin.H{"status": "ok"}) })
 
 		admin := v1.Group("/admin", middleware.AdminMiddleware())
 		{

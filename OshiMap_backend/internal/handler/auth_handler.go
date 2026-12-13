@@ -126,6 +126,15 @@ func (h *AuthHandler) GetMe(c *gin.Context) {
 	})
 }
 
+func (h *AuthHandler) DeleteMe(c *gin.Context) {
+	userID := c.MustGet("user_id").(int64)
+	if _, err := h.Pool.Exec(context.Background(), `DELETE FROM users WHERE id = $1`, userID); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete account"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
 func (h *AuthHandler) RedeemOshiSlot(c *gin.Context) {
 	userID := c.MustGet("user_id").(int64)
 

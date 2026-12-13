@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:ui_web' as ui_web;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 
@@ -57,6 +58,8 @@ class GlobeMapWidget extends StatefulWidget {
   final bool interactive;
   final void Function(double lat, double lng) onMapTap;
   final void Function(Map<String, dynamic> pin) onPinTap;
+  final VoidCallback? onInteractionStart;
+  final VoidCallback? onInteractionEnd;
 
   const GlobeMapWidget({
     super.key,
@@ -69,6 +72,8 @@ class GlobeMapWidget extends StatefulWidget {
     this.interactive = true,
     required this.onMapTap,
     required this.onPinTap,
+    this.onInteractionStart,
+    this.onInteractionEnd,
   });
 
   @override
@@ -76,8 +81,9 @@ class GlobeMapWidget extends StatefulWidget {
 }
 
 class _GlobeMapWidgetState extends State<GlobeMapWidget> {
-  double get _initialZoom =>
-      widget.initialZoom.clamp(GlobeMapController.minZoom, GlobeMapController.maxZoom).toDouble();
+  double get _initialZoom => widget.initialZoom
+      .clamp(GlobeMapController.minZoom, GlobeMapController.maxZoom)
+      .toDouble();
   static int _nextInstanceId = 0;
   late final int _instanceId = _nextInstanceId++;
   late final String _viewType = 'oshi-globe-$_instanceId';
@@ -138,6 +144,18 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
   @override
   Widget build(BuildContext context) {
     _register();
-    return HtmlElementView(viewType: _viewType);
+    return Listener(
+      onPointerDown: (_) => widget.onInteractionStart?.call(),
+      onPointerMove: (_) => widget.onInteractionStart?.call(),
+      onPointerUp: (_) => widget.onInteractionEnd?.call(),
+      onPointerCancel: (_) => widget.onInteractionEnd?.call(),
+      onPointerSignal: (PointerSignalEvent event) {
+        if (event is PointerScrollEvent) {
+          widget.onInteractionStart?.call();
+          widget.onInteractionEnd?.call();
+        }
+      },
+      child: HtmlElementView(viewType: _viewType),
+    );
   }
 }

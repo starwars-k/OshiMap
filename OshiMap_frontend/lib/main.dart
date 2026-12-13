@@ -1072,6 +1072,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   List<JsonMap> _placeSearchResults = [];
   bool _isSearchingPlace = false;
   String? _reloadError;
+  bool _isMapInteracting = false;
+  bool _showMapTapInstruction = false;
 
   static const _expenseCategories = ['チケット', 'グッズ', '遠征・交通', 'カフェ・コラボ', 'その他'];
   static const _expenseCategoryColors = [
@@ -2537,8 +2539,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
           builder: (ctx, setDialogState) => AlertDialog(
             title: const Text('地図から自宅エリアを選択'),
             content: SizedBox(
-              width: 560,
-              height: 420,
+              width: double.maxFinite,
+              height: MediaQuery.of(context).size.height * 0.58,
               child: Column(
                 children: [
                   Expanded(
@@ -2549,7 +2551,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                         initialLng: selectedLng,
                         initialZoom: 11.5,
                         pins: const [],
-                        themeColorHex: '#${widget.themeColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}',
+                        themeColorHex:
+                            '#${widget.themeColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}',
                         interactive: true,
                         onMapTap: (lat, lng) => setDialogState(() {
                           selectedLat = lat;
@@ -2560,40 +2563,42 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text('緯度 ${selectedLat.toStringAsFixed(6)} / 経度 ${selectedLng.toStringAsFixed(6)}'),
+                  Text(
+                    '緯度 ${selectedLat.toStringAsFixed(6)} / 経度 ${selectedLng.toStringAsFixed(6)}',
+                  ),
                 ],
               ),
             ),
-          actions: [
-            TextButton(
-              onPressed: () async {
-                await widget.api.updateHomeLocation(null, null);
-                if (!mounted) return;
-                setState(() {
-                  _homeLat = null;
-                  _homeLng = null;
-                });
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
-              child: const Text('解除'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('キャンセル'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                await widget.api.updateHomeLocation(selectedLat, selectedLng);
-                if (!mounted) return;
-                setState(() {
-                  _homeLat = selectedLat;
-                  _homeLng = selectedLng;
-                });
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
-              child: const Text('保存'),
-            ),
-          ],
+            actions: [
+              TextButton(
+                onPressed: () async {
+                  await widget.api.updateHomeLocation(null, null);
+                  if (!mounted) return;
+                  setState(() {
+                    _homeLat = null;
+                    _homeLng = null;
+                  });
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+                child: const Text('解除'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('キャンセル'),
+              ),
+              FilledButton(
+                onPressed: () async {
+                  await widget.api.updateHomeLocation(selectedLat, selectedLng);
+                  if (!mounted) return;
+                  setState(() {
+                    _homeLat = selectedLat;
+                    _homeLng = selectedLng;
+                  });
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+                child: const Text('保存'),
+              ),
+            ],
           ),
         ),
       );
@@ -3578,27 +3583,13 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     child: ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       children: [
-        if (_reloadError != null)
-          Card(
-            color: Colors.red.withValues(alpha: 0.08),
-            child: ListTile(
-              leading: const Icon(Icons.error_outline, color: Colors.red),
-              title: const Text('データを読み込めませんでした'),
-              subtitle: Text(_reloadError!),
-              trailing: TextButton(
-                onPressed: _refreshAllData,
-                child: const Text('再試行'),
-              ),
-            ),
-          ),
-        _buildOshiSettingsSection(),
-        const Divider(),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const Text('ユーザー名'),
                 Text(
                   _me?['username'] as String? ?? '',
                   style: const TextStyle(
@@ -3606,81 +3597,12 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
+                const SizedBox(height: 12),
+                const Text('メールアドレス'),
                 Text(_me?['email'] as String? ?? ''),
-                const SizedBox(height: 12),
-                Text(
-                  '保有ポイント数 $_points pt',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text('推し枠 (${_userOshis.length} / $_maxOshiSlots 枠)'),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'ポイント交換',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                Text('推し登録枠 +1枠拡張（現在 $_maxOshiSlots / 5枠）'),
-                const Text('100 pt 消費して推せるグループ数を1枠増やします'),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: _points >= 100 && _maxOshiSlots < 5
-                        ? () async {
-                            try {
-                              final result = await widget.api.redeemOshiSlot();
-                              if (!mounted) return;
-                              setState(() {
-                                _points = (result['points'] as num).toInt();
-                                _maxOshiSlots =
-                                    (result['max_oshi_slots'] as num).toInt();
-                                if (_me != null) {
-                                  _me!['points'] = _points;
-                                  _me!['max_oshi_slots'] = _maxOshiSlots;
-                                }
-                              });
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('推し枠を1枠拡張しました')),
-                              );
-                            } catch (e) {
-                              _showError(e);
-                            }
-                          }
-                        : null,
-                    child: const Text('交換する (100pt)'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.person),
-          title: const Text('ユーザーネーム変更'),
-          onTap: _showUsernameDialog,
-        ),
-        ListTile(
-          leading: const Icon(Icons.lock),
-          title: const Text('パスワード変更'),
-          onTap: _showPasswordDialog,
-        ),
-        ListTile(
-          leading: const Icon(Icons.wallpaper),
-          title: const Text('壁紙変更'),
-          onTap: _showWallpaperDialog,
         ),
         ListTile(
           leading: const Icon(Icons.home),
@@ -3692,6 +3614,68 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
           ),
           onTap: _showHomeLocationDialog,
         ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '保有ポイント: $_points pt',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              FilledButton(
+                onPressed: _points >= 100 && _maxOshiSlots < 5
+                    ? () async {
+                        try {
+                          final result = await widget.api.redeemOshiSlot();
+                          if (!mounted) return;
+                          setState(() {
+                            _points = (result['points'] as num).toInt();
+                            _maxOshiSlots = (result['max_oshi_slots'] as num)
+                                .toInt();
+                            if (_me != null) {
+                              _me!['points'] = _points;
+                              _me!['max_oshi_slots'] = _maxOshiSlots;
+                            }
+                          });
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('推し枠を1枠拡張しました')),
+                          );
+                        } catch (e) {
+                          _showError(e);
+                        }
+                      }
+                    : null,
+                child: const Text('ポイント交換'),
+              ),
+            ],
+          ),
+        ),
+        ListTile(
+          leading: const Icon(Icons.favorite),
+          title: const Text('マイ推し'),
+          subtitle: Text('${_userOshis.length} / $_maxOshiSlots 枠'),
+          onTap: () => setState(() => _tabIndex = 0),
+        ),
+        ListTile(
+          leading: const Icon(Icons.wallpaper),
+          title: const Text('壁紙変更'),
+          onTap: _showWallpaperDialog,
+        ),
+        ListTile(
+          leading: const Icon(Icons.person),
+          title: const Text('ユーザーネーム変更'),
+          onTap: _showUsernameDialog,
+        ),
+        ListTile(
+          leading: const Icon(Icons.lock),
+          title: const Text('パスワード変更'),
+          onTap: _showPasswordDialog,
+        ),
         const SizedBox(height: 24),
         SizedBox(
           width: double.infinity,
@@ -3699,6 +3683,46 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
             onPressed: widget.onLogout,
             icon: const Icon(Icons.logout),
             label: const Text('ログアウト'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+            onPressed: () async {
+              final confirmed = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('アカウント削除'),
+                  content: const Text('このアカウントを完全に削除します。よろしいですか？'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: const Text('キャンセル'),
+                    ),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.red,
+                      ),
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: const Text('削除する'),
+                    ),
+                  ],
+                ),
+              );
+              if (confirmed != true) return;
+              try {
+                await widget.api.deleteAccount();
+                await widget.api.clearToken();
+                if (!mounted) return;
+                widget.onLogout();
+              } catch (e) {
+                _showError(e);
+              }
+            },
+            icon: const Icon(Icons.delete_forever),
+            label: const Text('アカウント削除'),
           ),
         ),
       ],
@@ -3851,41 +3875,47 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   children: [
                     Column(
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                          child: TextField(
-                            controller: _placeSearchController,
-                            decoration: InputDecoration(
-                              isDense: true,
-                              hintText: '会場・駅・スポット名を検索',
-                              border: const OutlineInputBorder(),
-                              prefixIcon: const Icon(Icons.search),
-                              suffixIcon: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (_placeSearchController.text.isNotEmpty)
-                                    IconButton(
-                                      icon: const Icon(Icons.clear),
-                                      onPressed: () {
-                                        _placeSearchController.clear();
-                                        setState(
-                                          () => _placeSearchResults = [],
-                                        );
-                                      },
-                                    ),
-                                  IconButton(
-                                    icon: const Icon(Icons.search),
-                                    onPressed: () => _performPlaceSearch(
-                                      _placeSearchController.text,
-                                    ),
+                        if (!_isMapInteracting)
+                          AnimatedSize(
+                            duration: const Duration(milliseconds: 180),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                              child: TextField(
+                                controller: _placeSearchController,
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  hintText: '会場・駅・スポット名を検索',
+                                  border: const OutlineInputBorder(),
+                                  prefixIcon: const Icon(Icons.search),
+                                  suffixIcon: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (_placeSearchController
+                                          .text
+                                          .isNotEmpty)
+                                        IconButton(
+                                          icon: const Icon(Icons.clear),
+                                          onPressed: () {
+                                            _placeSearchController.clear();
+                                            setState(
+                                              () => _placeSearchResults = [],
+                                            );
+                                          },
+                                        ),
+                                      IconButton(
+                                        icon: const Icon(Icons.search),
+                                        onPressed: () => _performPlaceSearch(
+                                          _placeSearchController.text,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
+                                ),
+                                onChanged: (_) => setState(() {}),
+                                onSubmitted: _performPlaceSearch,
                               ),
                             ),
-                            onChanged: (_) => setState(() {}),
-                            onSubmitted: _performPlaceSearch,
                           ),
-                        ),
                         if (_isSearchingPlace)
                           const Padding(
                             padding: EdgeInsets.all(4),
@@ -3932,46 +3962,75 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                               ),
                             ),
                           ),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 52,
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            child: Row(
+                        if (!_isMapInteracting)
+                          AnimatedSize(
+                            duration: const Duration(milliseconds: 180),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                              for (final filter in const {
-                                'ALL': 'すべて',
-                                'OFFICIAL': '公式スポット',
-                                'VISITED': '訪問済み',
-                                'WANT_TO_GO': '行きたい',
-                                'MINE': '自分の投稿',
-                              }.entries)
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 8),
-                                  child: ChoiceChip(
-                                    label: Text(filter.value),
-                                    selected: _mapFilter == filter.key,
-                                    onSelected: (_) =>
-                                        setState(() => _mapFilter = filter.key),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 52,
+                                  child: SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        IconButton(
+                                          tooltip: '地図の操作方法',
+                                          icon: const Icon(Icons.info_outline),
+                                          onPressed: () => setState(
+                                            () => _showMapTapInstruction =
+                                                !_showMapTapInstruction,
+                                          ),
+                                        ),
+                                        for (final filter in const {
+                                          'ALL': 'すべて',
+                                          'OFFICIAL': '公式スポット',
+                                          'VISITED': '訪問済み',
+                                          'WANT_TO_GO': '行きたい',
+                                          'MINE': '自分の投稿',
+                                        }.entries)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              right: 8,
+                                            ),
+                                            child: ChoiceChip(
+                                              label: Text(
+                                                filter.value,
+                                                maxLines: 1,
+                                                softWrap: false,
+                                              ),
+                                              selected:
+                                                  _mapFilter == filter.key,
+                                              onSelected: (_) => setState(
+                                                () => _mapFilter = filter.key,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
                                   ),
                                 ),
+                                if (_showMapTapInstruction)
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    color: Colors.white,
+                                    child: const Text(
+                                      '地図をタップすると、場所の緯度・経度や近くのスポットを表示します',
+                                      style: TextStyle(fontSize: 13),
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
-                        ),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          color: Colors.white,
-                          child: Text(
-                            '地図をタップすると、場所の緯度・経度や近くのスポットを表示します',
-                            style: const TextStyle(fontSize: 13),
-                          ),
-                        ),
                         Expanded(
                           child: GlobeMapWidget(
                             key: const ValueKey<String>(
@@ -3990,19 +4049,34 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                             onMapTap: (lat, lng) =>
                                 _showLocationInfoSheet(lat, lng),
                             onPinTap: (pin) => _showPinDetail(pin),
+                            onInteractionStart: () {
+                              if (!_isMapInteracting) {
+                                setState(() => _isMapInteracting = true);
+                              }
+                            },
+                            onInteractionEnd: () {
+                              if (_isMapInteracting) {
+                                setState(() => _isMapInteracting = false);
+                              }
+                            },
                           ),
                         ),
                       ],
                     ),
-                    Positioned(
-                      right: 12,
-                      bottom: 12,
-                      child: FloatingActionButton.extended(
-                        onPressed: _moveToHomeOrCurrentLocation,
-                        icon: const Icon(Icons.my_location),
-                        label: const Text('自宅/現在地へ'),
+                    if (!_isMapInteracting)
+                      Positioned(
+                        right: 12,
+                        bottom: 12,
+                        child: AnimatedOpacity(
+                          duration: const Duration(milliseconds: 180),
+                          opacity: 1,
+                          child: FloatingActionButton.extended(
+                            onPressed: _moveToHomeOrCurrentLocation,
+                            icon: const Icon(Icons.my_location),
+                            label: const Text('自宅/現在地へ'),
+                          ),
+                        ),
                       ),
-                    ),
                   ],
                 ),
                 OshipediaScreen(
@@ -4016,24 +4090,41 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: NavigationBar(
-          height: 64,
-          selectedIndex: _tabIndex,
-          onDestinationSelected: (idx) {
-            setState(() => _tabIndex = idx);
-            _loadPinsAndRankings();
-            if (idx == 1) _moveToHomeOrCurrentLocation();
-          },
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.favorite), label: '推し活'),
-            NavigationDestination(icon: Icon(Icons.map), label: '推しマップ'),
-            NavigationDestination(icon: Icon(Icons.menu_book), label: '推しpedia'),
-            NavigationDestination(icon: Icon(Icons.settings), label: '設定'),
-          ],
-        ),
-      ),
+      bottomNavigationBar: _isMapInteracting && _tabIndex == 1
+          ? null
+          : AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              child: SafeArea(
+                top: false,
+                child: NavigationBar(
+                  height: 64,
+                  selectedIndex: _tabIndex,
+                  onDestinationSelected: (idx) {
+                    setState(() => _tabIndex = idx);
+                    _loadPinsAndRankings();
+                    if (idx == 1) _moveToHomeOrCurrentLocation();
+                  },
+                  destinations: const [
+                    NavigationDestination(
+                      icon: Icon(Icons.favorite),
+                      label: '推し活',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.map),
+                      label: '推しマップ',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.menu_book),
+                      label: '推しpedia',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.settings),
+                      label: '設定',
+                    ),
+                  ],
+                ),
+              ),
+            ),
     );
   }
 }
