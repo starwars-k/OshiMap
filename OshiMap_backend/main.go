@@ -69,6 +69,7 @@ func main() {
 			protected.PUT("/users/me/username", authHandler.UpdateUsername)
 			protected.PUT("/users/me/password", authHandler.UpdatePassword)
 			protected.PUT("/users/me/wallpaper", authHandler.UpdateWallpaper)
+			protected.PUT("/users/me/home", authHandler.UpdateHomeLocation)
 			protected.POST("/users/me/oshis", oshiPinHandler.AddUserOshi)
 			protected.GET("/users/me/oshis", oshiPinHandler.GetUserOshis)
 			protected.PUT("/users/me/oshis/:id", oshiPinHandler.UpdateUserOshi)

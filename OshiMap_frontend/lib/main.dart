@@ -1,8 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 import 'api_client.dart';
+import 'globe_map_widget.dart';
 
 void main() {
   runApp(const OshiMapApp());
@@ -618,7 +617,7 @@ class MainHomeScreen extends StatefulWidget {
 }
 
 class _MainHomeScreenState extends State<MainHomeScreen> {
-  int _tabIndex = 0;
+  int _tabIndex = 1;
   List<dynamic> _groups = [];
   JsonMap? _selectedGroup;
   List<JsonMap> _userOshis = [];
@@ -634,6 +633,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   int? _expenseFilterGroupId;
   bool _showRankingChart = true;
   bool _showRankingCount = false;
+  double? _homeLat;
+  double? _homeLng;
+  final GlobeMapController _globeController = GlobeMapController();
+  bool _isModalOpen = false;
 
   static const _expenseCategories = [
     'チケット',
@@ -666,6 +669,19 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         'OshiMap';
   }
 
+  Future<void> _moveToHomeOrCurrentLocation() async {
+    if (_homeLat != null && _homeLng != null) {
+      _globeController.flyTo(_homeLat!, _homeLng!, zoom: 12.5);
+      return;
+    }
+    final pos = await GlobeMapController.getCurrentPosition();
+    if (pos != null) {
+      _globeController.flyTo(pos.lat, pos.lng, zoom: 12.5);
+    } else {
+      _globeController.flyTo(35.6580, 139.7016, zoom: 11.5);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -687,10 +703,17 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         _wallpaper = (me['wallpaper_url'] as String?) ?? 'default';
         _showRankingChart = config['show_group_ranking_chart'] as bool? ?? true;
         _showRankingCount = config['show_group_ranking_count'] as bool? ?? false;
+        _homeLat = (me['home_latitude'] as num?)?.toDouble();
+        _homeLng = (me['home_longitude'] as num?)?.toDouble();
       });
       _selectOshi(_userOshis.isEmpty ? null : _userOshis.first);
       await _loadActivity();
       await _loadPinsAndRankings();
+      if (_homeLat != null && _homeLng != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _globeController.flyTo(_homeLat!, _homeLng!, zoom: 11.5);
+        });
+      }
     } catch (e) {
       _showError(e);
     }
@@ -936,14 +959,15 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     }
   }
 
-  void _showAddPinDialog(LatLng point) {
+  Future<void> _showAddPinDialog(double lat, double lng) async {
     final nameCtrl = TextEditingController();
     final memoCtrl = TextEditingController();
     String status = 'VISITED';
     bool isSaving = false;
     String? errorMessage;
 
-    showDialog(
+    setState(() => _isModalOpen = true);
+    await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
@@ -989,13 +1013,14 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                         errorMessage = null;
                       });
                       try {
+                        final pinMemo = memoCtrl.text.trim();
                         await widget.api.createPin(
                           groupId: groupId,
                           placeName: nameCtrl.text.trim(),
-                          lat: point.latitude,
-                          lng: point.longitude,
+                          lat: lat,
+                          lng: lng,
                           status: status,
-                          memo: memoCtrl.text.trim().isEmpty ? null : memoCtrl.text.trim(),
+                          memo: pinMemo.isEmpty ? null : pinMemo,
                         );
                         if (ctx.mounted) Navigator.pop(ctx);
                         await _loadPinsAndRankings();
@@ -1012,9 +1037,11 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         ),
       ),
     );
+    if (mounted) setState(() => _isModalOpen = false);
   }
 
   void _showPinDetail(Map<String, dynamic> pin) {
+    setState(() => _isModalOpen = true);
     showModalBottomSheet(
       context: context,
       builder: (ctx) => Padding(
@@ -1056,7 +1083,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
           ],
         ),
       ),
-    );
+    ).whenComplete(() {
+      if (mounted) setState(() => _isModalOpen = false);
+    });
   }
 
   Future<void> _showTodoDialog() async {
@@ -1189,6 +1218,70 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _showHomeLocationDialog() async {
+    final latCtrl = TextEditingController(text: _homeLat?.toString());
+    final lngCtrl = TextEditingController(text: _homeLng?.toString());
+    setState(() => _isModalOpen = true);
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('自宅エリア設定'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              FilledButton.icon(
+                onPressed: () async {
+                  final pos = await GlobeMapController.getCurrentPosition();
+                  if (pos == null) {
+                    if (ctx.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('現在地を取得できませんでした')));
+                    }
+                    return;
+                  }
+                  latCtrl.text = pos.lat.toString();
+                  lngCtrl.text = pos.lng.toString();
+                },
+                icon: const Icon(Icons.my_location),
+                label: const Text('現在地を自宅として登録'),
+              ),
+              const SizedBox(height: 12),
+              TextField(controller: latCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: '緯度')),
+              TextField(controller: lngCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: '経度')),
+            ]),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () async {
+                await widget.api.updateHomeLocation(null, null);
+                if (!mounted) return;
+                setState(() { _homeLat = null; _homeLng = null; });
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('解除'),
+            ),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('キャンセル')),
+            FilledButton(
+              onPressed: () async {
+                final lat = double.tryParse(latCtrl.text.trim());
+                final lng = double.tryParse(lngCtrl.text.trim());
+                if (lat == null || lng == null) return;
+                await widget.api.updateHomeLocation(lat, lng);
+                if (!mounted) return;
+                setState(() { _homeLat = lat; _homeLng = lng; });
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('保存'),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      latCtrl.dispose();
+      lngCtrl.dispose();
+      if (mounted) setState(() => _isModalOpen = false);
+    }
   }
 
   Future<void> _showUsernameDialog() async {
@@ -1436,10 +1529,12 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   Widget _buildActivityTab() => Container(decoration: _wallpaperDecoration(), child: Column(children: [
     const SizedBox(height: 12),
     SegmentedButton<int>(
+      showSelectedIcon: false,
+      style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6))),
       segments: const [
-        ButtonSegment<int>(value: 0, label: Text('Todo'), icon: Icon(Icons.check_box_outlined)),
-        ButtonSegment<int>(value: 1, label: Text('出費'), icon: Icon(Icons.payments_outlined)),
-        ButtonSegment<int>(value: 2, label: Text('対抗チャート'), icon: Icon(Icons.bar_chart)),
+        ButtonSegment<int>(value: 0, label: FittedBox(fit: BoxFit.scaleDown, child: Text('Todo', maxLines: 1, softWrap: false, style: TextStyle(fontSize: 12)))),
+        ButtonSegment<int>(value: 1, label: FittedBox(fit: BoxFit.scaleDown, child: Text('出費', maxLines: 1, softWrap: false, style: TextStyle(fontSize: 12)))),
+        ButtonSegment<int>(value: 2, label: FittedBox(fit: BoxFit.scaleDown, child: Text('対抗チャート', maxLines: 1, softWrap: false, style: TextStyle(fontSize: 12)))),
       ],
       selected: {_oshiActivityTab},
       onSelectionChanged: (values) => setState(() => _oshiActivityTab = values.first),
@@ -1460,6 +1555,14 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     ListTile(leading: const Icon(Icons.person), title: const Text('ユーザーネーム変更'), onTap: _showUsernameDialog),
     ListTile(leading: const Icon(Icons.lock), title: const Text('パスワード変更'), onTap: _showPasswordDialog),
     ListTile(leading: const Icon(Icons.wallpaper), title: const Text('壁紙変更'), onTap: _showWallpaperDialog),
+    ListTile(
+      leading: const Icon(Icons.home),
+      title: const Text('自宅エリア設定'),
+      subtitle: Text(_homeLat == null || _homeLng == null
+          ? '未設定（マップ押下時は現在地へ移動）'
+          : '設定済み (${_homeLat!.toStringAsFixed(4)}, ${_homeLng!.toStringAsFixed(4)})'),
+      onTap: _showHomeLocationDialog,
+    ),
     const SizedBox(height: 24),
     SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: widget.onLogout, icon: const Icon(Icons.logout), label: const Text('ログアウト'))),
   ]));
@@ -1500,52 +1603,41 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         index: _tabIndex,
         children: [
           _buildActivityTab(),
-          // タブ2: 推しマップ
           Stack(
             children: [
-              FlutterMap(
-                options: MapOptions(
-                  initialCenter: const LatLng(35.6580, 139.7016), // 渋谷周辺
-                  initialZoom: 11.5,
-                  onTap: (_, point) => _showAddPinDialog(point),
-                ),
+              Column(
                 children: [
-                  TileLayer(
-                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.starwarsk.oshimap',
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    color: Colors.white,
+                    child: Text(
+                      '地図をタップして「$_activeGroupName」の聖地・思い出ピンを追加',
+                      style: const TextStyle(fontSize: 13),
+                    ),
                   ),
-                  MarkerLayer(
-                    markers: _pins.map((pin) {
-                      final isVisited = pin['status'] == 'VISITED';
-                      return Marker(
-                        point: LatLng(pin['latitude'], pin['longitude']),
-                        width: 44,
-                        height: 44,
-                        child: GestureDetector(
-                          onTap: () => _showPinDetail(pin),
-                          child: Icon(
-                            isVisited ? Icons.location_on : Icons.star_rounded,
-                            color: isVisited ? widget.themeColor : Colors.amber,
-                            size: 40,
-                          ),
-                        ),
-                      );
-                    }).toList(),
+                  Expanded(
+                    child: GlobeMapWidget(
+                      controller: _globeController,
+                      initialLat: _homeLat ?? 35.6580,
+                      initialLng: _homeLng ?? 139.7016,
+                      initialZoom: _homeLat != null && _homeLng != null ? 11.5 : 2.3,
+                      pins: _pins,
+                      themeColorHex: '#${widget.themeColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}',
+                      interactive: !_isModalOpen,
+                      onMapTap: (lat, lng) => _showAddPinDialog(lat, lng),
+                      onPinTap: (pin) => _showPinDetail(pin),
+                    ),
                   ),
                 ],
               ),
               Positioned(
-                top: 12,
-                left: 12,
                 right: 12,
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    child: Text(
-                      '地図の好きな場所をタップして「$_activeGroupName」の聖地・思い出ピンを追加！',
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                  ),
+                bottom: 12,
+                child: FloatingActionButton.extended(
+                  onPressed: _moveToHomeOrCurrentLocation,
+                  icon: const Icon(Icons.my_location),
+                  label: const Text('自宅/現在地へ'),
                 ),
               ),
             ],
@@ -1558,6 +1650,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         onDestinationSelected: (idx) {
           setState(() => _tabIndex = idx);
           _loadPinsAndRankings();
+          if (idx == 1) _moveToHomeOrCurrentLocation();
         },
         destinations: const [
           NavigationDestination(icon: Icon(Icons.favorite), label: '推し活'),

@@ -1,0 +1,127 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:js_interop';
+import 'dart:ui_web' as ui_web;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+
+@JS('oshiGlobe')
+extension type OshiGlobe(JSObject _) implements JSObject {
+  external JSObject createElement(
+    String viewId,
+    double lat,
+    double lng,
+    double zoom,
+    JSFunction onMapClick,
+    JSFunction onPinClick,
+  );
+  external void setPins(String viewId, String pinsJson, String themeColorHex);
+  external void flyTo(String viewId, double lat, double lng, double zoom);
+  external void setPointerEvents(String viewId, bool enabled);
+  external void getCurrentPosition(JSFunction onSuccess, JSFunction onError);
+}
+
+@JS('window.oshiGlobe')
+external OshiGlobe get oshiGlobe;
+
+class GlobeMapController {
+  String? _viewId;
+  void _attach(String viewId) => _viewId = viewId;
+  void flyTo(double lat, double lng, {double zoom = 12.5}) {
+    if (_viewId != null) oshiGlobe.flyTo(_viewId!, lat, lng, zoom);
+  }
+
+  static Future<({double lat, double lng})?> getCurrentPosition() async {
+    final completer = Completer<({double lat, double lng})?>();
+    void onSuccess(JSNumber lat, JSNumber lng) {
+      completer.complete((lat: lat.toDartDouble, lng: lng.toDartDouble));
+    }
+    void onError() => completer.complete(null);
+    oshiGlobe.getCurrentPosition(onSuccess.toJS, onError.toJS);
+    return completer.future;
+  }
+}
+
+class GlobeMapWidget extends StatefulWidget {
+  final GlobeMapController? controller;
+  final double initialLat;
+  final double initialLng;
+  final double initialZoom;
+  final List<dynamic> pins;
+  final String themeColorHex;
+  final bool interactive;
+  final void Function(double lat, double lng) onMapTap;
+  final void Function(Map<String, dynamic> pin) onPinTap;
+
+  const GlobeMapWidget({
+    super.key,
+    this.controller,
+    required this.initialLat,
+    required this.initialLng,
+    required this.initialZoom,
+    required this.pins,
+    required this.themeColorHex,
+    this.interactive = true,
+    required this.onMapTap,
+    required this.onPinTap,
+  });
+
+  @override
+  State<GlobeMapWidget> createState() => _GlobeMapWidgetState();
+}
+
+class _GlobeMapWidgetState extends State<GlobeMapWidget> {
+  static int _nextInstanceId = 0;
+  late final int _instanceId = _nextInstanceId++;
+  late final String _viewType = 'oshi-globe-$_instanceId';
+  bool _registered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller?._attach(_viewType);
+  }
+
+  void _register() {
+    if (_registered) return;
+    ui_web.platformViewRegistry.registerViewFactory(_viewType, (viewId) {
+      final mapClick = ((double lat, double lng) {
+        if (widget.interactive) widget.onMapTap(lat, lng);
+      }).toJS;
+      final pinClick = ((int id) {
+        for (final item in widget.pins) {
+          final pin = item as Map<String, dynamic>;
+          if ((pin['id'] as num).toInt() == id) {
+            widget.onPinTap(pin);
+            break;
+          }
+        }
+      }).toJS;
+      final div = oshiGlobe.createElement(_viewType, widget.initialLat, widget.initialLng, widget.initialZoom, mapClick, pinClick);
+      _syncPins();
+      oshiGlobe.setPointerEvents(_viewType, widget.interactive);
+      return div;
+    });
+    _registered = true;
+  }
+
+  void _syncPins() {
+    oshiGlobe.setPins(_viewType, jsonEncode(widget.pins), widget.themeColorHex);
+  }
+
+  @override
+  void didUpdateWidget(covariant GlobeMapWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pins != widget.pins || oldWidget.themeColorHex != widget.themeColorHex) _syncPins();
+    if (oldWidget.interactive != widget.interactive) {
+      oshiGlobe.setPointerEvents(_viewType, widget.interactive);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _register();
+    return HtmlElementView(viewType: _viewType);
+  }
+}

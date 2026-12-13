@@ -252,6 +252,15 @@ class ApiClient {
     if (res.statusCode != 200) throw Exception('Failed to update wallpaper');
   }
 
+  Future<void> updateHomeLocation(double? lat, double? lng) async {
+    final res = await http.put(
+      Uri.parse('$baseUrl/users/me/home'),
+      headers: await _headers(auth: true),
+      body: jsonEncode({'home_latitude': lat, 'home_longitude': lng}),
+    );
+    if (res.statusCode != 200) throw Exception('Failed to update home location');
+  }
+
   Future<List<dynamic>> getTodos({int? groupId}) async {
     final query = groupId == null ? '' : '?group_id=$groupId';
     final res = await http.get(

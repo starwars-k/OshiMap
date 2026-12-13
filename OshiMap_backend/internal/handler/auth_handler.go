@@ -105,9 +105,10 @@ func (h *AuthHandler) GetMe(c *gin.Context) {
 	var username, email string
 	var points, maxSlots int
 	var wallpaperURL *string
+	var homeLat, homeLng *float64
 	err := h.Pool.QueryRow(context.Background(),
-		`SELECT username, email, points, max_oshi_slots, wallpaper_url FROM users WHERE id = $1`, userID,
-	).Scan(&username, &email, &points, &maxSlots, &wallpaperURL)
+		`SELECT username, email, points, max_oshi_slots, wallpaper_url, home_latitude, home_longitude FROM users WHERE id = $1`, userID,
+	).Scan(&username, &email, &points, &maxSlots, &wallpaperURL, &homeLat, &homeLng)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
 		return
@@ -120,7 +121,29 @@ func (h *AuthHandler) GetMe(c *gin.Context) {
 		"points":         points,
 		"max_oshi_slots": maxSlots,
 		"wallpaper_url":  wallpaperURL,
+		"home_latitude":  homeLat,
+		"home_longitude": homeLng,
 	})
+}
+
+func (h *AuthHandler) UpdateHomeLocation(c *gin.Context) {
+	userID := c.MustGet("user_id").(int64)
+	var req struct {
+		HomeLatitude  *float64 `json:"home_latitude"`
+		HomeLongitude *float64 `json:"home_longitude"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if _, err := h.Pool.Exec(context.Background(),
+		`UPDATE users SET home_latitude = $1, home_longitude = $2 WHERE id = $3`,
+		req.HomeLatitude, req.HomeLongitude, userID,
+	); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update home location"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"home_latitude": req.HomeLatitude, "home_longitude": req.HomeLongitude})
 }
 
 func (h *AuthHandler) UpdateUsername(c *gin.Context) {

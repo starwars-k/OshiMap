@@ -43,6 +43,91 @@
 
   <title>oshimap_frontend</title>
   <link rel="manifest" href="manifest.json">
+  <link href="https://unpkg.com/maplibre-gl@5.1.0/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@5.1.0/dist/maplibre-gl.js"></script>
+  <script>
+    window.oshiGlobe = (() => {
+      const _maps = {};
+      const _markers = {};
+      return {
+        createElement(viewId, lat, lng, zoom, onMapClick, onPinClick) {
+          const div = document.createElement('div');
+          div.style.width = '100%';
+          div.style.height = '100%';
+          div.style.background = '#070B19';
+          div.style.position = 'relative';
+          div.style.overflow = 'hidden';
+          const map = new maplibregl.Map({
+            container: div,
+            center: [lng, lat],
+            zoom: zoom,
+            style: {
+              version: 8,
+              projection: { type: 'globe' },
+              sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, attribution: '&copy; OpenStreetMap' } },
+              layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
+              sky: { 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0] }
+            }
+          });
+          new ResizeObserver(() => map.resize()).observe(div);
+          map.on('click', (e) => {
+            if (e.originalEvent && e.originalEvent.target && e.originalEvent.target.closest('.oshi-pin-marker')) return;
+            onMapClick(e.lngLat.lat, e.lngLat.lng);
+          });
+          _maps[viewId] = { map, div, onPinClick };
+          return div;
+        },
+        setPins(viewId, pinsJson, themeColorHex) {
+          const entry = _maps[viewId];
+          if (!entry) return;
+          (_markers[viewId] || []).forEach((marker) => marker.remove());
+          _markers[viewId] = [];
+          const pins = JSON.parse(pinsJson);
+          pins.forEach((pin) => {
+            const el = document.createElement('div');
+            el.className = 'oshi-pin-marker';
+            el.style.width = '30px';
+            el.style.height = '30px';
+            el.style.borderRadius = '50%';
+            el.style.border = '3px solid #ffffff';
+            el.style.boxShadow = '0 2px 6px rgba(0,0,0,0.45)';
+            el.style.cursor = 'pointer';
+            el.style.display = 'flex';
+            el.style.alignItems = 'center';
+            el.style.justifyContent = 'center';
+            el.style.color = '#fff';
+            el.style.fontWeight = 'bold';
+            el.style.fontSize = '14px';
+            el.style.background = pin.status === 'VISITED' ? themeColorHex : '#F59E0B';
+            el.textContent = pin.status === 'VISITED' ? '♥' : '★';
+            el.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              entry.onPinClick(pin.id);
+            });
+            const marker = new maplibregl.Marker({ element: el }).setLngLat([pin.longitude, pin.latitude]).addTo(entry.map);
+            _markers[viewId].push(marker);
+          });
+        },
+        flyTo(viewId, lat, lng, zoom) {
+          if (_maps[viewId]) _maps[viewId].map.flyTo({ center: [lng, lat], zoom: zoom, essential: true });
+        },
+        setPointerEvents(viewId, enabled) {
+          if (_maps[viewId]) _maps[viewId].div.style.pointerEvents = enabled ? 'auto' : 'none';
+        },
+        getCurrentPosition(onSuccess, onError) {
+          if (!navigator.geolocation) {
+            onError();
+            return;
+          }
+          navigator.geolocation.getCurrentPosition(
+            (pos) => onSuccess(pos.coords.latitude, pos.coords.longitude),
+            () => onError(),
+            { timeout: 6000 }
+          );
+        }
+      };
+    })();
+  </script>
 </head>
 <body>
   <!--
