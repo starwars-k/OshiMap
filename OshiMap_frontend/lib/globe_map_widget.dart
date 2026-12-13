@@ -26,10 +26,13 @@ extension type OshiGlobe(JSObject _) implements JSObject {
 external OshiGlobe get oshiGlobe;
 
 class GlobeMapController {
+  static const double minZoom = 2.0;
+  static const double maxZoom = 18.0;
   String? _viewId;
   void _attach(String viewId) => _viewId = viewId;
   void flyTo(double lat, double lng, {double zoom = 12.5}) {
-    if (_viewId != null) oshiGlobe.flyTo(_viewId!, lat, lng, zoom);
+    final clampedZoom = zoom.clamp(minZoom, maxZoom).toDouble();
+    if (_viewId != null) oshiGlobe.flyTo(_viewId!, lat, lng, clampedZoom);
   }
 
   static Future<({double lat, double lng})?> getCurrentPosition() async {
@@ -73,6 +76,8 @@ class GlobeMapWidget extends StatefulWidget {
 }
 
 class _GlobeMapWidgetState extends State<GlobeMapWidget> {
+  double get _initialZoom =>
+      widget.initialZoom.clamp(GlobeMapController.minZoom, GlobeMapController.maxZoom).toDouble();
   static int _nextInstanceId = 0;
   late final int _instanceId = _nextInstanceId++;
   late final String _viewType = 'oshi-globe-$_instanceId';
@@ -104,7 +109,7 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
         _viewType,
         widget.initialLat,
         widget.initialLng,
-        widget.initialZoom,
+        _initialZoom,
         mapClick,
         pinClick,
       );

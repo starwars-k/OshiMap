@@ -313,11 +313,14 @@ func (h *OshiPinHandler) GetPins(c *gin.Context) {
 
 	rows, err := h.Pool.Query(context.Background(), `
 		SELECT p.id, p.user_id, u.username, p.place_name, p.latitude, p.longitude,
-		       p.status, p.memo, p.is_public, p.likes_count,
+		       p.status, p.memo, p.is_public, p.visibility, p.likes_count,
 		       COALESCE((SELECT array_agg(image_url ORDER BY display_order) FROM pin_photos WHERE pin_id = p.id), '{}')
 		FROM map_pins p
 		JOIN users u ON p.user_id = u.id
-		WHERE p.group_id = $1 AND (p.is_public = TRUE OR p.user_id = $2)
+		WHERE p.group_id = $1 AND (
+			p.visibility = 'PUBLIC'
+			OR (p.visibility = 'PRIVATE' AND p.user_id = $2)
+		)
 		ORDER BY p.created_at DESC
 	`, groupID, userID)
 	if err != nil {
@@ -334,9 +337,10 @@ func (h *OshiPinHandler) GetPins(c *gin.Context) {
 		var memo *string
 		var lat, lng float64
 		var isPublic bool
+		var visibility string
 		var photos []string
 
-		if err := rows.Scan(&id, &ownerID, &username, &placeName, &lat, &lng, &status, &memo, &isPublic, &likesCount, &photos); err == nil {
+		if err := rows.Scan(&id, &ownerID, &username, &placeName, &lat, &lng, &status, &memo, &isPublic, &visibility, &likesCount, &photos); err == nil {
 			if photos == nil {
 				photos = []string{}
 			}
@@ -350,6 +354,7 @@ func (h *OshiPinHandler) GetPins(c *gin.Context) {
 				"status":      status,
 				"memo":        memo,
 				"is_public":   isPublic,
+				"visibility":  visibility,
 				"likes_count": likesCount,
 				"photos":      photos,
 			})
@@ -377,6 +382,7 @@ type UpdatePinRequest struct {
 	Title  string `json:"title" binding:"required"`
 	Memo   string `json:"memo"`
 	Status string `json:"status"`
+	Visibility string `json:"visibility"`
 }
 
 func (h *OshiPinHandler) UpdatePin(c *gin.Context) {
@@ -394,9 +400,14 @@ func (h *OshiPinHandler) UpdatePin(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid status"})
 		return
 	}
+	if req.Visibility == "" { req.Visibility = "PUBLIC" }
+	if req.Visibility != "PUBLIC" && req.Visibility != "PRIVATE" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid visibility"})
+		return
+	}
 	tag, err := h.Pool.Exec(c.Request.Context(),
-		`UPDATE map_pins SET title = $1, memo = $2, status = $3 WHERE id = $4 AND user_id = $5`,
-		req.Title, req.Memo, req.Status, pinID, userID)
+		`UPDATE map_pins SET place_name = $1, memo = $2, status = $3, visibility = $4, is_public = ($4 = 'PUBLIC') WHERE id = $5 AND user_id = $6`,
+		req.Title, req.Memo, req.Status, req.Visibility, pinID, userID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update pin"})
 		return
@@ -504,6 +515,7 @@ type CreatePinRequest struct {
 	VisitedDate    *string  `json:"visited_date"`
 	Memo           *string  `json:"memo"`
 	IsPublic       bool     `json:"is_public"`
+	Visibility     string   `json:"visibility"`
 	PhotoURLs      []string `json:"photo_urls"`
 }
 
@@ -522,6 +534,12 @@ func (h *OshiPinHandler) CreatePin(c *gin.Context) {
 	if req.Status == "" {
 		req.Status = "VISITED"
 	}
+	if req.Visibility == "" { req.Visibility = "PUBLIC" }
+	if req.Visibility != "PUBLIC" && req.Visibility != "PRIVATE" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid visibility"})
+		return
+	}
+	req.IsPublic = req.Visibility == "PUBLIC"
 
 	ctx := context.Background()
 	tx, err := h.Pool.Begin(ctx)
@@ -533,9 +551,9 @@ func (h *OshiPinHandler) CreatePin(c *gin.Context) {
 
 	var pinID int64
 	err = tx.QueryRow(ctx, `
-		INSERT INTO map_pins (user_id, group_id, official_spot_id, place_name, latitude, longitude, status, visited_date, memo, is_public)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id
-	`, userID, req.GroupID, req.OfficialSpotID, req.PlaceName, *req.Latitude, *req.Longitude, req.Status, req.VisitedDate, req.Memo, req.IsPublic).Scan(&pinID)
+		INSERT INTO map_pins (user_id, group_id, official_spot_id, place_name, latitude, longitude, status, visited_date, memo, is_public, visibility)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id
+	`, userID, req.GroupID, req.OfficialSpotID, req.PlaceName, *req.Latitude, *req.Longitude, req.Status, req.VisitedDate, req.Memo, req.IsPublic, req.Visibility).Scan(&pinID)
 	if err != nil {
 		log.Printf("CreatePin DB error: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create pin: " + err.Error()})

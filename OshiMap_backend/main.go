@@ -46,6 +46,9 @@ func main() {
 	if err := handler.EnsureWikiSchema(sqlDB); err != nil {
 		log.Fatalf("Unable to ensure Wiki schema: %v\n", err)
 	}
+	if _, err := sqlDB.ExecContext(ctx, `ALTER TABLE map_pins ADD COLUMN IF NOT EXISTS visibility VARCHAR(20) NOT NULL DEFAULT 'PUBLIC';`); err != nil {
+		log.Fatalf("Unable to ensure map pin visibility schema: %v\n", err)
+	}
 
 	r := gin.Default()
 

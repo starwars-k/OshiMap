@@ -200,11 +200,12 @@ class ApiClient {
     required String title,
     required String memo,
     required String status,
+    String visibility = 'PUBLIC',
   }) async {
     final res = await http.put(
       Uri.parse('$baseUrl/pins/$pinId'),
       headers: await _headers(auth: true),
-      body: jsonEncode({'title': title, 'memo': memo, 'status': status}),
+      body: jsonEncode({'title': title, 'memo': memo, 'status': status, 'visibility': visibility}),
     );
     if (res.statusCode != 200) throw Exception('Failed to update pin');
   }
@@ -357,6 +358,7 @@ class ApiClient {
     required double lng,
     required String status,
     String? memo,
+    String visibility = 'PUBLIC',
     List<String> photoUrls = const [],
   }) async {
     final res = await http.post(
@@ -369,7 +371,8 @@ class ApiClient {
         'longitude': lng,
         'status': status,
         'memo': memo,
-        'is_public': true,
+        'is_public': visibility == 'PUBLIC',
+        'visibility': visibility,
         'photo_urls': photoUrls,
       }),
     );

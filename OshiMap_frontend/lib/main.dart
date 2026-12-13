@@ -986,7 +986,6 @@ class _AuthScreenState extends State<AuthScreen> {
                     border: OutlineInputBorder(),
                   ),
                 ),
-                const SizedBox(height: 12),
                 TextField(
                   controller: _passwordCtrl,
                   obscureText: true,
@@ -1325,7 +1324,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       }
     }
     setState(() {
-      _activeOshi = oshi;
+      _activeOshi = oshi == null || (_userOshis.isEmpty) ? null : oshi;
       _selectedGroup = group;
       _pins = [];
     });
@@ -1603,6 +1602,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     );
     final memoCtrl = TextEditingController(text: pin['memo']?.toString() ?? '');
     String status = pin['status'] as String? ?? 'VISITED';
+    String visibility = pin['visibility']?.toString() ?? 'PUBLIC';
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -1631,6 +1631,16 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   onSelectionChanged: (values) =>
                       setDialogState(() => status = values.first),
                 ),
+                const SizedBox(height: 12),
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'PUBLIC', label: Text('全体へ共有')),
+                    ButtonSegment(value: 'PRIVATE', label: Text('自身のみ')),
+                  ],
+                  selected: {visibility},
+                  onSelectionChanged: (values) =>
+                      setDialogState(() => visibility = values.first),
+                ),
               ],
             ),
           ),
@@ -1647,6 +1657,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   title: titleCtrl.text.trim(),
                   memo: memoCtrl.text.trim(),
                   status: status,
+                  visibility: visibility,
                 );
                 if (ctx.mounted) Navigator.pop(ctx);
                 await _loadPinsAndRankings();
@@ -1883,6 +1894,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     String spotType = 'EVENT_SPOT';
     bool isSaving = false;
     String? errorMessage;
+    String visibility = 'PUBLIC';
     List<({String name, Uint8List bytes})> selectedImages = [];
 
     setState(() => _isModalOpen = true);
@@ -1954,6 +1966,17 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                       setDialogState(() => status = val.first),
                 ),
                 const SizedBox(height: 12),
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'PUBLIC', label: Text('全体へ共有')),
+                    ButtonSegment(value: 'PRIVATE', label: Text('自身のみ')),
+                  ],
+                  selected: {visibility},
+                  onSelectionChanged: isSaving
+                      ? null
+                      : (values) =>
+                            setDialogState(() => visibility = values.first),
+                ),
               ],
               TextField(
                 controller: memoCtrl,
@@ -2104,6 +2127,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                           lng: lng,
                           status: status,
                           memo: pinMemo.isEmpty ? null : pinMemo,
+                          visibility: visibility,
                           photoUrls: uploadedUrls,
                         );
                         if (ctx.mounted) Navigator.pop(ctx);
@@ -2158,7 +2182,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Chip(
-                  label: Text('公式・Wiki聖地'),
+                  label: Text('公式スポット'),
                   backgroundColor: Color(0xFFEDE9FE),
                   side: BorderSide(color: Color(0xFF7C3AED)),
                   labelStyle: TextStyle(
@@ -2223,6 +2247,12 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   backgroundColor: widget.themeColor.withValues(alpha: 0.2),
                 ),
                 const SizedBox(width: 8),
+                if (pin['visibility'] == 'PRIVATE')
+                  const Chip(
+                    label: Text('自身のみ'),
+                    backgroundColor: Color(0xFFE5E7EB),
+                  ),
+                if (pin['visibility'] == 'PRIVATE') const SizedBox(width: 8),
                 Text(
                   'by ${pin['username']}',
                   style: const TextStyle(color: Colors.grey),
@@ -2497,49 +2527,43 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   }
 
   Future<void> _showHomeLocationDialog() async {
-    final latCtrl = TextEditingController(text: _homeLat?.toString());
-    final lngCtrl = TextEditingController(text: _homeLng?.toString());
+    double selectedLat = _homeLat ?? 35.6580;
+    double selectedLng = _homeLng ?? 139.7016;
     setState(() => _isModalOpen = true);
     try {
       await showDialog<void>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('自宅エリア設定'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FilledButton.icon(
-                  onPressed: () async {
-                    final pos = await GlobeMapController.getCurrentPosition();
-                    if (pos == null) {
-                      if (ctx.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('現在地を取得できませんでした')),
-                        );
-                      }
-                      return;
-                    }
-                    latCtrl.text = pos.lat.toString();
-                    lngCtrl.text = pos.lng.toString();
-                  },
-                  icon: const Icon(Icons.my_location),
-                  label: const Text('現在地を自宅として登録'),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: latCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: '緯度'),
-                ),
-                TextField(
-                  controller: lngCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: '経度'),
-                ),
-              ],
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+            title: const Text('地図から自宅エリアを選択'),
+            content: SizedBox(
+              width: 560,
+              height: 420,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: GlobeMapWidget(
+                        initialLat: selectedLat,
+                        initialLng: selectedLng,
+                        initialZoom: 11.5,
+                        pins: const [],
+                        themeColorHex: '#${widget.themeColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}',
+                        interactive: true,
+                        onMapTap: (lat, lng) => setDialogState(() {
+                          selectedLat = lat;
+                          selectedLng = lng;
+                        }),
+                        onPinTap: (_) {},
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text('緯度 ${selectedLat.toStringAsFixed(6)} / 経度 ${selectedLng.toStringAsFixed(6)}'),
+                ],
+              ),
             ),
-          ),
           actions: [
             TextButton(
               onPressed: () async {
@@ -2559,25 +2583,21 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
             ),
             FilledButton(
               onPressed: () async {
-                final lat = double.tryParse(latCtrl.text.trim());
-                final lng = double.tryParse(lngCtrl.text.trim());
-                if (lat == null || lng == null) return;
-                await widget.api.updateHomeLocation(lat, lng);
+                await widget.api.updateHomeLocation(selectedLat, selectedLng);
                 if (!mounted) return;
                 setState(() {
-                  _homeLat = lat;
-                  _homeLng = lng;
+                  _homeLat = selectedLat;
+                  _homeLng = selectedLng;
                 });
                 if (ctx.mounted) Navigator.pop(ctx);
               },
               child: const Text('保存'),
             ),
           ],
+          ),
         ),
       );
     } finally {
-      latCtrl.dispose();
-      lngCtrl.dispose();
       if (mounted) setState(() => _isModalOpen = false);
     }
   }
@@ -3735,7 +3755,15 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         title: Row(
           children: [
             Flexible(
-              child: _userOshis.length > 1
+              child: _userOshis.isEmpty
+                  ? InkWell(
+                      onTap: () => setState(() => _tabIndex = 3),
+                      child: const Text(
+                        '推しを選ぼう',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    )
+                  : _userOshis.length > 1
                   ? PopupMenuButton<JsonMap>(
                       tooltip: '表示する推しグループを切り替え',
                       onSelected: (oshi) async {
@@ -3907,16 +3935,14 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                         SizedBox(
                           width: double.infinity,
                           height: 52,
-                          child: ListView(
+                          child: SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            children: [
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            child: Row(
+                              children: [
                               for (final filter in const {
                                 'ALL': 'すべて',
-                                'OFFICIAL': '公式・Wiki',
+                                'OFFICIAL': '公式スポット',
                                 'VISITED': '訪問済み',
                                 'WANT_TO_GO': '行きたい',
                                 'MINE': '自分の投稿',
@@ -3930,7 +3956,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                         setState(() => _mapFilter = filter.key),
                                   ),
                                 ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                         Container(
@@ -3978,7 +4005,11 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                     ),
                   ],
                 ),
-                OshipediaScreen(api: widget.api, themeColor: widget.themeColor),
+                OshipediaScreen(
+                  api: widget.api,
+                  themeColor: widget.themeColor,
+                  groupId: _activeGroupId,
+                ),
                 _buildSettingsTab(),
               ],
             ),
@@ -3998,7 +4029,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
           destinations: const [
             NavigationDestination(icon: Icon(Icons.favorite), label: '推し活'),
             NavigationDestination(icon: Icon(Icons.map), label: '推しマップ'),
-            NavigationDestination(icon: Icon(Icons.menu_book), label: '推しWiki'),
+            NavigationDestination(icon: Icon(Icons.menu_book), label: '推しpedia'),
             NavigationDestination(icon: Icon(Icons.settings), label: '設定'),
           ],
         ),

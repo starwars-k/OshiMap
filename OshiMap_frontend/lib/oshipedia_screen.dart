@@ -5,10 +5,12 @@ import 'api_client.dart';
 class OshipediaScreen extends StatefulWidget {
   final ApiClient api;
   final Color themeColor;
+  final int? groupId;
   const OshipediaScreen({
     super.key,
     required this.api,
     required this.themeColor,
+    this.groupId,
   });
 
   @override
@@ -18,8 +20,6 @@ class OshipediaScreen extends StatefulWidget {
 class _OshipediaScreenState extends State<OshipediaScreen> {
   final _searchController = TextEditingController();
   String _category = '';
-  int? _groupId;
-  List<dynamic> _groups = [];
   List<dynamic> _pages = [];
   bool _loading = true;
   String? _error;
@@ -30,57 +30,38 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     _load();
   }
 
+  @override
+  void didUpdateWidget(covariant OshipediaScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.groupId != widget.groupId) _load();
+  }
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final oshis = await widget.api.getUserOshis();
-      final configured = <dynamic>[];
-      final seen = <int>{};
-      for (final raw in oshis) {
-        final oshi = raw as Map<String, dynamic>;
-        final groupId = (oshi['group_id'] as num?)?.toInt();
-        final name = oshi['group_name']?.toString();
-        if (groupId != null &&
-            name != null &&
-            name.isNotEmpty &&
-            seen.add(groupId)) {
-          configured.add({'id': groupId, 'name': name});
-        }
-      }
-      if (configured.isEmpty) {
+      if (widget.groupId == null) {
         if (!mounted) return;
         setState(() {
-          _groups = [];
           _pages = [];
-          _groupId = null;
           _loading = false;
         });
         return;
       }
-      final allowedIds = configured
-          .map((g) => (g['id'] as num).toInt())
-          .toSet();
-      if (_groupId == null || !allowedIds.contains(_groupId)) {
-        _groupId = (configured.first['id'] as num).toInt();
-      }
       final pages = await widget.api.fetchWikiPages(
         category: _category.isEmpty ? null : _category,
-        groupId: _groupId,
+        groupId: widget.groupId,
         query: _searchController.text,
       );
       final restrictedPages = pages.where((raw) {
         final page = raw as Map<String, dynamic>;
         final pageGroupId = (page['group_id'] as num?)?.toInt();
-        return pageGroupId != null &&
-            allowedIds.contains(pageGroupId) &&
-            pageGroupId == _groupId;
+        return pageGroupId != null && pageGroupId == widget.groupId;
       }).toList();
       if (!mounted) return;
       setState(() {
-        _groups = configured;
         _pages = restrictedPages;
         _loading = false;
       });
@@ -119,7 +100,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_loading && _groups.isEmpty) {
+    if (!_loading && widget.groupId == null) {
       return const Scaffold(
         backgroundColor: Color(0xFFFFF8FB),
         body: Center(
@@ -145,7 +126,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 child: TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
-                    hintText: '推しWikiを検索',
+                    hintText: '推しpediaを検索',
                     prefixIcon: const Icon(Icons.search),
                     filled: true,
                     fillColor: Colors.white,
@@ -155,31 +136,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                     ),
                   ),
                   onSubmitted: (_) => _load(),
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: 44,
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    ..._groups.map((group) {
-                      final id = (group['id'] as num).toInt();
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(group['name'].toString()),
-                          selected: _groupId == id,
-                          onSelected: (_) => setState(() {
-                            _groupId = id;
-                            _load();
-                          }),
-                        ),
-                      );
-                    }),
-                  ],
                 ),
               ),
             ),
@@ -483,17 +439,16 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     );
     final editSummaryController = TextEditingController();
     String category = page?['category']?.toString() ?? 'SPOT_VENUE';
-    final allowedGroupIds = _groups
-        .map((g) => (g['id'] as num).toInt())
-        .toSet();
+    final allowedGroupIds = widget.groupId == null
+        ? <int>{}
+        : <int>{widget.groupId!};
     final existingGroupId = page?['group_id'] == null
         ? null
         : (page!['group_id'] as num).toInt();
     int? groupId =
         existingGroupId != null && allowedGroupIds.contains(existingGroupId)
-        ? existingGroupId
-        : (_groupId ??
-              (_groups.isEmpty ? null : (_groups.first['id'] as num).toInt()));
+            ? existingGroupId
+            : widget.groupId;
     if (groupId == null) return;
     int? spotId = page?['official_spot_id'] == null
         ? null
@@ -592,20 +547,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   TextField(
                     controller: titleController,
                     decoration: const InputDecoration(labelText: 'タイトル'),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<int?>(
-                    initialValue: groupId,
-                    decoration: const InputDecoration(labelText: '関連グループ'),
-                    items: [
-                      ..._groups.map(
-                        (g) => DropdownMenuItem<int?>(
-                          value: (g['id'] as num).toInt(),
-                          child: Text(g['name'].toString()),
-                        ),
-                      ),
-                    ],
-                    onChanged: (value) => setSheetState(() => groupId = value),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int?>(
