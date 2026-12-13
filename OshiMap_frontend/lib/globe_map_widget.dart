@@ -53,6 +53,8 @@ class GlobeMapWidget extends StatefulWidget {
   final double initialLat;
   final double initialLng;
   final double initialZoom;
+  final double? currentLat;
+  final double? currentLng;
   final List<dynamic> pins;
   final String themeColorHex;
   final bool interactive;
@@ -67,6 +69,8 @@ class GlobeMapWidget extends StatefulWidget {
     required this.initialLat,
     required this.initialLng,
     required this.initialZoom,
+    this.currentLat,
+    this.currentLng,
     required this.pins,
     required this.themeColorHex,
     this.interactive = true,
@@ -91,6 +95,8 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
   bool _dragging = false;
   double _pointerMovement = 0;
   Timer? _wheelTimer;
+  Timer? _dragEndTimer;
+  int _pointerCount = 0;
 
   @override
   void initState() {
@@ -101,6 +107,7 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
   @override
   void dispose() {
     _wheelTimer?.cancel();
+    _dragEndTimer?.cancel();
     super.dispose();
   }
 
@@ -136,13 +143,29 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
   }
 
   void _syncPins() {
-    oshiGlobe.setPins(_viewType, jsonEncode(widget.pins), widget.themeColorHex);
+    final pins = widget.pins
+        .map((pin) => Map<String, dynamic>.from(pin as Map))
+        .toList();
+    if (widget.currentLat != null && widget.currentLng != null) {
+      pins.add({
+        'id': -2147483647,
+        'latitude': widget.currentLat,
+        'longitude': widget.currentLng,
+        'place_name': '現在地',
+        'is_official': false,
+        'is_self': true,
+        'marker_color': '#4285F4',
+      });
+    }
+    oshiGlobe.setPins(_viewType, jsonEncode(pins), widget.themeColorHex);
   }
 
   @override
   void didUpdateWidget(covariant GlobeMapWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.pins != widget.pins ||
+        oldWidget.currentLat != widget.currentLat ||
+        oldWidget.currentLng != widget.currentLng ||
         oldWidget.themeColorHex != widget.themeColorHex)
       _syncPins();
     if (oldWidget.interactive != widget.interactive) {
@@ -155,25 +178,40 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
     _register();
     return Listener(
       onPointerDown: (_) {
+        _pointerCount++;
         _dragging = false;
         _pointerMovement = 0;
+        oshiGlobe.setPointerEvents(_viewType, widget.interactive);
       },
       onPointerMove: (event) {
         _pointerMovement += event.delta.dx.abs() + event.delta.dy.abs();
-        if (_pointerMovement > 3) {
+        if (_pointerCount == 1 && _pointerMovement > 2) {
           if (!_dragging) {
             _dragging = true;
+            _dragEndTimer?.cancel();
             widget.onInteractionStart?.call();
           }
         }
       },
       onPointerUp: (_) {
-        if (_dragging) widget.onInteractionEnd?.call();
+        _pointerCount = (_pointerCount - 1).clamp(0, 10).toInt();
+        if (_pointerCount == 0 && _dragging) {
+          _dragEndTimer?.cancel();
+          _dragEndTimer = Timer(const Duration(milliseconds: 80), () {
+            widget.onInteractionEnd?.call();
+          });
+        }
         _dragging = false;
         _pointerMovement = 0;
       },
       onPointerCancel: (_) {
-        if (_dragging) widget.onInteractionEnd?.call();
+        _pointerCount = 0;
+        if (_dragging) {
+          _dragEndTimer?.cancel();
+          _dragEndTimer = Timer(const Duration(milliseconds: 80), () {
+            widget.onInteractionEnd?.call();
+          });
+        }
         _dragging = false;
         _pointerMovement = 0;
       },
@@ -181,7 +219,7 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
         if (event is PointerScrollEvent) {
           widget.onInteractionStart?.call();
           _wheelTimer?.cancel();
-          _wheelTimer = Timer(const Duration(milliseconds: 180), () {
+          _wheelTimer = Timer(const Duration(milliseconds: 80), () {
             widget.onInteractionEnd?.call();
           });
         }

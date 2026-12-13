@@ -1066,6 +1066,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   bool _showRankingCount = false;
   double? _homeLat;
   double? _homeLng;
+  double? _currentLat;
+  double? _currentLng;
   final GlobeMapController _globeController = GlobeMapController();
   bool _isModalOpen = false;
   final TextEditingController _placeSearchController = TextEditingController();
@@ -1096,6 +1098,17 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
 
   List<Map<String, dynamic>> get _combinedMarkers {
     final markers = <Map<String, dynamic>>[];
+    if (_currentLat != null && _currentLng != null) {
+      markers.add({
+        'id': -2147483647,
+        'latitude': _currentLat,
+        'longitude': _currentLng,
+        'place_name': '現在地',
+        'is_official': false,
+        'is_self': true,
+        'marker_color': '#4285F4',
+      });
+    }
     if (_mapFilter == 'ALL' || _mapFilter == 'OFFICIAL') {
       markers.addAll(
         _officialSpots.map((spot) {
@@ -1135,16 +1148,19 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         'OshiMap';
   }
 
-  Future<void> _moveToHomeOrCurrentLocation() async {
-    if (_homeLat != null && _homeLng != null) {
-      _globeController.flyTo(_homeLat!, _homeLng!, zoom: 12.5);
-      return;
-    }
+  Future<void> _moveToCurrentLocation() async {
     final pos = await GlobeMapController.getCurrentPosition();
     if (pos != null) {
+      if (!mounted) return;
+      setState(() {
+        _currentLat = pos.lat;
+        _currentLng = pos.lng;
+      });
       _globeController.flyTo(pos.lat, pos.lng, zoom: 12.5);
     } else {
-      _globeController.flyTo(35.6580, 139.7016, zoom: 11.5);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('現在地を取得できませんでした')));
     }
   }
 
@@ -1272,6 +1288,16 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   void initState() {
     super.initState();
     _initData();
+    _loadInitialCurrentLocation();
+  }
+
+  Future<void> _loadInitialCurrentLocation() async {
+    final pos = await GlobeMapController.getCurrentPosition();
+    if (!mounted || pos == null) return;
+    setState(() {
+      _currentLat = pos.lat;
+      _currentLng = pos.lng;
+    });
   }
 
   Future<void> _initData() async {
@@ -1591,7 +1617,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       }
     }
     results.addAll(await widget.api.searchPlaces(query));
-    if (!mounted) return;
+    if (!mounted || _tabIndex != 1) {
+      return;
+    }
     setState(() {
       _placeSearchResults = results;
       _isSearchingPlace = false;
@@ -2611,7 +2639,19 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                       initialLat: selectedLat,
                       initialLng: selectedLng,
                       initialZoom: 11.5,
-                      pins: const [],
+                      pins: [
+                        if (selectedLat != _currentLat ||
+                            selectedLng != _currentLng)
+                          {
+                            'id': -2147483646,
+                            'latitude': selectedLat,
+                            'longitude': selectedLng,
+                            'place_name': '選択した自宅候補',
+                            'is_official': false,
+                          },
+                      ],
+                      currentLat: _currentLat,
+                      currentLng: _currentLng,
                       themeColorHex:
                           '#${widget.themeColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}',
                       interactive: true,
@@ -2630,6 +2670,28 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                           child: Text(
                             '緯度 ${selectedLat.toStringAsFixed(6)} / 経度 ${selectedLng.toStringAsFixed(6)}',
                           ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () async {
+                            final pos =
+                                await GlobeMapController.getCurrentPosition();
+                            if (pos == null) {
+                              if (!ctx.mounted) return;
+                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                const SnackBar(content: Text('現在地を取得できませんでした')),
+                              );
+                              return;
+                            }
+                            setDialogState(() {
+                              selectedLat = pos.lat;
+                              selectedLng = pos.lng;
+                              _currentLat = pos.lat;
+                              _currentLng = pos.lng;
+                            });
+                            mapController.flyTo(pos.lat, pos.lng, zoom: 14);
+                          },
+                          icon: const Icon(Icons.my_location),
+                          label: const Text('現在地'),
                         ),
                         TextButton(
                           onPressed: () async {
@@ -4156,6 +4218,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                 ? 11.5
                                 : 2.3,
                             pins: _combinedMarkers,
+                            currentLat: _currentLat,
+                            currentLng: _currentLng,
                             themeColorHex:
                                 '#${widget.themeColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}',
                             interactive: !_isModalOpen,
@@ -4184,9 +4248,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                           duration: const Duration(milliseconds: 180),
                           opacity: 1,
                           child: FloatingActionButton.extended(
-                            onPressed: _moveToHomeOrCurrentLocation,
+                            onPressed: _moveToCurrentLocation,
                             icon: const Icon(Icons.my_location),
-                            label: const Text('自宅/現在地へ'),
+                            label: const Text('現在地'),
                           ),
                         ),
                       ),
@@ -4213,9 +4277,17 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   height: 64,
                   selectedIndex: _tabIndex,
                   onDestinationSelected: (idx) {
+                    if (idx == 0) {
+                      _oshiActivityTab = 0;
+                    }
+                    if (idx != 1) {
+                      _placeSearchController.clear();
+                      _placeSearchResults = [];
+                      _isSearchingPlace = false;
+                    }
                     setState(() => _tabIndex = idx);
                     _loadPinsAndRankings();
-                    if (idx == 1) _moveToHomeOrCurrentLocation();
+                    if (idx == 1) _moveToCurrentLocation();
                   },
                   destinations: const [
                     NavigationDestination(
