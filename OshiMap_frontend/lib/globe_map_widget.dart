@@ -88,11 +88,20 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
   late final int _instanceId = _nextInstanceId++;
   late final String _viewType = 'oshi-globe-$_instanceId';
   bool _registered = false;
+  bool _dragging = false;
+  double _pointerMovement = 0;
+  Timer? _wheelTimer;
 
   @override
   void initState() {
     super.initState();
     widget.controller?._attach(_viewType);
+  }
+
+  @override
+  void dispose() {
+    _wheelTimer?.cancel();
+    super.dispose();
   }
 
   void _register() {
@@ -145,14 +154,36 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
   Widget build(BuildContext context) {
     _register();
     return Listener(
-      onPointerDown: (_) => widget.onInteractionStart?.call(),
-      onPointerMove: (_) => widget.onInteractionStart?.call(),
-      onPointerUp: (_) => widget.onInteractionEnd?.call(),
-      onPointerCancel: (_) => widget.onInteractionEnd?.call(),
+      onPointerDown: (_) {
+        _dragging = false;
+        _pointerMovement = 0;
+      },
+      onPointerMove: (event) {
+        _pointerMovement += event.delta.dx.abs() + event.delta.dy.abs();
+        if (_pointerMovement > 3) {
+          if (!_dragging) {
+            _dragging = true;
+            widget.onInteractionStart?.call();
+          }
+        }
+      },
+      onPointerUp: (_) {
+        if (_dragging) widget.onInteractionEnd?.call();
+        _dragging = false;
+        _pointerMovement = 0;
+      },
+      onPointerCancel: (_) {
+        if (_dragging) widget.onInteractionEnd?.call();
+        _dragging = false;
+        _pointerMovement = 0;
+      },
       onPointerSignal: (PointerSignalEvent event) {
         if (event is PointerScrollEvent) {
           widget.onInteractionStart?.call();
-          widget.onInteractionEnd?.call();
+          _wheelTimer?.cancel();
+          _wheelTimer = Timer(const Duration(milliseconds: 180), () {
+            widget.onInteractionEnd?.call();
+          });
         }
       },
       child: HtmlElementView(viewType: _viewType),
