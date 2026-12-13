@@ -210,15 +210,35 @@ class ApiClient {
   }
 
   Future<List<dynamic>> getOfficialSpots({int? groupId}) async {
-    final query = groupId == null ? '' : '?group_id=$groupId';
-    final res = await http.get(
-      Uri.parse('$baseUrl/official-spots$query'),
-      headers: await _headers(auth: true),
-    );
-    if (res.statusCode == 200) {
-      return (jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>?) ?? [];
+    try {
+      final query = groupId == null ? '' : '?group_id=$groupId';
+      final res = await http.get(
+        Uri.parse('$baseUrl/official-spots$query'),
+        headers: await _headers(auth: true),
+      );
+      if (res.statusCode == 200) {
+        return (jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>?) ?? [];
+      }
+    } catch (_) {}
+    return <dynamic>[];
+  }
+
+  Future<String?> reverseGeocode(double lat, double lng) async {
+    try {
+      final uri = Uri.parse(
+        'https://nominatim.openstreetmap.org/reverse?lat=$lat&lon=$lng&format=json&accept-language=ja',
+      );
+      final res = await http.get(
+        uri,
+        headers: {'User-Agent': 'OshiMapApp/1.0'},
+      );
+      if (res.statusCode != 200) return null;
+      final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
+      final displayName = data['display_name']?.toString();
+      return displayName == null || displayName.isEmpty ? null : displayName;
+    } catch (_) {
+      return null;
     }
-    throw Exception('Failed to load official spots');
   }
 
   Future<JsonMap> createOfficialSpot({

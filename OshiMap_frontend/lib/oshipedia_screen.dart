@@ -31,18 +31,45 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       _error = null;
     });
     try {
-      final results = await Future.wait([
-        widget.api.getGroups(),
-        widget.api.fetchWikiPages(
-          category: _category.isEmpty ? null : _category,
-          groupId: _groupId,
-          query: _searchController.text,
-        ),
-      ]);
+      final oshis = await widget.api.getUserOshis();
+      final configured = <dynamic>[];
+      final seen = <int>{};
+      for (final raw in oshis) {
+        final oshi = raw as Map<String, dynamic>;
+        final groupId = (oshi['group_id'] as num?)?.toInt();
+        final name = oshi['group_name']?.toString();
+        if (groupId != null && name != null && name.isNotEmpty && seen.add(groupId)) {
+          configured.add({'id': groupId, 'name': name});
+        }
+      }
+      if (configured.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          _groups = [];
+          _pages = [];
+          _groupId = null;
+          _loading = false;
+        });
+        return;
+      }
+      final allowedIds = configured.map((g) => (g['id'] as num).toInt()).toSet();
+      if (_groupId == null || !allowedIds.contains(_groupId)) {
+        _groupId = (configured.first['id'] as num).toInt();
+      }
+      final pages = await widget.api.fetchWikiPages(
+        category: _category.isEmpty ? null : _category,
+        groupId: _groupId,
+        query: _searchController.text,
+      );
+      final restrictedPages = pages.where((raw) {
+        final page = raw as Map<String, dynamic>;
+        final pageGroupId = (page['group_id'] as num?)?.toInt();
+        return pageGroupId != null && allowedIds.contains(pageGroupId) && pageGroupId == _groupId;
+      }).toList();
       if (!mounted) return;
       setState(() {
-        _groups = results[0];
-        _pages = results[1];
+        _groups = configured;
+        _pages = restrictedPages;
         _loading = false;
       });
     } catch (e) {
@@ -80,6 +107,20 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_loading && _groups.isEmpty) {
+      return const Scaffold(
+        backgroundColor: Color(0xFFFFF8FB),
+        body: Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              '推しグループが設定されていません。\n設定タブで推しグループを登録してください。',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: const Color(0xFFFFF8FB),
       body: RefreshIndicator(
@@ -109,17 +150,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   scrollDirection: Axis.horizontal,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: const Text('すべて'),
-                        selected: _groupId == null,
-                        onSelected: (_) => setState(() {
-                          _groupId = null;
-                          _load();
-                        }),
-                      ),
-                    ),
                     ..._groups.map((group) {
                       final id = (group['id'] as num).toInt();
                       return Padding(
@@ -374,7 +404,12 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     final tagsController = TextEditingController(text: page?['tags']?.toString());
     final editSummaryController = TextEditingController();
     String category = page?['category']?.toString() ?? 'SPOT_VENUE';
-    int? groupId = page?['group_id'] == null ? null : (page!['group_id'] as num).toInt();
+    final allowedGroupIds = _groups.map((g) => (g['id'] as num).toInt()).toSet();
+    final existingGroupId = page?['group_id'] == null ? null : (page!['group_id'] as num).toInt();
+    int? groupId = existingGroupId != null && allowedGroupIds.contains(existingGroupId)
+        ? existingGroupId
+        : (_groupId ?? (_groups.isEmpty ? null : (_groups.first['id'] as num).toInt()));
+    if (groupId == null) return;
     int? spotId = page?['official_spot_id'] == null ? null : (page!['official_spot_id'] as num).toInt();
     List<dynamic> spots = [];
     try {
@@ -397,6 +432,12 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 actions: [
                   TextButton(
                     onPressed: () async {
+                      if (groupId == null || !allowedGroupIds.contains(groupId)) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('設定済みの推しグループのみ記事に関連付けできます')),
+                        );
+                        return;
+                      }
                       final payload = <String, dynamic>{
                         'title': titleController.text.trim(),
                         'category': category,
@@ -445,9 +486,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int?>(
                     initialValue: groupId,
-                    decoration: const InputDecoration(labelText: '関連グループ（任意）'),
+                    decoration: const InputDecoration(labelText: '関連グループ'),
                     items: [
-                      const DropdownMenuItem<int?>(value: null, child: Text('なし')),
                       ..._groups.map((g) => DropdownMenuItem<int?>(value: (g['id'] as num).toInt(), child: Text(g['name'].toString()))),
                     ],
                     onChanged: (value) => setSheetState(() => groupId = value),

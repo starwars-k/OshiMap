@@ -481,6 +481,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: _themeColor),
         useMaterial3: true,
+        fontFamily: 'Noto Sans JP',
       ),
       home: _isLoggedIn
           ? MainHomeScreen(
@@ -716,6 +717,52 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     } else {
       _globeController.flyTo(35.6580, 139.7016, zoom: 11.5);
     }
+  }
+
+  Future<void> _showLocationInfoSheet(double lat, double lng) async {
+    setState(() => _isModalOpen = true);
+    final nearby = _combinedMarkers.where((pin) {
+      final pinLat = (pin['latitude'] as num?)?.toDouble();
+      final pinLng = (pin['longitude'] as num?)?.toDouble();
+      if (pinLat == null || pinLng == null) return false;
+      final dLat = (pinLat - lat).abs();
+      final dLng = (pinLng - lng).abs();
+      return dLat < 0.002 && dLng < 0.002;
+    }).toList();
+    final reverseLabel = await widget.api.reverseGeocode(lat, lng);
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('選択した場所', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+            Text('緯度: ${lat.toStringAsFixed(6)}'),
+            Text('経度: ${lng.toStringAsFixed(6)}'),
+            if (nearby.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                nearby.first['place_name']?.toString() ??
+                    nearby.first['title']?.toString() ??
+                    '近くのスポット',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+            ],
+            if (reverseLabel != null) ...[
+              const SizedBox(height: 12),
+              const Text('住所・場所', style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Text(reverseLabel),
+            ],
+          ],
+        ),
+      ),
+    );
+    if (mounted) setState(() => _isModalOpen = false);
   }
 
   @override
@@ -2261,7 +2308,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     color: Colors.white,
                     child: Text(
-                      '地図をタップして「$_activeGroupName」の聖地・思い出ピンを追加',
+                      '地図をタップすると、場所の緯度・経度や近くのスポットを表示します',
                       style: const TextStyle(fontSize: 13),
                     ),
                   ),
@@ -2274,7 +2321,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                       pins: _combinedMarkers,
                       themeColorHex: '#${widget.themeColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}',
                       interactive: !_isModalOpen,
-                      onMapTap: (lat, lng) => _showAddPinDialog(lat, lng),
+                      onMapTap: (lat, lng) => _showLocationInfoSheet(lat, lng),
                       onPinTap: (pin) => _showPinDetail(pin),
                     ),
                   ),
