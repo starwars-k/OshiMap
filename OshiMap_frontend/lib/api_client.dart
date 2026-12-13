@@ -38,6 +38,7 @@ class ApiClient {
       _lastRequestAt = DateTime.now();
     }
   }
+
   static const String defaultBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'http://localhost:8080/api/v1',
@@ -248,26 +249,26 @@ class ApiClient {
   Future<List<JsonMap>> searchPlaces(String query) async {
     return trackRequest(() async {
       try {
-      final res = await http.get(
-        Uri.parse(
-          'https://nominatim.openstreetmap.org/search?q=${Uri.encodeComponent(query)}&format=json&limit=5&accept-language=ja',
-        ),
-        headers: {'User-Agent': 'OshiMapApp/1.0'},
-      );
-      if (res.statusCode != 200) return [];
-      final items = jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
-      return items.map((item) {
-        final nameValue = item['name']?.toString();
-        final displayName = item['display_name']?.toString() ?? '';
-        return <String, dynamic>{
-          'name': (nameValue?.isNotEmpty == true
-              ? nameValue
-              : displayName.split(',').first),
-          'subtitle': displayName,
-          'lat': double.parse(item['lat'].toString()),
-          'lng': double.parse(item['lon'].toString()),
-        };
-      }).toList();
+        final res = await http.get(
+          Uri.parse(
+            'https://nominatim.openstreetmap.org/search?q=${Uri.encodeComponent(query)}&format=json&limit=5&accept-language=ja',
+          ),
+          headers: {'User-Agent': 'OshiMapApp/1.0'},
+        );
+        if (res.statusCode != 200) return [];
+        final items = jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
+        return items.map((item) {
+          final nameValue = item['name']?.toString();
+          final displayName = item['display_name']?.toString() ?? '';
+          return <String, dynamic>{
+            'name': (nameValue?.isNotEmpty == true
+                ? nameValue
+                : displayName.split(',').first),
+            'subtitle': displayName,
+            'lat': double.parse(item['lat'].toString()),
+            'lng': double.parse(item['lon'].toString()),
+          };
+        }).toList();
       } catch (_) {
         return <JsonMap>[];
       }
@@ -289,26 +290,26 @@ class ApiClient {
   }
 
   Future<String?> reverseGeocode(double lat, double lng) async {
-    final key =
-        '${lat.toStringAsFixed(5)},${lng.toStringAsFixed(5)}';
+    final key = '${lat.toStringAsFixed(5)},${lng.toStringAsFixed(5)}';
     if (_reverseGeocodeCache.containsKey(key)) {
       return _reverseGeocodeCache[key];
     }
     return trackRequest(() async {
       try {
-      final uri = Uri.parse(
-        'https://nominatim.openstreetmap.org/reverse?lat=$lat&lon=$lng&format=json&accept-language=ja',
-      );
-      final res = await http
-          .get(uri, headers: {'User-Agent': 'OshiMapApp/1.0'})
-          .timeout(const Duration(milliseconds: 2500));
-      if (res.statusCode != 200) return null;
-      final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
-      final displayName = data['display_name']?.toString();
-      final result =
-          displayName == null || displayName.isEmpty ? null : displayName;
-      _reverseGeocodeCache[key] = result;
-      return result;
+        final uri = Uri.parse(
+          'https://nominatim.openstreetmap.org/reverse?lat=$lat&lon=$lng&format=json&accept-language=ja',
+        );
+        final res = await http
+            .get(uri, headers: {'User-Agent': 'OshiMapApp/1.0'})
+            .timeout(const Duration(milliseconds: 2500));
+        if (res.statusCode != 200) return null;
+        final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
+        final displayName = data['display_name']?.toString();
+        final result = displayName == null || displayName.isEmpty
+            ? null
+            : displayName;
+        _reverseGeocodeCache[key] = result;
+        return result;
       } catch (_) {
         _reverseGeocodeCache[key] = null;
         return null;
@@ -319,28 +320,28 @@ class ApiClient {
   Future<List<JsonMap>> searchNearbyPlaces(double lat, double lng) async {
     return trackRequest(() async {
       try {
-      final uri = Uri.parse(
-        'https://nominatim.openstreetmap.org/search'
-        '?format=json&limit=12&accept-language=ja'
-        '&viewbox=${lng - 0.01},${lat + 0.01},${lng + 0.01},${lat - 0.01}&bounded=1',
-      );
-      final res = await http.get(
-        uri,
-        headers: {'User-Agent': 'OshiMapApp/1.0'},
-      );
-      if (res.statusCode != 200) return [];
-      final items = jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
-      return items
-          .map(
-            (item) => <String, dynamic>{
-              'name': item['name']?.toString().isNotEmpty == true
-                  ? item['name'].toString()
-                  : item['display_name']?.toString().split(',').first ?? '場所',
-              'address': item['display_name']?.toString() ?? '',
-              'type': item['type']?.toString() ?? '',
-            },
-          )
-          .toList();
+        final uri = Uri.parse(
+          'https://nominatim.openstreetmap.org/search'
+          '?format=json&limit=12&accept-language=ja'
+          '&viewbox=${lng - 0.01},${lat + 0.01},${lng + 0.01},${lat - 0.01}&bounded=1',
+        );
+        final res = await http.get(
+          uri,
+          headers: {'User-Agent': 'OshiMapApp/1.0'},
+        );
+        if (res.statusCode != 200) return [];
+        final items = jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
+        return items
+            .map(
+              (item) => <String, dynamic>{
+                'name': item['name']?.toString().isNotEmpty == true
+                    ? item['name'].toString()
+                    : item['display_name']?.toString().split(',').first ?? '場所',
+                'address': item['display_name']?.toString() ?? '',
+                'type': item['type']?.toString() ?? '',
+              },
+            )
+            .toList();
       } catch (_) {
         return <JsonMap>[];
       }
@@ -529,6 +530,20 @@ class ApiClient {
     );
     if (res.statusCode != 200)
       throw Exception('Failed to update home location');
+  }
+
+  Future<String?> getCachedHomeAddress() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('home_address');
+  }
+
+  Future<void> saveCachedHomeAddress(String? address) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (address == null || address.isEmpty) {
+      await prefs.remove('home_address');
+    } else {
+      await prefs.setString('home_address', address);
+    }
   }
 
   Future<List<dynamic>> getTodos({int? groupId}) async {

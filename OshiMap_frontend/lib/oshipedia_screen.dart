@@ -265,66 +265,71 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         .toList();
     final colorHex =
         '#${widget.themeColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
+    final table = Table(
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+      border: TableBorder.all(color: const Color(0xFFA2A9B1), width: 1),
+      columnWidths: const {0: FixedColumnWidth(112), 1: FixedColumnWidth(260)},
+      children: [
+        TableRow(
+          decoration: const BoxDecoration(color: Color(0xFFEAECF0)),
+          children: [
+            _tableCell('項目', bold: true),
+            _tableCell('概要', bold: true),
+          ],
+        ),
+        TableRow(
+          children: [_tableCell('グループ名', bold: true), _tableCell(groupName)],
+        ),
+        TableRow(
+          children: [
+            _tableCell('テーマカラー', bold: true),
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(
+                children: [
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: widget.themeColor,
+                      border: Border.all(color: const Color(0xFFA2A9B1)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(colorHex),
+                ],
+              ),
+            ),
+          ],
+        ),
+        TableRow(
+          children: [
+            _tableCell('メンバー数', bold: true),
+            _tableCell('${members.isEmpty ? 0 : members.length}人'),
+          ],
+        ),
+        TableRow(
+          children: [
+            _tableCell('関連スポット数', bold: true),
+            _tableCell('${spots.length}件'),
+          ],
+        ),
+        TableRow(
+          children: [
+            _tableCell('セクション数', bold: true),
+            _tableCell('${sections.length}件'),
+          ],
+        ),
+      ],
+    );
     return Container(
       decoration: BoxDecoration(
         border: Border.all(color: const Color(0xFFA2A9B1), width: 1),
         color: Colors.white,
       ),
-      child: Table(
-        border: TableBorder.all(color: const Color(0xFFA2A9B1), width: 1),
-        columnWidths: const {0: FixedColumnWidth(112), 1: FlexColumnWidth()},
-        children: [
-          TableRow(
-            decoration: const BoxDecoration(color: Color(0xFFEAECF0)),
-            children: [
-              _tableCell('項目', bold: true),
-              _tableCell('概要', bold: true),
-            ],
-          ),
-          TableRow(
-            children: [_tableCell('グループ名', bold: true), _tableCell(groupName)],
-          ),
-          TableRow(
-            children: [
-              _tableCell('テーマカラー', bold: true),
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 24,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        color: widget.themeColor,
-                        border: Border.all(color: const Color(0xFFA2A9B1)),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(colorHex),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          TableRow(
-            children: [
-              _tableCell('メンバー数', bold: true),
-              _tableCell('${members.isEmpty ? 0 : members.length}人'),
-            ],
-          ),
-          TableRow(
-            children: [
-              _tableCell('関連スポット数', bold: true),
-              _tableCell('${spots.length}件'),
-            ],
-          ),
-          TableRow(
-            children: [
-              _tableCell('セクション数', bold: true),
-              _tableCell('${sections.length}件'),
-            ],
-          ),
-        ],
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(width: 372, child: table),
       ),
     );
   }
@@ -445,62 +450,70 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     final members = sections
         .where((page) => page['category'] == 'GROUP_MEMBER')
         .toList();
+    final rows = <TableRow>[
+      TableRow(
+        decoration: const BoxDecoration(color: Color(0xFFEAECF0)),
+        children: [
+          _tableCell('メンバー名', bold: true),
+          _tableCell('担当カラー', bold: true),
+          _tableCell('プロフィール・備考', bold: true),
+        ],
+      ),
+      if (members.isEmpty)
+        TableRow(
+          children: [
+            _tableCell('情報なし'),
+            _tableCell('―'),
+            _tableCell('メンバー情報を追加してください。'),
+          ],
+        )
+      else
+        for (final member in members)
+          TableRow(
+            children: [
+              _tableCell(member['title']?.toString() ?? 'メンバー'),
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 18,
+                      height: 18,
+                      decoration: BoxDecoration(
+                        color: widget.themeColor,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: const Color(0xFFA2A9B1)),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Text('グループテーマ'),
+                  ],
+                ),
+              ),
+              _tableCell(member['summary']?.toString() ?? ''),
+            ],
+          ),
+    ];
     return Container(
       decoration: BoxDecoration(
         border: Border.all(color: const Color(0xFFA2A9B1)),
         color: Colors.white,
       ),
-      child: Table(
-        border: TableBorder.all(color: const Color(0xFFA2A9B1), width: 1),
-        columnWidths: const {
-          0: FlexColumnWidth(1),
-          1: FlexColumnWidth(1),
-          2: FlexColumnWidth(2),
-        },
-        children: [
-          TableRow(
-            decoration: const BoxDecoration(color: Color(0xFFEAECF0)),
-            children: [
-              _tableCell('メンバー名', bold: true),
-              _tableCell('担当カラー', bold: true),
-              _tableCell('プロフィール・備考', bold: true),
-            ],
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(
+          width: 600,
+          child: Table(
+            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+            border: TableBorder.all(color: const Color(0xFFA2A9B1), width: 1),
+            columnWidths: const {
+              0: FixedColumnWidth(160),
+              1: FixedColumnWidth(160),
+              2: FixedColumnWidth(280),
+            },
+            children: rows,
           ),
-          if (members.isEmpty)
-            TableRow(
-              children: [
-                _tableCell('情報なし'),
-                _tableCell('―'),
-                _tableCell('メンバー情報を追加してください。'),
-              ],
-            )
-          else
-            for (final member in members)
-              TableRow(
-                children: [
-                  _tableCell(member['title']?.toString() ?? 'メンバー'),
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 18,
-                          height: 18,
-                          decoration: BoxDecoration(
-                            color: widget.themeColor,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: const Color(0xFFA2A9B1)),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        const Text('グループテーマ'),
-                      ],
-                    ),
-                  ),
-                  _tableCell(member['summary']?.toString() ?? ''),
-                ],
-              ),
-        ],
+        ),
       ),
     );
   }
@@ -509,49 +522,57 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     final spots = sections
         .where((page) => page['category'] == 'SPOT_VENUE')
         .toList();
+    final rows = <TableRow>[
+      TableRow(
+        decoration: const BoxDecoration(color: Color(0xFFEAECF0)),
+        children: [
+          _tableCell('スポット名', bold: true),
+          _tableCell('エリア・カテゴリ', bold: true),
+          _tableCell('概要', bold: true),
+        ],
+      ),
+      if (spots.isEmpty)
+        TableRow(
+          children: [
+            _tableCell('情報なし'),
+            _tableCell('―'),
+            _tableCell('関連スポットを追加してください。'),
+          ],
+        )
+      else
+        for (final spot in spots)
+          TableRow(
+            children: [
+              _tableCell(spot['title']?.toString() ?? 'スポット'),
+              _tableCell(
+                spot['tags']?.toString().isNotEmpty == true
+                    ? spot['tags'].toString()
+                    : '聖地・関連スポット',
+              ),
+              _tableCell(spot['summary']?.toString() ?? ''),
+            ],
+          ),
+    ];
     return Container(
       decoration: BoxDecoration(
         border: Border.all(color: const Color(0xFFA2A9B1)),
         color: Colors.white,
       ),
-      child: Table(
-        border: TableBorder.all(color: const Color(0xFFA2A9B1), width: 1),
-        columnWidths: const {
-          0: FlexColumnWidth(1),
-          1: FlexColumnWidth(1),
-          2: FlexColumnWidth(2),
-        },
-        children: [
-          TableRow(
-            decoration: const BoxDecoration(color: Color(0xFFEAECF0)),
-            children: [
-              _tableCell('スポット名', bold: true),
-              _tableCell('エリア・カテゴリ', bold: true),
-              _tableCell('概要', bold: true),
-            ],
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(
+          width: 600,
+          child: Table(
+            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+            border: TableBorder.all(color: const Color(0xFFA2A9B1), width: 1),
+            columnWidths: const {
+              0: FixedColumnWidth(180),
+              1: FixedColumnWidth(180),
+              2: FixedColumnWidth(240),
+            },
+            children: rows,
           ),
-          if (spots.isEmpty)
-            TableRow(
-              children: [
-                _tableCell('情報なし'),
-                _tableCell('―'),
-                _tableCell('関連スポットを追加してください。'),
-              ],
-            )
-          else
-            for (final spot in spots)
-              TableRow(
-                children: [
-                  _tableCell(spot['title']?.toString() ?? 'スポット'),
-                  _tableCell(
-                    spot['tags']?.toString().isNotEmpty == true
-                        ? spot['tags'].toString()
-                        : '聖地・関連スポット',
-                  ),
-                  _tableCell(spot['summary']?.toString() ?? ''),
-                ],
-              ),
-        ],
+        ),
       ),
     );
   }
@@ -576,16 +597,20 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 bottom: BorderSide(color: Color(0xFFA2A9B1), width: 1),
               ),
             ),
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.end,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.bold,
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 4, right: 8),
+                    child: Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: MediaQuery.of(context).size.width < 480
+                            ? 18
+                            : 21,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
@@ -806,30 +831,37 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
               decoration: BoxDecoration(
                 border: Border.all(color: const Color(0xFFA2A9B1)),
               ),
-              child: Table(
-                border: TableBorder.all(
-                  color: const Color(0xFFA2A9B1),
-                  width: 1,
-                ),
-                columnWidths: {
-                  for (var c = 0; c < columnCount; c++)
-                    c: const FlexColumnWidth(),
-                },
-                children: [
-                  for (var r = 0; r < rows.length; r++)
-                    TableRow(
-                      decoration: r == 0
-                          ? const BoxDecoration(color: Color(0xFFEAECF0))
-                          : null,
-                      children: [
-                        for (var c = 0; c < columnCount; c++)
-                          _tableCell(
-                            c < rows[r].length ? rows[r][c] : '',
-                            bold: r == 0,
-                          ),
-                      ],
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: (columnCount * 140).toDouble(),
+                  child: Table(
+                    defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                    border: TableBorder.all(
+                      color: const Color(0xFFA2A9B1),
+                      width: 1,
                     ),
-                ],
+                    columnWidths: {
+                      for (var c = 0; c < columnCount; c++)
+                        c: const FixedColumnWidth(140),
+                    },
+                    children: [
+                      for (var r = 0; r < rows.length; r++)
+                        TableRow(
+                          decoration: r == 0
+                              ? const BoxDecoration(color: Color(0xFFEAECF0))
+                              : null,
+                          children: [
+                            for (var c = 0; c < columnCount; c++)
+                              _tableCell(
+                                c < rows[r].length ? rows[r][c] : '',
+                                bold: r == 0,
+                              ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
           );

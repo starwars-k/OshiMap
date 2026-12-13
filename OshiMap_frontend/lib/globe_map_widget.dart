@@ -57,6 +57,8 @@ class GlobeMapWidget extends StatefulWidget {
   final double initialZoom;
   final double? currentLat;
   final double? currentLng;
+  final double? homeLat;
+  final double? homeLng;
   final List<dynamic> pins;
   final String themeColorHex;
   final bool interactive;
@@ -73,6 +75,8 @@ class GlobeMapWidget extends StatefulWidget {
     required this.initialZoom,
     this.currentLat,
     this.currentLng,
+    this.homeLat,
+    this.homeLng,
     required this.pins,
     required this.themeColorHex,
     this.interactive = true,
@@ -166,8 +170,23 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
         'is_official': false,
         'is_self': true,
         'is_current_location': true,
-        'marker_color': '#4285F4',
-        'marker_shape': 'double_ring',
+        'marker_color': '#1A73E8',
+        'marker_shape': 'person',
+        'marker_icon': 'person',
+      });
+    }
+    if (widget.homeLat != null && widget.homeLng != null) {
+      pins.add({
+        'id': -2147483646,
+        'latitude': widget.homeLat,
+        'longitude': widget.homeLng,
+        'place_name': '自宅',
+        'is_official': false,
+        'is_home': true,
+        'marker_color': '#F59E0B',
+        'marker_shape': 'home',
+        'marker_icon': 'home',
+        'marker_label': '自宅',
       });
     }
     oshiGlobe.setPins(_viewType, jsonEncode(pins), widget.themeColorHex);
@@ -290,6 +309,8 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
     if (oldWidget.pins != widget.pins ||
         oldWidget.currentLat != widget.currentLat ||
         oldWidget.currentLng != widget.currentLng ||
+        oldWidget.homeLat != widget.homeLat ||
+        oldWidget.homeLng != widget.homeLng ||
         oldWidget.themeColorHex != widget.themeColorHex)
       _syncPins();
     if (oldWidget.interactive != widget.interactive) {
@@ -310,7 +331,7 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
       },
       onPointerMove: (event) {
         _pointerMovement += event.delta.dx.abs() + event.delta.dy.abs();
-        if (_pointerCount == 1 && _pointerMovement > 2) {
+        if (_pointerCount == 1 && _pointerMovement > 4.0) {
           if (!_dragging) {
             _dragging = true;
             _dragEndTimer?.cancel();

@@ -1067,6 +1067,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   bool _showRankingCount = false;
   double? _homeLat;
   double? _homeLng;
+  String? _homeAddress;
   double? _currentLat;
   double? _currentLng;
   final GlobeMapController _globeController = GlobeMapController();
@@ -1163,6 +1164,21 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         'is_current_location': true,
         'marker_color': '#1A73E8',
         'marker_shape': 'double_ring',
+        'marker_icon': 'person',
+      });
+    }
+    if (_homeLat != null && _homeLng != null) {
+      markers.add({
+        'id': -2147483646,
+        'latitude': _homeLat,
+        'longitude': _homeLng,
+        'place_name': '自宅',
+        'is_official': false,
+        'is_home': true,
+        'marker_color': '#F59E0B',
+        'marker_shape': 'home',
+        'marker_icon': 'home',
+        'marker_label': '自宅',
       });
     }
     if (_mapFilter == 'ALL' || _mapFilter == 'OFFICIAL') {
@@ -1392,6 +1408,16 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         _homeLat = (me['home_latitude'] as num?)?.toDouble();
         _homeLng = (me['home_longitude'] as num?)?.toDouble();
       });
+      _homeAddress = await widget.api.getCachedHomeAddress();
+      if (_homeLat != null &&
+          _homeLng != null &&
+          (_homeAddress == null || _homeAddress!.isEmpty)) {
+        final address = await widget.api.reverseGeocode(_homeLat!, _homeLng!);
+        if (address != null) {
+          await widget.api.saveCachedHomeAddress(address);
+          if (mounted) setState(() => _homeAddress = address);
+        }
+      }
       _selectOshi(_userOshis.isEmpty ? null : _userOshis.first);
       await _loadActivity();
       await _loadPinsAndRankings();
@@ -2735,6 +2761,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                       ],
                       currentLat: _currentLat,
                       currentLng: _currentLng,
+                      homeLat: _homeLat,
+                      homeLng: _homeLng,
                       themeColorHex:
                           '#${widget.themeColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}',
                       interactive: true,
@@ -2781,10 +2809,12 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                         TextButton(
                           onPressed: () async {
                             await widget.api.updateHomeLocation(null, null);
+                            await widget.api.saveCachedHomeAddress(null);
                             if (!mounted) return;
                             setState(() {
                               _homeLat = null;
                               _homeLng = null;
+                              _homeAddress = null;
                             });
                             if (ctx.mounted) Navigator.pop(ctx);
                           },
@@ -2800,10 +2830,16 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                               selectedLat,
                               selectedLng,
                             );
+                            final address = await widget.api.reverseGeocode(
+                              selectedLat,
+                              selectedLng,
+                            );
+                            await widget.api.saveCachedHomeAddress(address);
                             if (!mounted) return;
                             setState(() {
                               _homeLat = selectedLat;
                               _homeLng = selectedLng;
+                              _homeAddress = address;
                             });
                             if (ctx.mounted) Navigator.pop(ctx);
                           },
@@ -3824,7 +3860,11 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   leading: const Icon(Icons.home),
                   title: const Text('自宅エリア設定'),
                   subtitle: Text(
-                    _homeLat == null || _homeLng == null ? '未設定' : '設定済み',
+                    _homeLat == null || _homeLng == null
+                        ? '未設定'
+                        : (_homeAddress?.isNotEmpty == true
+                              ? _homeAddress!
+                              : '住所を取得中...'),
                   ),
                   trailing: TextButton(
                     onPressed: _showHomeLocationDialog,
@@ -4305,6 +4345,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                             pins: _combinedMarkers,
                             currentLat: _currentLat,
                             currentLng: _currentLng,
+                            homeLat: _homeLat,
+                            homeLng: _homeLng,
                             themeColorHex:
                                 '#${widget.themeColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}',
                             interactive: !_isModalOpen,
