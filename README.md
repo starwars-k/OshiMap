@@ -1,131 +1,180 @@
-# OshiMap（推し活マップ＆サポートWebアプリ）
+# OshiMap（推しマップ）
 
-OshiMap は、M!LK と EBiDAN のサポーター向けに開発されたフルスタック推し活（Oshi-katsu）マップ＆サポート Web アプリです。聖地やライブ会場を位置情報付き写真ピンとして記録・共有でき、公式スポットや Wiki スポットの確認、応援日数カウンター、推し活 To-Do、グッズ・遠征費の集計、グループ別サポーターランキングなどを一元管理します。
+推し活管理・聖地巡礼マップ・Wikipedia風百科事典「Oshipedia」をひとつに統合したフルスタックWebアプリケーション。
 
-## Production Links
+- Production URL: https://starwars-k.github.io/OshiMap/
 
-- Frontend（GitHub Pages）: https://starwars-k.github.io/OshiMap/
-- Backend API（Render）
-  - Base URL: https://oshimap-backend.onrender.com
-  - Health check: `GET /health`
-  - API Base: `/api/v1`
-- Owner Dashboard（Multi-App Admin）: https://starwars-k.github.io/Owner/
-  - `ScheduleCalendar` | `OshiMap` スイッチャーから利用可能
+## Tech Stack & Architecture
 
-## 主な機能
+- **Frontend**: Flutter Web (Dart)、GitHub Actions の `Deploy OshiMap Frontend to GitHub Pages` ワークフロー経由で GitHub Pages にデプロイ
+- **Map & Open Data**:
+  - OpenStreetMap Standard Tiles（`tile.openstreetmap.org`）
+  - OpenStreetMap Overpass API（鉄道駅・主要建物・ランドマーク）
+  - OpenStreetMap Nominatim（場所検索・逆ジオコーディング）
+- **Backend**: Render で稼働する Go REST API
+- **Database**: Neon PostgreSQL
+  - `users`
+  - `oshi_groups`
+  - `oshi_members`
+  - `user_oshis`
+  - `official_spots`
+  - `map_pins`
+  - `pin_photos`
+  - `pin_likes`
+  - `oshi_todos`
+  - `oshi_expenses`
+  - `wiki_pages`
+  - `wiki_revisions`
+  - `app_settings`
 
-- **推し活マップ＆写真付きピン投稿**: 聖地・ライブ会場・コラボカフェ等の位置情報と写真を投稿・閲覧し、いいねできます。画像のアップロード・配信には Cloudinary を利用します。
-- **公式・Wiki スポット表示**: ライブ会場（`LIVE_VENUE`）やコラボカフェ（`COLLAB_CAFE`）をはじめ、公式スポットをマップ上で確認できます。
-- **推し設定＆応援日数カウンター**: 推しグループ・推しメンバーを登録し、テーマカラーやメンバーカラーを設定できます。応援開始日からの継続日数を自動集計します。
-- **推し活 To-Do リスト**: チケット申込期限、イベント予定、遠征準備などをタスクとして管理できます。
-- **グッズ・遠征費トラッカー**: グッズ購入費や遠征費をカテゴリ別に記録し、費用を集計できます。
-- **グループ対抗ランキング**: グループ別のサポーター数や活動状況をチャートで確認できます。Owner 画面からチャート表示と人数表示の ON/OFF を切り替え可能です。
-- **Oshipedia（コミュニティ共同編集 推しWiki）**: 聖地・ライブ会場、グループ・メンバー、推し活用語の情報をコミュニティで検索・共同編集できます。
-- **Owner ダッシュボード統合管理**: `Owner` アプリのログインセッション（`Authorization: Bearer` トークン）を自動検証し、統計確認、グループ／メンバー追加、公式スポット管理、表示設定の変更を実行できます。
+```text
+Flutter Web
+    |
+    | REST API
+    v
+Go REST API（Render）
+    |
+    v
+Neon PostgreSQL
 
-## システム構成・技術スタック
-
-```mermaid
-flowchart LR
-    UserBrowser["User Browser / PWA"]
-    OshiMapFrontend["GitHub Pages<br/>OshiMap_frontend: Flutter Web"]
-    OshiMapBackend["Render<br/>OshiMap_backend: Go / Gin / Docker"]
-    Neon[("Neon PostgreSQL<br/>neondb")]
-    Cloudinary["Cloudinary"]
-    OwnerBrowser["Owner Browser"]
-    OwnerDashboard["GitHub Pages<br/>Owner Dashboard"]
-    OwnerVerify["ScheduleCalendar backend<br/>Upstream Owner Token Verification"]
-
-    UserBrowser --> OshiMapFrontend
-    OshiMapFrontend --> OshiMapBackend
-    OshiMapBackend --> Neon
-    OshiMapBackend --> Cloudinary
-
-    OwnerBrowser --> OwnerDashboard
-    OwnerDashboard --> OshiMapBackend
-    OshiMapBackend -->|"GET /api/v1/admin/*"| OwnerVerify
+Flutter Web
+    |
+    +--> OpenStreetMap Standard Tiles
+    +--> Overpass API
+    +--> Nominatim
 ```
 
-| レイヤー | 技術 |
-|---|---|
-| Frontend | Dart / Flutter Web |
-| Backend | Go / Gin |
-| Container | Docker |
-| Database | Neon PostgreSQL |
-| Media Storage | Cloudinary |
-| Hosting & CI/CD | GitHub Pages + GitHub Actions / Render Free Tier |
-
-### インフラ・コスト最適化設計（Zero-Cost Architecture）
-
-- Render のワークスペース無料枠（月 750 時間）内で常時稼働サービス（`Calendar_backend`）と同居するため、`OshiMap_backend` は死活監視（ping）を外し、15 分間無通信で自動スリープするオンデマンド稼働を採用します。
-- `Build Filters` に `OshiMap_backend/**` を設定し、フロントエンド更新時の不要な Docker ビルドを防止します。
-- 管理 API 認証（`AdminMiddleware`）は `X-Admin-Key` に加え、`Owner` ログイン時の `Bearer` トークンを検証します。検証結果は 15 分間メモリキャッシュし、フロントエンドへの秘密キー埋め込みを排除します。
-
-### データベース設計（Neon PostgreSQL 主要テーブル）
-
-- `users`
-- `user_oshis`
-- `oshi_groups`
-- `oshi_members`
-- `official_spots`
-- `map_pins`
-- `pin_photos`
-- `pin_likes`
-- `oshi_todos`
-- `oshi_expenses`
-- `app_settings`
-- `wiki_pages`
-- `wiki_revisions`
-
-## ディレクトリ構成
+## Repository Structure
 
 ```text
 OshiMap/
 ├── OshiMap_frontend/
+│   └── lib/
+│       ├── main.dart
+│       ├── globe_map_widget.dart
+│       ├── oshipedia_screen.dart
+│       └── api_client.dart
 ├── OshiMap_backend/
 │   ├── main.go
-│   ├── Dockerfile
 │   └── internal/
-│       └── middleware/
-│           └── auth.go
-├── .github/
-│   └── workflows/
-│       └── deploy-frontend.yml
-└── README.md
+│       └── handler/
+└── .github/
+    └── workflows/
 ```
 
-## 環境変数・セットアップ・デプロイ
+- `OshiMap_frontend/`: Flutter Web アプリケーション（`lib/main.dart`、`lib/globe_map_widget.dart`、`lib/oshipedia_screen.dart`、`lib/api_client.dart`）
+- `OshiMap_backend/`: Go API サーバー、認証、スキーママイグレーション、各ドメインハンドラ（`main.go`、`internal/handler/`）
+- `.github/workflows/`: GitHub Pages 自動ビルド＆デプロイ定義
 
-### Backend Environment Variables
+## Key Features
 
-| 変数名 | 用途 |
-|---|---|
-| `DATABASE_URL` | Neon PostgreSQL への接続文字列 |
-| `JWT_SECRET` | ユーザー認証 JWT の署名用シークレット |
-| `CLOUDINARY_CLOUD_NAME` | Cloudinary Cloud Name |
-| `CLOUDINARY_API_KEY` | Cloudinary API Key |
-| `CLOUDINARY_API_SECRET` | Cloudinary API Secret |
-| `ADMIN_API_KEY` | 管理 API 用の `X-Admin-Key` |
-| `OWNER_VERIFY_URL` | Owner トークン検証 API。省略時は `https://calendar-backend-qhny.onrender.com/api/owner/user-growth` |
+### 推し活（Activity）
 
-### GitHub Actions Variable
+- タイムライン（推し活タブを開いた時のデフォルトメイン画面）
+- 推しごとリスト（タスク管理）
+- 出費管理（登録済み推しグループ別フィルタリング対応）
+- 対抗チャート（グループ別ランキング）
 
-| 変数名 | 値 |
-|---|---|
-| `API_BASE_URL` | `https://oshimap-backend.onrender.com/api/v1` |
+### 推しマップ（OshiMap）
 
-### Local Development
+- 公式聖地スポット＆ユーザー投稿ピンの表示・詳細閲覧
+- スポット写真投稿の公開範囲選択
+  - `全体へ共有`（`PUBLIC`）
+  - `自身のみ`（`PRIVATE`）
+- 1本指パン移動、ズーム上下限設定、高速ズームイン／アウト
+- OpenStreetMap 詳細タイルによる建物輪郭表示
+- Overpass API による鉄道駅・主要施設ラベル表示
+- 現在地マーカー（人型アイコン）＆「現在地」ボタン
+- 自宅エリアマーカー（自宅アイコン）
+- タップ時の即時場所情報シート表示
+- フィルタ選択（`i` 説明アイコン＋横スクロールチップ）
+- タブ移動時の検索の自動リセット
 
-Backend:
+### Oshipedia（旧 推しWiki → 推しpedia）
 
-```bash
-cd OshiMap_backend
-go run main.go
-```
+- 左上ヘッダーのアクティブ推しグループと連動
+- 未登録時は「推しを選ぼう」から設定画面へ誘導
+- Wikipedia風統合百科事典レイアウト
+  - タイトル
+  - リード文
+  - Infobox 基本情報テーブル
+  - 番号付き目次
+  - メンバー一覧テーブル
+  - 聖地スポットテーブル
+  - `[編集]` リンク付きセクション
+- Markdown テーブル描画
+- モバイル表示最適化
 
-Frontend:
+### 設定 & UX 最適化
 
-```bash
-cd OshiMap_frontend
-flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8080/api/v1
-```
+- プロフィールカード統合
+  - Username
+  - Email
+  - 登録住所付き自宅エリア設定
+  - 保有ポイント
+  - 「ポイント交換」による推し枠拡張
+- フルスクリーン自宅エリア選択マップ
+  - 住所・駅名・地名検索
+  - 現在地ボタン
+  - 緯度経度数値の非表示化
+- マイ推し一覧
+  - 追加・編集・削除
+  - 左上グループ名からの表示切替
+- 壁紙変更
+- ユーザーネーム変更
+- パスワード変更
+- ログアウト
+- アカウント削除（`DELETE /api/v1/auth/me`）
+- 処理時間計測およびコールドスタート予測に基づくスマートロード画面表示
+
+## Development Process & Iteration History
+
+### Phase 1: コア基盤・認証・DBスキーマ構築
+
+- Go + Neon PostgreSQL バックエンドの構築
+- Flutter Web フロントエンドの構築
+- JWT 認証の実装
+- 基本タブ構成の整備
+- GitHub Pages / Render デプロイ基盤の構築
+
+### Phase 2: 推し活管理・設定画面・推しグループ連動の整備
+
+- 左上グループ切替の実装
+- 0件時の「推しを選ぼう」導線の追加
+- 設定画面のレイアウト再構成
+- ネスト解消
+- プロフィールカード統合
+- マイ推しの追加・編集機能整備
+- アカウント削除導線の整備
+- 推し活タブ順序の最適化
+- タイムラインをメイン画面へ変更
+
+### Phase 3: 推しマップの操作性・プライバシー・情報密度の強化
+
+- 1本指パン移動の修復
+- ズーム上下限の設定
+- 高速ズームイン／アウトの実装
+- マップタップ時の即時場所情報シート表示
+- スポット投稿の公開範囲実装
+- `全体へ共有`（`PUBLIC`）と `自身のみ`（`PRIVATE`）の切替
+- OpenStreetMap 詳細タイルの導入
+- Overpass API による鉄道駅・主要施設表示
+- 建物輪郭の表示強化
+- 人型現在地アイコンの導入
+- 「現在地」ボタンの実装
+- 自宅アイコンの導入
+- フルスクリーン自宅マップ検索の実装
+
+### Phase 4: Oshipedia の Wikipedia 化と全体 UX 洗練
+
+- 推しWikiから Oshipedia への刷新
+- Wikipedia風レイアウトの導入
+- Infobox 基本情報テーブルの実装
+- 番号付き目次の実装
+- メンバー一覧テーブル・聖地スポットテーブルの整備
+- `[編集]` リンク付きセクションの整備
+- Markdown テーブル描画の実装
+- スマートフォン画面での文字被り解消
+- 緯度経度数値の非表示化
+- 処理時間計測に基づくロード画面の改善
+- コールドスタート予測型ロード画面の実装
