@@ -70,19 +70,80 @@ class ApiClient {
     throw Exception('Failed to load groups');
   }
 
-  Future<void> addUserOshi(int groupId, String startedAt) async {
+  Future<JsonMap> getMe() async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/users/me'),
+      headers: await _headers(auth: true),
+    );
+    if (res.statusCode == 200) {
+      return jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
+    }
+    throw Exception('Failed to load user');
+  }
+
+  Future<List<dynamic>> getGroupMembers(int groupId) async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/groups/$groupId/members'),
+      headers: await _headers(),
+    );
+    if (res.statusCode == 200) {
+      return jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
+    }
+    throw Exception('Failed to load members');
+  }
+
+  Future<List<dynamic>> getUserOshis() async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/users/me/oshis'),
+      headers: await _headers(auth: true),
+    );
+    if (res.statusCode == 200) {
+      return jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
+    }
+    throw Exception('Failed to load oshis');
+  }
+
+  Future<void> addUserOshi(int groupId, {int? memberId, required String startedAt, bool isPrimary = true}) async {
     final res = await http.post(
       Uri.parse('$baseUrl/users/me/oshis'),
       headers: await _headers(auth: true),
       body: jsonEncode({
         'group_id': groupId,
+        'member_id': memberId,
         'started_at': startedAt,
-        'is_primary': true,
+        'is_primary': isPrimary,
       }),
     );
-    if (res.statusCode != 201 && res.statusCode != 409) {
+    if (res.statusCode != 201) {
       final data = jsonDecode(res.body) as JsonMap;
       throw Exception(data['error'] ?? 'Failed to register oshi');
+    }
+  }
+
+  Future<void> updateUserOshi(int oshiId, {int? memberId, required String startedAt, bool isPrimary = true}) async {
+    final res = await http.put(
+      Uri.parse('$baseUrl/users/me/oshis/$oshiId'),
+      headers: await _headers(auth: true),
+      body: jsonEncode({
+        'member_id': memberId,
+        'started_at': startedAt,
+        'is_primary': isPrimary,
+      }),
+    );
+    if (res.statusCode != 200) {
+      final data = jsonDecode(res.body) as JsonMap;
+      throw Exception(data['error'] ?? 'Failed to update oshi');
+    }
+  }
+
+  Future<void> deleteUserOshi(int oshiId) async {
+    final res = await http.delete(
+      Uri.parse('$baseUrl/users/me/oshis/$oshiId'),
+      headers: await _headers(auth: true),
+    );
+    if (res.statusCode != 200) {
+      final data = jsonDecode(res.body) as JsonMap;
+      throw Exception(data['error'] ?? 'Failed to delete oshi');
     }
   }
 
@@ -120,8 +181,16 @@ class ApiClient {
       }),
     );
     if (res.statusCode != 201) {
-      final data = jsonDecode(res.body) as JsonMap;
-      throw Exception(data['error'] ?? 'Failed to create pin');
+      JsonMap data;
+      try {
+        data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
+      } catch (_) {
+        throw Exception('Failed to create pin (HTTP ${res.statusCode})');
+      }
+      if (data.containsKey('error')) {
+        throw Exception(data['error']);
+      }
+      throw Exception('Failed to create pin (HTTP ${res.statusCode})');
     }
   }
 

@@ -56,6 +56,7 @@ func main() {
 		v1.POST("/auth/signup", authHandler.Signup)
 		v1.POST("/auth/login", authHandler.Login)
 		v1.GET("/groups", oshiPinHandler.GetGroups)
+		v1.GET("/groups/:id/members", oshiPinHandler.GetGroupMembers)
 		v1.GET("/rankings/groups", oshiPinHandler.GetGroupRankings)
 
 		// 認証必須エンドポイント
@@ -64,6 +65,9 @@ func main() {
 		{
 			protected.GET("/users/me", authHandler.GetMe)
 			protected.POST("/users/me/oshis", oshiPinHandler.AddUserOshi)
+			protected.GET("/users/me/oshis", oshiPinHandler.GetUserOshis)
+			protected.PUT("/users/me/oshis/:id", oshiPinHandler.UpdateUserOshi)
+			protected.DELETE("/users/me/oshis/:id", oshiPinHandler.DeleteUserOshi)
 			protected.GET("/pins", oshiPinHandler.GetPins)
 			protected.POST("/pins", oshiPinHandler.CreatePin)
 			protected.POST("/pins/:id/like", oshiPinHandler.ToggleLike)

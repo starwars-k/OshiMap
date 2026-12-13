@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -198,10 +199,28 @@ class MainHomeScreen extends StatefulWidget {
 class _MainHomeScreenState extends State<MainHomeScreen> {
   int _tabIndex = 0;
   List<dynamic> _groups = [];
-  Map<String, dynamic>? _selectedGroup;
+  JsonMap? _selectedGroup;
+  List<JsonMap> _userOshis = [];
+  JsonMap? _activeOshi;
+  int _maxOshiSlots = 0;
   List<dynamic> _pins = [];
   List<dynamic> _rankings = [];
-  DateTime _oshiStartDate = DateTime.now();
+
+  int? get _activeGroupId {
+    if (_activeOshi != null && _activeOshi!['group_id'] != null) {
+      return (_activeOshi!['group_id'] as num).toInt();
+    }
+    if (_selectedGroup != null && _selectedGroup!['id'] != null) {
+      return (_selectedGroup!['id'] as num).toInt();
+    }
+    return null;
+  }
+
+  String get _activeGroupName {
+    return (_activeOshi?['group_name'] as String?) ??
+        (_selectedGroup?['name'] as String?) ??
+        'OshiMap';
+  }
 
   @override
   void initState() {
@@ -210,37 +229,262 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   }
 
   Future<void> _initData() async {
-    final groups = await widget.api.getGroups();
-    if (groups.isNotEmpty) {
+    try {
+      final me = await widget.api.getMe();
+      final groups = await widget.api.getGroups();
+      final oshis = await widget.api.getUserOshis();
+      if (!mounted) return;
       setState(() {
         _groups = groups;
-        _selectedGroup = groups.first;
+        _maxOshiSlots = me['max_oshi_slots'] as int;
+        _userOshis = oshis.cast<JsonMap>();
       });
-      widget.onThemeColorChanged(hexToColor(_selectedGroup!['theme_color_hex']));
+      _selectOshi(_userOshis.isEmpty ? null : _userOshis.first);
       await _loadPinsAndRankings();
+    } catch (e) {
+      _showError(e);
     }
   }
 
-  Future<void> _loadPinsAndRankings() async {
-    if (_selectedGroup == null) return;
-    final pins = await widget.api.getPins(_selectedGroup!['id']);
-    final rankings = await widget.api.getGroupRankings();
+  void _showError(Object error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+    );
+  }
+
+  void _selectOshi(JsonMap? oshi) {
+    JsonMap? group;
+    final groupId = oshi?['group_id'];
+    for (final item in _groups) {
+      final candidate = item as JsonMap;
+      if (groupId == null || candidate['id'] == groupId) {
+        group = candidate;
+        break;
+      }
+    }
     setState(() {
-      _pins = pins;
-      _rankings = rankings;
+      _activeOshi = oshi;
+      _selectedGroup = group;
+      _pins = [];
     });
+    final color = oshi?['member_color_hex'] ??
+        oshi?['group_theme_color_hex'] ??
+        group?['theme_color_hex'];
+    if (color != null) widget.onThemeColorChanged(hexToColor(color as String));
+  }
+
+  Future<void> _refreshOshis({int? activeId, Set<int>? previousIds}) async {
+    final oshis = (await widget.api.getUserOshis()).cast<JsonMap>();
+    if (!mounted) return;
+    JsonMap? selected;
+    for (final oshi in oshis) {
+      if ((previousIds != null && !previousIds.contains(oshi['id'])) ||
+          (previousIds == null && oshi['id'] == activeId)) {
+        selected = oshi;
+        break;
+      }
+    }
+    setState(() => _userOshis = oshis);
+    _selectOshi(selected ?? (oshis.isEmpty ? null : oshis.first));
+    await _loadPinsAndRankings();
+  }
+
+  Future<void> _loadPinsAndRankings() async {
+    final groupId = _activeGroupId;
+    if (groupId == null) return;
+    try {
+      final pins = await widget.api.getPins(groupId);
+      final rankings = await widget.api.getGroupRankings();
+      if (!mounted || _activeGroupId != groupId) return;
+      setState(() {
+        _pins = pins;
+        _rankings = rankings;
+      });
+    } catch (e) {
+      _showError(e);
+    }
+  }
+
+  Future<void> _showOshiDialog({JsonMap? oshi}) async {
+    if (_groups.isEmpty) return;
+    int groupId = (oshi?['group_id'] ?? _groups.first['id']) as int;
+    int? memberId = oshi?['member_id'] as int?;
+    DateTime startedAt = oshi == null
+        ? DateTime.now()
+        : DateTime.parse(oshi['started_at'] as String);
+    List<dynamic> members;
+    try {
+      members = await widget.api.getGroupMembers(groupId);
+    } catch (e) {
+      _showError(e);
+      return;
+    }
+    if (!mounted) return;
+    bool loading = false;
+    bool saving = false;
+    bool membersFailed = false;
+    String? error;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(oshi == null ? '新しい推しを追加' : '推しを編集'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (oshi == null)
+                  DropdownButtonFormField<int>(
+                    initialValue: groupId,
+                    decoration: const InputDecoration(labelText: 'グループ'),
+                    items: _groups.map((group) => DropdownMenuItem<int>(
+                      value: group['id'] as int,
+                      child: Text(group['name'] as String),
+                    )).toList(),
+                    onChanged: saving ? null : (value) async {
+                      if (value == null || value == groupId) return;
+                      setDialogState(() {
+                        groupId = value;
+                        memberId = null;
+                        members = [];
+                        loading = true;
+                        membersFailed = false;
+                        error = null;
+                      });
+                      try {
+                        final fetched = await widget.api.getGroupMembers(value);
+                        if (!dialogContext.mounted || groupId != value) return;
+                        setDialogState(() {
+                          members = fetched;
+                          loading = false;
+                        });
+                      } catch (e) {
+                        if (!dialogContext.mounted || groupId != value) return;
+                        setDialogState(() {
+                          error = e.toString();
+                          loading = false;
+                          membersFailed = true;
+                        });
+                      }
+                    },
+                  ),
+                DropdownButtonFormField<int>(
+                  key: ValueKey('$groupId-$memberId'),
+                  initialValue: memberId,
+                  decoration: const InputDecoration(labelText: 'メンバー'),
+                  hint: const Text('箱推し（グループ全体）'),
+                  items: [
+                    const DropdownMenuItem<int>(
+                      value: null,
+                      child: Text('箱推し（グループ全体）'),
+                    ),
+                    ...members.map((member) => DropdownMenuItem<int>(
+                      value: member['id'] as int,
+                      child: Text(member['name'] as String),
+                    )),
+                  ],
+                  onChanged: loading || saving ? null : (value) {
+                    setDialogState(() => memberId = value);
+                  },
+                ),
+                ListTile(
+                  title: const Text('推し始めた日'),
+                  subtitle: Text(startedAt.toIso8601String().split('T').first),
+                  trailing: const Icon(Icons.calendar_today),
+                  onTap: saving ? null : () async {
+                    final date = await showDatePicker(
+                      context: dialogContext,
+                      initialDate: startedAt,
+                      firstDate: DateTime(1900),
+                      lastDate: DateTime(2100),
+                    );
+                    if (date != null && dialogContext.mounted) {
+                      setDialogState(() => startedAt = date);
+                    }
+                  },
+                ),
+                if (loading) const CircularProgressIndicator(),
+                if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(dialogContext),
+              child: const Text('キャンセル'),
+            ),
+            FilledButton(
+              onPressed: loading || saving || membersFailed ? null : () async {
+                setDialogState(() {
+                  saving = true;
+                  error = null;
+                });
+                try {
+                  final date = startedAt.toIso8601String().split('T').first;
+                  final previousIds = _userOshis.map((item) => item['id'] as int).toSet();
+                  if (oshi == null) {
+                    await widget.api.addUserOshi(groupId, memberId: memberId, startedAt: date, isPrimary: _userOshis.isEmpty);
+                  } else {
+                    await widget.api.updateUserOshi(oshi['id'] as int, memberId: memberId, startedAt: date, isPrimary: oshi['is_primary'] as bool);
+                  }
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                  await _refreshOshis(
+                    activeId: _activeOshi?['id'] as int?,
+                    previousIds: oshi == null ? previousIds : null,
+                  );
+                } catch (e) {
+                  if (dialogContext.mounted) {
+                    setDialogState(() {
+                      saving = false;
+                      error = e.toString();
+                    });
+                  } else {
+                    _showError(e);
+                  }
+                }
+              },
+              child: const Text('保存する'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deleteOshi(JsonMap oshi) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('推しを削除'),
+        content: Text('${oshi['group_name']}を削除しますか？'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('キャンセル')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('削除')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await widget.api.deleteUserOshi(oshi['id'] as int);
+      await _refreshOshis(activeId: _activeOshi?['id'] as int?);
+    } catch (e) {
+      _showError(e);
+    }
   }
 
   void _showAddPinDialog(LatLng point) {
     final nameCtrl = TextEditingController();
     final memoCtrl = TextEditingController();
     String status = 'VISITED';
+    bool isSaving = false;
+    String? errorMessage;
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: Text('${_selectedGroup?['name']} の聖地ピンを追加'),
+          title: Text('$_activeGroupName の聖地ピンを追加'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -263,24 +507,42 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                 decoration: const InputDecoration(labelText: '思い出メモ（任意）'),
                 maxLines: 2,
               ),
+              if (errorMessage != null) ...[
+                const SizedBox(height: 12),
+                Text(errorMessage!, style: const TextStyle(color: Colors.red)),
+              ],
             ],
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('キャンセル')),
             FilledButton(
-              onPressed: () async {
-                if (nameCtrl.text.trim().isEmpty || _selectedGroup == null) return;
-                await widget.api.createPin(
-                  groupId: _selectedGroup!['id'],
-                  placeName: nameCtrl.text.trim(),
-                  lat: point.latitude,
-                  lng: point.longitude,
-                  status: status,
-                  memo: memoCtrl.text.trim().isEmpty ? null : memoCtrl.text.trim(),
-                );
-                if (ctx.mounted) Navigator.pop(ctx);
-                await _loadPinsAndRankings();
-              },
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      final groupId = _activeGroupId;
+                      if (nameCtrl.text.trim().isEmpty || groupId == null) return;
+                      setDialogState(() {
+                        isSaving = true;
+                        errorMessage = null;
+                      });
+                      try {
+                        await widget.api.createPin(
+                          groupId: groupId,
+                          placeName: nameCtrl.text.trim(),
+                          lat: point.latitude,
+                          lng: point.longitude,
+                          status: status,
+                          memo: memoCtrl.text.trim().isEmpty ? null : memoCtrl.text.trim(),
+                        );
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        await _loadPinsAndRankings();
+                      } catch (e) {
+                        setDialogState(() {
+                          isSaving = false;
+                          errorMessage = e.toString().replaceFirst('Exception: ', '');
+                        });
+                      }
+                    },
               child: const Text('保存する'),
             ),
           ],
@@ -336,35 +598,35 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final daysCount = DateTime.now().difference(_oshiStartDate).inDays + 1;
+    final daysCount = _activeOshi == null
+        ? null
+        : DateTime.now().difference(DateTime.parse(_activeOshi!['started_at'] as String)).inDays + 1;
+    final groupName = _activeOshi?['group_name'] ?? _selectedGroup?['name'] ?? 'OshiMap';
+    final memberName = _activeOshi?['member_name'];
+    final title = memberName == null ? '$groupName' : '$groupName ($memberName)';
 
     return Scaffold(
       appBar: AppBar(
         backgroundColor: widget.themeColor.withValues(alpha: 0.15),
         title: Row(
           children: [
-            Text(_selectedGroup?['name'] ?? 'OshiMap', style: const TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(width: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: widget.themeColor,
-                borderRadius: BorderRadius.circular(16),
+            Flexible(child: Text(title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold))),
+            if (daysCount != null) ...[
+              const SizedBox(width: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: widget.themeColor,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  '推してから $daysCount 日目',
+                  style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                ),
               ),
-              child: Text(
-                '推してから $daysCount 日目',
-                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
-              ),
-            ),
+            ],
           ],
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'ログアウト',
-            onPressed: widget.onLogout,
-          ),
-        ],
       ),
       body: IndexedStack(
         index: _tabIndex,
@@ -411,7 +673,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     child: Text(
-                      '地図の好きな場所をタップして「${_selectedGroup?['name']}」の聖地・思い出ピンを追加！',
+                      '地図の好きな場所をタップして「$_activeGroupName」の聖地・思い出ピンを追加！',
                       style: const TextStyle(fontSize: 13),
                     ),
                   ),
@@ -430,7 +692,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                 final color = hexToColor(item['theme_color_hex']);
                 return Card(
                   child: ListTile(
-                    leading: CircleAvatar(backgroundColor: color, child: const Icon(Icons.music_note, color: Colors.white)),
+                    leading: Container(
+                      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.grey.shade400)),
+                      child: CircleAvatar(backgroundColor: color, child: const Icon(Icons.music_note, color: Colors.white)),
+                    ),
                     title: Text(item['group_name'], style: const TextStyle(fontWeight: FontWeight.bold)),
                     trailing: Text('${item['fan_count']} 人', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   ),
@@ -443,26 +708,61 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
           ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              const Text('推しグループを選択（テーマカラー連動）', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              Text('マイ推し一覧 (${_userOshis.length} / $_maxOshiSlots 枠)', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
-              ..._groups.map((g) {
-                final selected = _selectedGroup?['id'] == g['id'];
+              ..._userOshis.map((oshi) {
+                final selected = _activeOshi?['id'] == oshi['id'];
+                final color = hexToColor((oshi['member_color_hex'] ?? oshi['group_theme_color_hex']) as String);
+                final member = oshi['member_name'];
                 return Card(
-                  color: selected ? hexToColor(g['theme_color_hex']).withValues(alpha: 0.2) : null,
+                  color: selected ? color.withValues(alpha: 0.2) : null,
                   child: ListTile(
-                    leading: CircleAvatar(backgroundColor: hexToColor(g['theme_color_hex'])),
-                    title: Text(g['name']),
-                    subtitle: Text(g['agency_category'] ?? ''),
-                    trailing: selected ? const Icon(Icons.check_circle) : null,
+                    leading: Container(
+                      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.grey.shade400)),
+                      child: CircleAvatar(backgroundColor: color),
+                    ),
+                    title: Text(oshi['group_name'] as String),
+                    subtitle: Text(member == null ? '箱推し（グループ全体）' : member as String),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (selected) const Icon(Icons.check_circle),
+                        IconButton(
+                          icon: const Icon(Icons.edit),
+                          tooltip: '編集',
+                          onPressed: () => _showOshiDialog(oshi: oshi),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.delete),
+                          tooltip: '削除',
+                          onPressed: () => _deleteOshi(oshi),
+                        ),
+                      ],
+                    ),
                     onTap: () async {
-                      setState(() => _selectedGroup = g);
-                      widget.onThemeColorChanged(hexToColor(g['theme_color_hex']));
-                      await widget.api.addUserOshi(g['id'], _oshiStartDate.toIso8601String().split('T').first);
+                      _selectOshi(oshi);
                       await _loadPinsAndRankings();
                     },
                   ),
                 );
               }),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: _userOshis.length >= _maxOshiSlots || _groups.isEmpty
+                    ? null
+                    : () => _showOshiDialog(),
+                icon: const Icon(Icons.add),
+                label: const Text('新しい推しを追加'),
+              ),
+              const Divider(),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: widget.onLogout,
+                  icon: const Icon(Icons.logout),
+                  label: const Text('ログアウト'),
+                ),
+              ),
             ],
           ),
         ],

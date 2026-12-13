@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"log"
 	"net/http"
 	"strconv"
 	"time"
@@ -24,7 +25,7 @@ func (h *OshiPinHandler) GetGroups(c *gin.Context) {
 	}
 	defer rows.Close()
 
-	var result []gin.H
+	result := make([]gin.H, 0)
 	for rows.Next() {
 		var id int64
 		var name, color string
@@ -39,6 +40,130 @@ func (h *OshiPinHandler) GetGroups(c *gin.Context) {
 		}
 	}
 	c.JSON(http.StatusOK, result)
+}
+
+func (h *OshiPinHandler) GetGroupMembers(c *gin.Context) {
+	groupID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid group ID"})
+		return
+	}
+	rows, err := h.Pool.Query(c.Request.Context(), `SELECT id, group_id, name, member_color_hex, display_order FROM oshi_members WHERE group_id = $1 ORDER BY display_order ASC, id ASC`, groupID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch members"})
+		return
+	}
+	defer rows.Close()
+	members := make([]gin.H, 0)
+	for rows.Next() {
+		var id, groupID int64
+		var name, color string
+		var order int
+		if err := rows.Scan(&id, &groupID, &name, &color, &order); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to read members"})
+			return
+		}
+		members = append(members, gin.H{"id": id, "group_id": groupID, "name": name, "member_color_hex": color, "display_order": order})
+	}
+	if rows.Err() != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to read members"})
+		return
+	}
+	c.JSON(http.StatusOK, members)
+}
+
+func (h *OshiPinHandler) GetUserOshis(c *gin.Context) {
+	userID := c.MustGet("user_id").(int64)
+	rows, err := h.Pool.Query(c.Request.Context(), `
+		SELECT uo.id, uo.group_id, g.name, g.theme_color_hex,
+		       uo.member_id, m.name, m.member_color_hex,
+		       TO_CHAR(uo.started_at, 'YYYY-MM-DD'), uo.is_primary
+		FROM user_oshis uo
+		JOIN oshi_groups g ON uo.group_id = g.id
+		LEFT JOIN oshi_members m ON uo.member_id = m.id
+		WHERE uo.user_id = $1
+		ORDER BY uo.is_primary DESC, uo.id ASC`, userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch oshis"})
+		return
+	}
+	defer rows.Close()
+	oshis := make([]gin.H, 0)
+	for rows.Next() {
+		var id, groupID int64
+		var groupName, groupColor, startedAt string
+		var memberID *int64
+		var memberName, memberColor *string
+		var isPrimary bool
+		if err := rows.Scan(&id, &groupID, &groupName, &groupColor, &memberID, &memberName, &memberColor, &startedAt, &isPrimary); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to read oshis"})
+			return
+		}
+		oshis = append(oshis, gin.H{
+			"id": id, "group_id": groupID, "group_name": groupName,
+			"group_theme_color_hex": groupColor, "member_id": memberID,
+			"member_name": memberName, "member_color_hex": memberColor,
+			"started_at": startedAt, "is_primary": isPrimary,
+		})
+	}
+	if rows.Err() != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to read oshis"})
+		return
+	}
+	c.JSON(http.StatusOK, oshis)
+}
+
+type UpdateOshiRequest struct {
+	MemberID  *int64 `json:"member_id"`
+	StartedAt string `json:"started_at" binding:"required"`
+	IsPrimary bool   `json:"is_primary"`
+}
+
+func (h *OshiPinHandler) UpdateUserOshi(c *gin.Context) {
+	userID := c.MustGet("user_id").(int64)
+	oshiID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid oshi ID"})
+		return
+	}
+	var req UpdateOshiRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if _, err := time.Parse("2006-01-02", req.StartedAt); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid start date"})
+		return
+	}
+	tag, err := h.Pool.Exec(c.Request.Context(), `UPDATE user_oshis SET member_id = $1, started_at = $2, is_primary = $3 WHERE id = $4 AND user_id = $5`, req.MemberID, req.StartedAt, req.IsPrimary, oshiID, userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update oshi"})
+		return
+	}
+	if tag.RowsAffected() == 0 {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Oshi not found"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Oshi updated successfully"})
+}
+
+func (h *OshiPinHandler) DeleteUserOshi(c *gin.Context) {
+	userID := c.MustGet("user_id").(int64)
+	oshiID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid oshi ID"})
+		return
+	}
+	tag, err := h.Pool.Exec(c.Request.Context(), `DELETE FROM user_oshis WHERE id = $1 AND user_id = $2`, oshiID, userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete oshi"})
+		return
+	}
+	if tag.RowsAffected() == 0 {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Oshi not found"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Oshi deleted successfully"})
 }
 
 // 2. 推し登録（上限枠チェック付き）
@@ -144,7 +269,7 @@ func (h *OshiPinHandler) GetPins(c *gin.Context) {
 	}
 	defer rows.Close()
 
-	var pins []gin.H
+	pins := make([]gin.H, 0)
 	for rows.Next() {
 		var id, ownerID int64
 		var likesCount int
@@ -178,9 +303,9 @@ type CreatePinRequest struct {
 	GroupID        int64    `json:"group_id" binding:"required"`
 	OfficialSpotID *int64   `json:"official_spot_id"`
 	PlaceName      string   `json:"place_name" binding:"required"`
-	Latitude       float64  `json:"latitude" binding:"required"`
-	Longitude      float64  `json:"longitude" binding:"required"`
-	Status         string   `json:"status" binding:"required"` // VISITED or WANT_TO_GO
+	Latitude       *float64 `json:"latitude" binding:"required"`
+	Longitude      *float64 `json:"longitude" binding:"required"`
+	Status         string   `json:"status"` // VISITED or WANT_TO_GO
 	VisitedDate    *string  `json:"visited_date"`
 	Memo           *string  `json:"memo"`
 	IsPublic       bool     `json:"is_public"`
@@ -191,8 +316,12 @@ func (h *OshiPinHandler) CreatePin(c *gin.Context) {
 	userID := c.MustGet("user_id").(int64)
 	var req CreatePinRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Printf("CreatePin bind error: %v", err)
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
+	}
+	if req.Status == "" {
+		req.Status = "VISITED"
 	}
 
 	ctx := context.Background()
@@ -207,9 +336,10 @@ func (h *OshiPinHandler) CreatePin(c *gin.Context) {
 	err = tx.QueryRow(ctx, `
 		INSERT INTO map_pins (user_id, group_id, official_spot_id, place_name, latitude, longitude, status, visited_date, memo, is_public)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id
-	`, userID, req.GroupID, req.OfficialSpotID, req.PlaceName, req.Latitude, req.Longitude, req.Status, req.VisitedDate, req.Memo, req.IsPublic).Scan(&pinID)
+	`, userID, req.GroupID, req.OfficialSpotID, req.PlaceName, *req.Latitude, *req.Longitude, req.Status, req.VisitedDate, req.Memo, req.IsPublic).Scan(&pinID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create pin"})
+		log.Printf("CreatePin DB error: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create pin: " + err.Error()})
 		return
 	}
 
