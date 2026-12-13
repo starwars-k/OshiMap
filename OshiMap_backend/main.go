@@ -59,6 +59,7 @@ func main() {
 		v1.GET("/groups", oshiPinHandler.GetGroups)
 		v1.GET("/groups/:id/members", oshiPinHandler.GetGroupMembers)
 		v1.GET("/rankings/groups", oshiPinHandler.GetGroupRankings)
+		v1.GET("/config", oshiPinHandler.GetAppConfig)
 
 		// 認証必須エンドポイント
 		protected := v1.Group("")

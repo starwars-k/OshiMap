@@ -632,6 +632,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   List<dynamic> _todos = [];
   List<dynamic> _expenses = [];
   int? _expenseFilterGroupId;
+  bool _showRankingChart = true;
+  bool _showRankingCount = false;
 
   static const _expenseCategories = [
     'チケット',
@@ -675,6 +677,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       final me = await widget.api.getMe();
       final groups = await widget.api.getGroups();
       final oshis = await widget.api.getUserOshis();
+      final config = await widget.api.getAppConfig();
       if (!mounted) return;
       setState(() {
         _groups = groups;
@@ -682,6 +685,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         _userOshis = oshis.cast<JsonMap>();
         _me = me;
         _wallpaper = (me['wallpaper_url'] as String?) ?? 'default';
+        _showRankingChart = config['show_group_ranking_chart'] as bool? ?? true;
+        _showRankingCount = config['show_group_ranking_count'] as bool? ?? false;
       });
       _selectOshi(_userOshis.isEmpty ? null : _userOshis.first);
       await _loadActivity();
@@ -737,10 +742,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
 
   Future<void> _loadPinsAndRankings() async {
     final groupId = _activeGroupId;
-    if (groupId == null) return;
     try {
-      final pins = await widget.api.getPins(groupId);
       final rankings = await widget.api.getGroupRankings();
+      final pins = groupId == null ? <dynamic>[] : await widget.api.getPins(groupId);
       if (!mounted || _activeGroupId != groupId) return;
       setState(() {
         _pins = pins;
@@ -1353,19 +1357,99 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         onTap: () async { _selectOshi(oshi); await _loadActivity(); await _loadPinsAndRankings(); },
       ));
     }),
+    FilledButton.icon(
+      onPressed: _userOshis.length >= _maxOshiSlots || _groups.isEmpty ? null : () => _showOshiDialog(),
+      icon: const Icon(Icons.add),
+      label: const Text('新しい推しを追加'),
+    ),
   ]);
+
+  Widget _buildRankingTab() {
+    if (!_showRankingChart) {
+      return const Center(
+        child: Card(
+          child: Padding(
+            padding: EdgeInsets.all(16),
+            child: Text('現在この機能は非表示に設定されています'),
+          ),
+        ),
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text('推しグループ対抗チャート', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
+        ..._rankings.asMap().entries.map((entry) {
+          final index = entry.key;
+          final item = entry.value as JsonMap;
+          final ratio = ((item['ratio'] as num?)?.toDouble() ?? 0.0).clamp(0.06, 1.0);
+          final showCount = _showRankingCount && item['fan_count'] != null;
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade200,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text('${item['rank'] ?? (index + 1)}位'),
+                    ),
+                    const SizedBox(width: 12),
+                    CircleAvatar(backgroundColor: hexToColor(item['theme_color_hex'] as String)),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(item['group_name'] as String, style: const TextStyle(fontWeight: FontWeight.bold))),
+                    if (showCount) Text('${item['fan_count']}人'),
+                  ]),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      height: 16,
+                      color: Colors.grey.shade300,
+                      child: FractionallySizedBox(
+                        alignment: Alignment.centerLeft,
+                        widthFactor: ratio,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: hexToColor(item['theme_color_hex'] as String),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }),
+      ],
+    );
+  }
 
   Widget _buildActivityTab() => Container(decoration: _wallpaperDecoration(), child: Column(children: [
     const SizedBox(height: 12),
     SegmentedButton<int>(
-      segments: const [ButtonSegment(value: 0, label: Text('Todo')), ButtonSegment(value: 1, label: Text('出費')), ButtonSegment(value: 2, label: Text('推し設定'))],
+      segments: const [
+        ButtonSegment<int>(value: 0, label: Text('Todo'), icon: Icon(Icons.check_box_outlined)),
+        ButtonSegment<int>(value: 1, label: Text('出費'), icon: Icon(Icons.payments_outlined)),
+        ButtonSegment<int>(value: 2, label: Text('対抗チャート'), icon: Icon(Icons.bar_chart)),
+      ],
       selected: {_oshiActivityTab},
       onSelectionChanged: (values) => setState(() => _oshiActivityTab = values.first),
     ),
-    Expanded(child: IndexedStack(index: _oshiActivityTab, children: [_buildTodoTab(), _buildExpenseTab(), _buildOshiSettingsTab()])),
+    Expanded(child: IndexedStack(index: _oshiActivityTab, children: [_buildTodoTab(), _buildExpenseTab(), _buildRankingTab()])),
   ]));
 
   Widget _buildSettingsTab() => Container(decoration: _wallpaperDecoration(), child: ListView(padding: const EdgeInsets.all(16), children: [
+    _buildOshiSettingsTab(),
+    const Divider(),
     Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(_me?['username'] as String? ?? '', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
       Text(_me?['email'] as String? ?? ''),
@@ -1392,32 +1476,6 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: widget.themeColor.withValues(alpha: 0.15),
-        actions: _tabIndex == 1
-            ? [
-                IconButton(
-                  icon: const Icon(Icons.bar_chart),
-                  tooltip: '対抗チャート',
-                  onPressed: () => showModalBottomSheet<void>(
-                    context: context,
-                    builder: (ctx) => Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('対抗チャート', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 12),
-                          ..._rankings.map((item) => ListTile(
-                            title: Text(item['group_name']),
-                            trailing: Text('${item['fan_count']} 人', style: const TextStyle(fontWeight: FontWeight.bold)),
-                          )),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ]
-            : null,
         title: Row(
           children: [
             Flexible(child: Text(title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold))),

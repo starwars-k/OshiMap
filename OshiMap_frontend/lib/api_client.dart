@@ -209,6 +209,19 @@ class ApiClient {
     throw Exception('Failed to load rankings');
   }
 
+  Future<JsonMap> getAppConfig() async {
+    try {
+      final res = await http.get(
+        Uri.parse('$baseUrl/config'),
+        headers: await _headers(),
+      );
+      if (res.statusCode == 200) {
+        return jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
+      }
+    } catch (_) {}
+    return {'show_group_ranking_chart': true, 'show_group_ranking_count': false};
+  }
+
   Future<void> updateUsername(String username) async {
     final res = await http.put(
       Uri.parse('$baseUrl/users/me/username'),

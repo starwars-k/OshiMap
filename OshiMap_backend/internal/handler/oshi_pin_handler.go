@@ -15,6 +15,29 @@ type OshiPinHandler struct {
 	Pool *pgxpool.Pool
 }
 
+func (h *OshiPinHandler) GetAppConfig(c *gin.Context) {
+	config := gin.H{
+		"show_group_ranking_chart": true,
+		"show_group_ranking_count": false,
+	}
+
+	rows, err := h.Pool.Query(c.Request.Context(), `SELECT key, value_bool FROM app_settings`)
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var key string
+			var value bool
+			if err := rows.Scan(&key, &value); err == nil {
+				if key == "show_group_ranking_chart" || key == "show_group_ranking_count" {
+					config[key] = value
+				}
+			}
+		}
+	}
+
+	c.JSON(http.StatusOK, config)
+}
+
 // 1. グループ＆メンバー一覧取得
 func (h *OshiPinHandler) GetGroups(c *gin.Context) {
 	ctx := context.Background()
@@ -215,6 +238,12 @@ func (h *OshiPinHandler) AddUserOshi(c *gin.Context) {
 
 // 3. 推しグループ対抗ユーザー数チャート
 func (h *OshiPinHandler) GetGroupRankings(c *gin.Context) {
+	showFanCount := false
+	_ = h.Pool.QueryRow(c.Request.Context(),
+		`SELECT value_bool FROM app_settings WHERE key = $1`,
+		"show_group_ranking_count",
+	).Scan(&showFanCount)
+
 	rows, err := h.Pool.Query(context.Background(), `
 		SELECT g.id, g.name, g.theme_color_hex, COUNT(DISTINCT uo.user_id) AS fan_count
 		FROM oshi_groups g
@@ -228,18 +257,45 @@ func (h *OshiPinHandler) GetGroupRankings(c *gin.Context) {
 	}
 	defer rows.Close()
 
-	var rankings []gin.H
+	rankings := make([]gin.H, 0)
+	type rankingRow struct {
+		id       int64
+		name     string
+		color    string
+		fanCount int64
+	}
+	rowData := make([]rankingRow, 0)
+	maxCount := int64(0)
 	for rows.Next() {
 		var id, fanCount int64
 		var name, color string
 		if err := rows.Scan(&id, &name, &color, &fanCount); err == nil {
-			rankings = append(rankings, gin.H{
-				"group_id":        id,
-				"group_name":      name,
-				"theme_color_hex": color,
-				"fan_count":       fanCount,
-			})
+			rowData = append(rowData, rankingRow{id: id, name: name, color: color, fanCount: fanCount})
+			if fanCount > maxCount {
+				maxCount = fanCount
+			}
 		}
+	}
+	denominator := maxCount
+	if denominator == 0 {
+		denominator = 1
+	}
+	for i, row := range rowData {
+		ratio := 0.0
+		if maxCount != 0 {
+			ratio = float64(row.fanCount) / float64(maxCount)
+		}
+		item := gin.H{
+			"rank":            i + 1,
+			"group_id":        row.id,
+			"group_name":      row.name,
+			"theme_color_hex": row.color,
+			"ratio":           ratio,
+		}
+		if showFanCount {
+			item["fan_count"] = row.fanCount
+		}
+		rankings = append(rankings, item)
 	}
 	c.JSON(http.StatusOK, rankings)
 }
