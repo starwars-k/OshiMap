@@ -165,10 +165,16 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   }) => Container(
     constraints: const BoxConstraints(minWidth: 70),
     padding: const EdgeInsets.all(8),
-    decoration: label ? const BoxDecoration(color: Color(0xFFEAECF0)) : null,
+    decoration: BoxDecoration(
+      color: label ? const Color(0xFFF1F5F9) : const Color(0xFFFFFFFF),
+      border: Border.all(color: const Color(0xFFCBD5E1), width: 0.5),
+    ),
     child: Text(
       text,
-      style: TextStyle(fontWeight: label ? FontWeight.bold : null),
+      style: TextStyle(
+        fontWeight: label ? FontWeight.bold : null,
+        color: label ? const Color(0xFF334155) : const Color(0xFF0F172A),
+      ),
       textAlign: align,
     ),
   );
@@ -887,7 +893,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
             const SizedBox(height: 8),
             const Text(
               '出典: Oshipedia（推しペディア）',
-              style: TextStyle(fontSize: 12, color: Color(0xFF334155)),
+              style: TextStyle(fontSize: 12, color: Color(0xFFCBD5E1)),
             ),
             const SizedBox(height: 8),
             Row(

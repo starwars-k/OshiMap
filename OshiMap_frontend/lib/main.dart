@@ -1473,6 +1473,48 @@ class _OshiMapAppState extends State<OshiMapApp> {
         canvasColor: const Color(0xFF11172B),
         cardColor: const Color(0xFF18203C),
         dividerColor: const Color(0x1AFFFFFF),
+        textTheme: const TextTheme(
+          bodyLarge: TextStyle(color: Color(0xFFF8FAFC)),
+          bodyMedium: TextStyle(color: Color(0xFFF8FAFC)),
+          bodySmall: TextStyle(color: Color(0xFFCBD5E1)),
+          titleLarge: TextStyle(color: Color(0xFFF8FAFC)),
+          titleMedium: TextStyle(color: Color(0xFFF8FAFC)),
+          titleSmall: TextStyle(color: Color(0xFFCBD5E1)),
+          labelLarge: TextStyle(color: Color(0xFFF8FAFC)),
+        ),
+        iconTheme: const IconThemeData(color: Color(0xFFF8FAFC)),
+        inputDecorationTheme: const InputDecorationTheme(
+          filled: true,
+          fillColor: Color(0xFF131B31),
+          labelStyle: TextStyle(color: Color(0xFF94A3B8)),
+          hintStyle: TextStyle(color: Color(0xFF94A3B8)),
+          floatingLabelStyle: TextStyle(color: Color(0xFFCBD5E1)),
+          border: OutlineInputBorder(
+            borderSide: BorderSide(color: Color(0xFF475569)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderSide: BorderSide(color: Color(0xFF475569)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderSide: BorderSide(color: Color(0xFFCBD5E1)),
+          ),
+        ),
+        dialogTheme: const DialogThemeData(
+          backgroundColor: Color(0xFF131B31),
+          titleTextStyle: TextStyle(
+            color: Color(0xFFF8FAFC),
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+          contentTextStyle: TextStyle(color: Color(0xFFCBD5E1)),
+        ),
+        bottomSheetTheme: const BottomSheetThemeData(
+          backgroundColor: Color(0xFF131B31),
+          modalBackgroundColor: Color(0xFF131B31),
+        ),
+        dropdownMenuTheme: const DropdownMenuThemeData(
+          textStyle: TextStyle(color: Color(0xFFF8FAFC)),
+        ),
         colorScheme: ColorScheme.fromSeed(
           seedColor: _themeColor,
           brightness: Brightness.dark,
@@ -1609,12 +1651,21 @@ class _AuthScreenState extends State<AuthScreen> {
                 onPressed: () async {
                   try {
                     if (step == 1) {
-                      await widget.api.requestPasswordReset(
+                      final result = await widget.api.requestPasswordReset(
                         emailCtrl.text.trim(),
                       );
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              result['message']?.toString() ?? '確認コードを送信しました',
+                            ),
+                          ),
+                        );
+                      }
                       setDialogState(() => step = 2);
                     } else {
-                      await widget.api.confirmPasswordReset(
+                      final result = await widget.api.confirmPasswordReset(
                         email: emailCtrl.text.trim(),
                         code: codeCtrl.text.trim(),
                         newPassword: newPasswordCtrl.text,
@@ -1622,7 +1673,11 @@ class _AuthScreenState extends State<AuthScreen> {
                       if (dialogContext.mounted) Navigator.pop(dialogContext);
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('パスワードを変更しました')),
+                          SnackBar(
+                            content: Text(
+                              result['message']?.toString() ?? 'パスワードを変更しました',
+                            ),
+                          ),
                         );
                       }
                     }
@@ -2305,16 +2360,52 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    (!ApiClient.isGenericPlaceName(featureName) &&
-                            featureName.isNotEmpty)
-                        ? featureName
-                        : nearby.isNotEmpty
-                        ? (nearby.first['place_name']?.toString() ??
-                              nearby.first['title']?.toString() ??
-                              '選択した場所')
-                        : (nearbyPlaces.isNotEmpty
-                              ? nearbyPlaces.first['name'].toString()
-                              : '選択した場所'),
+                    () {
+                      final detailMap = Map<String, dynamic>.from(
+                        (richInfo['details'] as Map?) ?? const {},
+                      );
+                      final richName =
+                          detailMap['name:ja']?.toString() ??
+                          detailMap['name']?.toString() ??
+                          detailMap['name:en']?.toString();
+                      if (!ApiClient.isGenericPlaceName(richName)) {
+                        return richName!;
+                      }
+                      if (!ApiClient.isGenericPlaceName(featureName)) {
+                        return featureName;
+                      }
+                      if (!ApiClient.isGenericPlaceName(reverseLabel)) {
+                        return reverseLabel!;
+                      }
+                      if (nearby.isNotEmpty) {
+                        final label =
+                            nearby.first['place_name']?.toString() ??
+                            nearby.first['title']?.toString();
+                        if (!ApiClient.isGenericPlaceName(label)) return label!;
+                      }
+                      if (nearbyPlaces.isNotEmpty) {
+                        final label = nearbyPlaces.first['name']?.toString();
+                        if (!ApiClient.isGenericPlaceName(label)) return label!;
+                      }
+                      final category = featureCategory.toLowerCase();
+                      if (category.contains('lake') ||
+                          category.contains('water') ||
+                          category.contains('reservoir') ||
+                          category.contains('pond')) {
+                        return '湖沼・水辺エリア';
+                      }
+                      if (category.contains('school') ||
+                          category.contains('university') ||
+                          category.contains('college') ||
+                          category.contains('kindergarten')) {
+                        return '学校・教育施設エリア';
+                      }
+                      if (category.contains('park') ||
+                          category.contains('garden')) {
+                        return '公園・緑地エリア';
+                      }
+                      return '選択した場所';
+                    }(),
                     style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -5834,7 +5925,32 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
-            onPressed: widget.onLogout,
+            onPressed: () async {
+              final confirmed = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  backgroundColor: const Color(0xFF131B31),
+                  titleTextStyle: const TextStyle(
+                    color: Color(0xFFF8FAFC),
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  contentTextStyle: const TextStyle(color: Color(0xFFCBD5E1)),
+                  title: const Text('ログアウトしますか？'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: const Text('キャンセル'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: const Text('ログアウト'),
+                    ),
+                  ],
+                ),
+              );
+              if (confirmed == true) widget.onLogout();
+            },
             icon: const Icon(Icons.logout),
             label: const Text('ログアウト'),
           ),
@@ -5845,24 +5961,51 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
             onPressed: () async {
+              final username = _me?['username']?.toString() ?? '';
+              final textCtrl = TextEditingController();
               final confirmed = await showDialog<bool>(
                 context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('アカウント削除'),
-                  content: const Text('このアカウントを完全に削除します。よろしいですか？'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx, false),
-                      child: const Text('キャンセル'),
-                    ),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.red,
+                builder: (ctx) => StatefulBuilder(
+                  builder: (ctx, setDialogState) {
+                    return AlertDialog(
+                      backgroundColor: const Color(0xFF131B31),
+                      title: const Text('アカウント削除'),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('現在のユーザーネーム: $username'),
+                          const SizedBox(height: 12),
+                          const Text('確認のため、ユーザーネームを正確に入力してください。'),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: textCtrl,
+                            style: const TextStyle(color: Color(0xFFF8FAFC)),
+                            onChanged: (_) => setDialogState(() {}),
+                            decoration: const InputDecoration(
+                              hintText: 'ユーザーネーム',
+                              hintStyle: TextStyle(color: Color(0xFF94A3B8)),
+                            ),
+                          ),
+                        ],
                       ),
-                      onPressed: () => Navigator.pop(ctx, true),
-                      child: const Text('削除する'),
-                    ),
-                  ],
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx, false),
+                          child: const Text('キャンセル'),
+                        ),
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.red,
+                          ),
+                          onPressed: textCtrl.text == username
+                              ? () => Navigator.pop(ctx, true)
+                              : null,
+                          child: const Text('アカウントを削除する'),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               );
               if (confirmed != true) return;

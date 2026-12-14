@@ -167,6 +167,7 @@ func main() {
 		{
 			protected.GET("/users/me", authHandler.GetMe)
 			protected.DELETE("/auth/me", authHandler.DeleteMe)
+			protected.DELETE("/auth/account", authHandler.DeleteMe)
 			protected.PUT("/users/me/username", authHandler.UpdateUsername)
 			protected.PUT("/users/me/password", authHandler.UpdatePassword)
 			protected.PUT("/users/me/wallpaper", authHandler.UpdateWallpaper)

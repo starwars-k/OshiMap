@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"strings"
@@ -164,9 +165,18 @@ func (h *AuthHandler) ForgotPassword(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	email := strings.TrimSpace(req.Email)
+	email := strings.ToLower(strings.TrimSpace(req.Email))
+	apiKey := strings.TrimSpace(os.Getenv("RESEND_API_KEY"))
+	if apiKey == "" {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "メール送信設定（RESEND_API_KEY）が未構成です"})
+		return
+	}
+	from := strings.TrimSpace(os.Getenv("RESEND_FROM_EMAIL"))
+	if from == "" {
+		from = "OshiMap <onboarding@resend.dev>"
+	}
 	var userID int64
-	err := h.Pool.QueryRow(c.Request.Context(), `SELECT id FROM users WHERE LOWER(email) = LOWER($1)`, email).Scan(&userID)
+	err := h.Pool.QueryRow(c.Request.Context(), `SELECT id FROM users WHERE LOWER(TRIM(email)) = $1`, email).Scan(&userID)
 	if err == nil {
 		var randomBytes [3]byte
 		if _, err := rand.Read(randomBytes[:]); err != nil {
@@ -179,22 +189,13 @@ func (h *AuthHandler) ForgotPassword(c *gin.Context) {
 			code = "000000"
 		}
 		hash := codeHash(code)
-		if _, err := h.Pool.Exec(c.Request.Context(),
-			`INSERT INTO password_reset_codes (user_id, email, code_hash, expires_at) VALUES ($1, $2, $3, NOW() + INTERVAL '15 minutes')`,
+		var resetID int64
+		if err := h.Pool.QueryRow(c.Request.Context(),
+			`INSERT INTO password_reset_codes (user_id, email, code_hash, expires_at) VALUES ($1, $2, $3, NOW() + INTERVAL '15 minutes') RETURNING id`,
 			userID, email, hash,
-		); err != nil {
+		).Scan(&resetID); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "確認コードの保存に失敗しました"})
 			return
-		}
-
-		apiKey := os.Getenv("RESEND_API_KEY")
-		if apiKey == "" {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "パスワード再設定メールを送信できません（RESEND_API_KEYが未設定です）"})
-			return
-		}
-		from := os.Getenv("RESEND_FROM_EMAIL")
-		if from == "" {
-			from = "OshiMap <onboarding@resend.dev>"
 		}
 		payload, _ := json.Marshal(map[string]string{
 			"from":    from,
@@ -209,15 +210,20 @@ func (h *AuthHandler) ForgotPassword(c *gin.Context) {
 		}
 		reqResend.Header.Set("Authorization", "Bearer "+apiKey)
 		reqResend.Header.Set("Content-Type", "application/json")
-		res, err := http.DefaultClient.Do(reqResend)
+		client := &http.Client{Timeout: 15 * time.Second}
+		res, err := client.Do(reqResend)
 		if err != nil {
-			c.JSON(http.StatusBadGateway, gin.H{"error": "確認メールの送信に失敗しました"})
+			_, _ = h.Pool.Exec(c.Request.Context(), `DELETE FROM password_reset_codes WHERE id = $1`, resetID)
+			c.JSON(http.StatusBadGateway, gin.H{"error": fmt.Sprintf("確認メールの送信に失敗しました（ネットワークエラー: %v）", err)})
 			return
 		}
 		defer res.Body.Close()
 		if res.StatusCode < 200 || res.StatusCode >= 300 {
 			body, _ := io.ReadAll(io.LimitReader(res.Body, 2048))
-			c.JSON(http.StatusBadGateway, gin.H{"error": "確認メールの送信に失敗しました", "detail": strings.TrimSpace(string(body))})
+			detail := strings.TrimSpace(string(body))
+			_, _ = h.Pool.Exec(c.Request.Context(), `DELETE FROM password_reset_codes WHERE id = $1`, resetID)
+			log.Printf("Resend password reset email failed: status=%d body=%s", res.StatusCode, detail)
+			c.JSON(http.StatusBadGateway, gin.H{"error": fmt.Sprintf("確認メールの送信に失敗しました（Resendステータス %d: %s）", res.StatusCode, detail)})
 			return
 		}
 	}

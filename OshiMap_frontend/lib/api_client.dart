@@ -173,14 +173,15 @@ class ApiClient {
   }
 
   Future<JsonMap> requestPasswordReset(String email) async {
+    final trimmedEmail = email.trim();
     final res = await http.post(
       Uri.parse('$baseUrl/auth/forgot-password'),
       headers: await _headers(),
-      body: jsonEncode({'email': email}),
+      body: jsonEncode({'email': trimmedEmail}),
     );
     final data = jsonDecode(res.body) as JsonMap;
     if (res.statusCode == 200) return data;
-    throw Exception(data['error'] ?? '確認コードの送信に失敗しました');
+    throw Exception(data['error']?.toString() ?? '確認コードの送信に失敗しました');
   }
 
   Future<JsonMap> confirmPasswordReset({
@@ -382,7 +383,7 @@ class ApiClient {
     try {
       final query =
           '[out:json];is_in($lat,$lng);area._["name"];out tags;'
-          'nwr["name"](around:150,$lat,$lng);out center tags 15;';
+          'nwr["name"](around:250,$lat,$lng);out center tags 20;';
       final res = await http
           .post(
             Uri.parse('https://overpass-api.de/api/interpreter'),
@@ -765,7 +766,7 @@ class ApiClient {
 
   Future<void> deleteAccount() async {
     final res = await http.delete(
-      Uri.parse('$baseUrl/auth/me'),
+      Uri.parse('$baseUrl/auth/account'),
       headers: await _headers(auth: true),
     );
     if (res.statusCode != 200) {

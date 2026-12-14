@@ -101,7 +101,9 @@
                 });
                 if (feature) {
                   const props = feature.properties || {};
-                  featureName = props['name:ja'] || props.name || props['name:en'] || '';
+                  const name = props['name:ja'] || props.name || props['name:en'] || '';
+                  const genericNames = ['lake','water','reservoir','pond','river','school','university','college','kindergarten','park','garden','building','yes','residential','commercial','industrial','retail','forest','wood','grass','meadow','station','halt'];
+                  featureName = genericNames.includes(String(name).trim().toLowerCase()) ? '' : name;
                 }
                 const firstProps = (features[0].properties || {});
                 featureCategory = firstProps.class || firstProps.type || firstProps.category || features[0].layer?.id || '';
