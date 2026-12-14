@@ -72,6 +72,22 @@ func main() {
 		`UPDATE oshi_todos SET description = memo WHERE (description = '' OR description IS NULL) AND memo IS NOT NULL;`,
 		`ALTER TABLE oshi_groups ADD COLUMN IF NOT EXISTS agency_category TEXT;`,
 		`ALTER TABLE oshi_groups ADD COLUMN IF NOT EXISTS summary TEXT;`,
+		`ALTER TABLE oshi_groups ADD COLUMN IF NOT EXISTS icon_url TEXT NOT NULL DEFAULT '';`,
+		`ALTER TABLE users ADD COLUMN IF NOT EXISTS countdown_lead_window VARCHAR(30) NOT NULL DEFAULT 'weeks';`,
+		`CREATE TABLE IF NOT EXISTS live_counters (
+			id SERIAL PRIMARY KEY,
+			user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+			group_id INT NULL,
+			title VARCHAR(200) NOT NULL,
+			event_date DATE NOT NULL,
+			event_time VARCHAR(10) NULL,
+			memo TEXT NOT NULL DEFAULT '',
+			location_name VARCHAR(255) NOT NULL DEFAULT '',
+			lat DOUBLE PRECISION NULL,
+			lng DOUBLE PRECISION NULL,
+			dismissed BOOLEAN NOT NULL DEFAULT FALSE,
+			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		);`,
 		`CREATE TABLE IF NOT EXISTS password_reset_codes (
 			id SERIAL PRIMARY KEY,
 			user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -188,6 +204,12 @@ func main() {
 			protected.GET("/expenses", activityHandler.GetExpenses)
 			protected.POST("/expenses", activityHandler.CreateExpense)
 			protected.DELETE("/expenses/:id", activityHandler.DeleteExpense)
+			protected.GET("/live-counters", activityHandler.GetLiveCounters)
+			protected.POST("/live-counters", activityHandler.CreateLiveCounter)
+			protected.PUT("/live-counters/:id", activityHandler.UpdateLiveCounter)
+			protected.PUT("/live-counters/:id/dismiss", activityHandler.DismissLiveCounter)
+			protected.DELETE("/live-counters/:id", activityHandler.DeleteLiveCounter)
+			protected.PUT("/auth/countdown-setting", activityHandler.UpdateCountdownSetting)
 		}
 
 		r.GET("/health", func(c *gin.Context) { c.JSON(200, gin.H{"status": "ok"}) })

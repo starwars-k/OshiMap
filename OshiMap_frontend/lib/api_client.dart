@@ -65,13 +65,14 @@ class ApiClient {
 
   Future<List<JsonMap>> searchRealOshiGroups(String query) async {
     final res = await http.get(
-      Uri.parse('$baseUrl/oshi-groups/search-real?q=${Uri.encodeQueryComponent(query)}'),
+      Uri.parse(
+        '$baseUrl/oshi-groups/search-real?q=${Uri.encodeQueryComponent(query)}',
+      ),
       headers: await _headers(),
     );
     if (res.statusCode != 200) return [];
     final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
-    return (data['candidates'] as List<dynamic>? ?? [])
-        .cast<JsonMap>();
+    return (data['candidates'] as List<dynamic>? ?? []).cast<JsonMap>();
   }
 
   Future<JsonMap> createRealOshiGroup({
@@ -340,6 +341,126 @@ class ApiClient {
     });
   }
 
+  Future<JsonMap> fetchPlaceRichInfo(
+    double lat,
+    double lng, {
+    String? hintName,
+  }) async {
+    final photos = <String>[];
+    final categories = <String>{};
+    JsonMap details = <String, dynamic>{};
+    try {
+      const amenity =
+          'node["amenity"](around:65,%LAT%,%LNG%);way["amenity"](around:65,%LAT%,%LNG%);';
+      const shop =
+          'node["shop"](around:65,%LAT%,%LNG%);way["shop"](around:65,%LAT%,%LNG%);';
+      const school =
+          'node["school"](around:65,%LAT%,%LNG%);way["school"](around:65,%LAT%,%LNG%);';
+      const building =
+          'node["building"](around:65,%LAT%,%LNG%);way["building"](around:65,%LAT%,%LNG%);';
+      final query =
+          '[out:json];(${amenity.replaceAll('%LAT%', '$lat').replaceAll('%LNG%', '$lng')}'
+          '${shop.replaceAll('%LAT%', '$lat').replaceAll('%LNG%', '$lng')}'
+          '${school.replaceAll('%LAT%', '$lat').replaceAll('%LNG%', '$lng')}'
+          '${building.replaceAll('%LAT%', '$lat').replaceAll('%LNG%', '$lng')});out tags center;';
+      final res = await http
+          .post(
+            Uri.parse('https://overpass-api.de/api/interpreter'),
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: {'data': query},
+          )
+          .timeout(const Duration(seconds: 12));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
+        final elements = (data['elements'] as List<dynamic>? ?? const []);
+        if (elements.isNotEmpty) {
+          final first = Map<String, dynamic>.from(elements.first as Map);
+          final tags = Map<String, dynamic>.from(
+            (first['tags'] as Map?) ?? const {},
+          );
+          details = tags;
+          for (final key in [
+            'amenity',
+            'shop',
+            'school',
+            'building',
+            'tourism',
+            'station',
+            'railway',
+          ]) {
+            final value = tags[key]?.toString();
+            if (value != null && value.isNotEmpty) categories.add(value);
+          }
+          final name = tags['name']?.toString();
+          if (name != null && name.isNotEmpty) hintName = name;
+          if (tags['addr:full'] != null) details['address'] = tags['addr:full'];
+        }
+      }
+    } catch (_) {}
+
+    try {
+      final commonsUrl =
+          'https://commons.wikimedia.org/w/api.php?action=query&generator=geosearch&ggscoord=$lat|$lng&ggsradius=300&ggsnamespace=6&ggslimit=6&prop=imageinfo&iiprop=url&iiurlwidth=640&format=json&origin=*';
+      final res = await http
+          .get(Uri.parse(commonsUrl))
+          .timeout(const Duration(seconds: 12));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
+        final pages =
+            (data['query']?['pages'] as Map<String, dynamic>? ?? const {});
+        for (final page in pages.values) {
+          final map = page as Map<String, dynamic>;
+          final url =
+              map['imageinfo']?[0]?['thumburl']?.toString() ??
+              map['imageinfo']?[0]?['url']?.toString();
+          if (url != null && url.isNotEmpty) photos.add(url);
+        }
+      }
+    } catch (_) {}
+
+    final wikiName = details['name']?.toString() ?? hintName;
+    final wikiTitle = details['wikipedia']?.toString().split(':').last;
+    if ((wikiName != null && wikiName.isNotEmpty) ||
+        (wikiTitle != null && wikiTitle.isNotEmpty)) {
+      try {
+        final title = wikiTitle ?? wikiName!;
+        final url =
+            'https://ja.wikipedia.org/w/api.php?action=query&format=json&prop=pageimages&piprop=thumbnail&pithumbsize=640&titles=${Uri.encodeComponent(title)}&origin=*';
+        final res = await http
+            .get(Uri.parse(url))
+            .timeout(const Duration(seconds: 12));
+        if (res.statusCode == 200) {
+          final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
+          final pages =
+              data['query']?['pages'] as Map<String, dynamic>? ?? const {};
+          for (final page in pages.values) {
+            final source =
+                (page as Map<String, dynamic>)['thumbnail']?['source']
+                    ?.toString();
+            if (source != null && source.isNotEmpty && !photos.contains(source))
+              photos.add(source);
+          }
+        }
+      } catch (_) {}
+    }
+    return <String, dynamic>{
+      'photos': photos,
+      'categories': categories.toList(),
+      'details': details,
+      'address':
+          details['addr:full']?.toString() ??
+          [
+            details['addr:province'],
+            details['addr:city'],
+            details['addr:street'],
+            details['addr:housenumber'],
+          ].where((e) => e != null && e.toString().isNotEmpty).join(' ').trim(),
+      'opening_hours': details['opening_hours']?.toString() ?? '',
+      'phone': details['phone']?.toString() ?? '',
+      'website': details['website']?.toString() ?? '',
+    };
+  }
+
   Future<List<dynamic>> getOfficialSpots({int? groupId}) async {
     try {
       final query = groupId == null ? '' : '?group_id=$groupId';
@@ -397,9 +518,14 @@ class ApiClient {
       final address = data['address'] is Map
           ? data['address'] as Map<String, dynamic>
           : <String, dynamic>{};
-      final area = (address['city'] ?? address['town'] ?? address['village'] ??
-              address['suburb'] ?? address['county'] ?? '')
-          .toString();
+      final area =
+          (address['city'] ??
+                  address['town'] ??
+                  address['village'] ??
+                  address['suburb'] ??
+                  address['county'] ??
+                  '')
+              .toString();
       return {
         'name': display.isEmpty ? '選択した場所' : display.split(',').first,
         'area': area,
@@ -762,6 +888,60 @@ class ApiClient {
       headers: await _headers(auth: true),
     );
     if (res.statusCode != 200) throw Exception('Failed to delete expense');
+  }
+
+  Future<List<JsonMap>> getLiveCounters() async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/live-counters'),
+      headers: await _headers(auth: true),
+    );
+    if (res.statusCode != 200) throw Exception('ライブカウンターの取得に失敗しました');
+    return (jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>)
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+  }
+
+  Future<void> createLiveCounter(JsonMap payload) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/live-counters'),
+      headers: await _headers(auth: true),
+      body: jsonEncode(payload),
+    );
+    if (res.statusCode != 201) throw Exception('ライブカウンターの作成に失敗しました');
+  }
+
+  Future<void> updateLiveCounter(int id, JsonMap payload) async {
+    final res = await http.put(
+      Uri.parse('$baseUrl/live-counters/$id'),
+      headers: await _headers(auth: true),
+      body: jsonEncode(payload),
+    );
+    if (res.statusCode != 200) throw Exception('ライブカウンターの更新に失敗しました');
+  }
+
+  Future<void> dismissLiveCounter(int id) async {
+    final res = await http.put(
+      Uri.parse('$baseUrl/live-counters/$id/dismiss'),
+      headers: await _headers(auth: true),
+    );
+    if (res.statusCode != 200) throw Exception('ライブカウンターを閉じられませんでした');
+  }
+
+  Future<void> deleteLiveCounter(int id) async {
+    final res = await http.delete(
+      Uri.parse('$baseUrl/live-counters/$id'),
+      headers: await _headers(auth: true),
+    );
+    if (res.statusCode != 200) throw Exception('ライブカウンターの削除に失敗しました');
+  }
+
+  Future<void> updateCountdownSetting(String leadWindow) async {
+    final res = await http.put(
+      Uri.parse('$baseUrl/auth/countdown-setting'),
+      headers: await _headers(auth: true),
+      body: jsonEncode({'countdown_lead_window': leadWindow}),
+    );
+    if (res.statusCode != 200) throw Exception('カウントダウン設定の更新に失敗しました');
   }
 
   Future<JsonMap> fetchOshipedia(int groupId) async {

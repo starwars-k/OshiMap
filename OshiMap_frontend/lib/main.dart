@@ -22,6 +22,137 @@ Color hexToColor(String hex) {
   return Color(int.parse(buffer.toString(), radix: 16));
 }
 
+class OshiGroupCarousel extends StatelessWidget {
+  final List<dynamic> groups;
+  final int? activeGroupId;
+  final ValueChanged<JsonMap> onSelected;
+  final Color themeColor;
+
+  const OshiGroupCarousel({
+    super.key,
+    required this.groups,
+    required this.activeGroupId,
+    required this.onSelected,
+    required this.themeColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'マイ推しグループ',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+            ),
+            const Text('グループを選択', style: TextStyle(fontSize: 12)),
+            const SizedBox(width: 2),
+            const Icon(Icons.chevron_right, size: 18),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 108,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: groups.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (context, index) {
+              final group = Map<String, dynamic>.from(groups[index] as Map);
+              final id = (group['id'] as num).toInt();
+              final name = group['name']?.toString() ?? '';
+              final iconUrl = group['icon_url']?.toString() ?? '';
+              final color = group['theme_color_hex']?.toString();
+              final groupColor = color == null || color.isEmpty
+                  ? themeColor
+                  : hexToColor(color);
+              final selected = id == activeGroupId;
+              return GestureDetector(
+                onTap: () => onSelected(group),
+                child: SizedBox(
+                  width: 76,
+                  height: 104,
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 76,
+                        height: 76,
+                        padding: selected
+                            ? const EdgeInsets.all(3)
+                            : EdgeInsets.zero,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          boxShadow: selected
+                              ? [
+                                  BoxShadow(
+                                    color: themeColor.withValues(alpha: 0.72),
+                                    blurRadius: 16,
+                                    spreadRadius: 2,
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: ClipOval(
+                          child: iconUrl.isNotEmpty
+                              ? Image.network(iconUrl, fit: BoxFit.cover)
+                              : Container(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        groupColor,
+                                        groupColor.withValues(alpha: 0.55),
+                                      ],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    ),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    name.isEmpty
+                                        ? '?'
+                                        : name.substring(
+                                            0,
+                                            name.runes.length == 0 ? 0 : 1,
+                                          ),
+                                    style: const TextStyle(
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      SizedBox(
+                        width: 76,
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class OshiMapApp extends StatefulWidget {
   const OshiMapApp({super.key});
 
@@ -43,7 +174,13 @@ class _OshiMapAppState extends State<OshiMapApp> {
   List<dynamic> _expenses = [];
   List<dynamic> _groups = [];
   List<JsonMap> _userOshis = [];
+  List<JsonMap> _liveCounters = [];
   int _maxOshiSlots = 0;
+  int _tabIndex = 1;
+  final GlobeMapController _globeController = GlobeMapController();
+  int? get _activeGroupId => _userOshis.isEmpty
+      ? null
+      : (_userOshis.first['group_id'] as num?)?.toInt();
 
   @override
   void initState() {
@@ -81,6 +218,12 @@ class _OshiMapAppState extends State<OshiMapApp> {
   Future<void> _loadActivity() async {}
   Future<void> _loadPinsAndRankings() async {}
   void _selectOshi(JsonMap? oshi) {}
+  Future<void> _showLocationInfoSheet(
+    double lat,
+    double lng, {
+    String featureName = '',
+    String featureCategory = '',
+  }) async {}
 
   BoxDecoration _unusedWallpaperDecoration() {
     switch (_wallpaper) {
@@ -735,8 +878,10 @@ class _OshiMapAppState extends State<OshiMapApp> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('実在グループを検索して作成',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const Text(
+                  '実在グループを検索して作成',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: searchCtrl,
@@ -753,7 +898,9 @@ class _OshiMapAppState extends State<OshiMapApp> {
                 const SizedBox(height: 8),
                 FilledButton(
                   onPressed: () async {
-                    candidates = await _api.searchRealOshiGroups(searchCtrl.text);
+                    candidates = await _api.searchRealOshiGroups(
+                      searchCtrl.text,
+                    );
                     setSheetState(() {});
                   },
                   child: const Text('検索'),
@@ -762,13 +909,18 @@ class _OshiMapAppState extends State<OshiMapApp> {
                   SizedBox(
                     height: 220,
                     child: ListView(
-                      children: candidates.map((c) => RadioListTile<JsonMap>(
-                        value: c,
-                        groupValue: selected,
-                        title: Text(c['name'].toString()),
-                        subtitle: Text(c['summary']?.toString() ?? ''),
-                        onChanged: (v) => setSheetState(() => selected = v),
-                      )).toList(),
+                      children: candidates
+                          .map(
+                            (c) => RadioListTile<JsonMap>(
+                              value: c,
+                              groupValue: selected,
+                              title: Text(c['name'].toString()),
+                              subtitle: Text(c['summary']?.toString() ?? ''),
+                              onChanged: (v) =>
+                                  setSheetState(() => selected = v),
+                            ),
+                          )
+                          .toList(),
                     ),
                   ),
                 const SizedBox(height: 8),
@@ -792,7 +944,9 @@ class _OshiMapAppState extends State<OshiMapApp> {
                         ? null
                         : () async {
                             final candidate = selected!;
-                            final existingId = (candidate['existing_group_id'] as num?)?.toInt();
+                            final existingId =
+                                (candidate['existing_group_id'] as num?)
+                                    ?.toInt();
                             int groupId;
                             if (existingId != null) {
                               groupId = existingId;
@@ -806,7 +960,10 @@ class _OshiMapAppState extends State<OshiMapApp> {
                             }
                             await _api.addUserOshi(
                               groupId,
-                              startedAt: DateTime.now().toIso8601String().split('T').first,
+                              startedAt: DateTime.now()
+                                  .toIso8601String()
+                                  .split('T')
+                                  .first,
                               isPrimary: true,
                             );
                             if (ctx.mounted) Navigator.pop(ctx);
@@ -884,6 +1041,24 @@ class _OshiMapAppState extends State<OshiMapApp> {
     child: Column(
       children: [
         const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: OshiGroupCarousel(
+            groups: _groups,
+            activeGroupId: _activeGroupId,
+            themeColor: _themeColor,
+            onSelected: (group) {
+              JsonMap? oshi;
+              for (final item in _userOshis) {
+                if (item['group_id'] == group['id']) oshi = item;
+              }
+              _selectOshi(oshi);
+              _loadActivity();
+              _loadPinsAndRankings();
+            },
+          ),
+        ),
+        const SizedBox(height: 8),
         SegmentedButton<int>(
           segments: const [
             ButtonSegment(value: 0, label: Text('タイムライン')),
@@ -906,6 +1081,312 @@ class _OshiMapAppState extends State<OshiMapApp> {
         ),
       ],
     ),
+  );
+
+  Future<void> _showCountdownSettingDialog() async {
+    final current = _me?['countdown_lead_window']?.toString() ?? 'weeks';
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('カウントダウン表示期間'),
+        children: [
+          for (final entry in const {
+            'months': '数ヶ月前',
+            'weeks': '数週間前',
+            'days': '数日前',
+            'hours': '数時間前',
+          }.entries)
+            SimpleDialogOption(
+              onPressed: () async {
+                await _api.updateCountdownSetting(entry.key);
+                if (_me != null) _me!['countdown_lead_window'] = entry.key;
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (mounted) setState(() {});
+              },
+              child: Row(
+                children: [
+                  Expanded(child: Text(entry.value)),
+                  if (entry.key == current) const Icon(Icons.check),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showLiveCounterDialog({JsonMap? counter}) async {
+    var date =
+        DateTime.tryParse(counter?['event_date']?.toString() ?? '') ??
+        DateTime.now().add(const Duration(days: 7));
+    var useTime = counter?['event_time'] != null;
+    var time = TimeOfDay.now();
+    if (counter?['event_time'] != null) {
+      final parts = counter!['event_time'].toString().split(':');
+      if (parts.length == 2)
+        time = TimeOfDay(
+          hour: int.tryParse(parts[0]) ?? 0,
+          minute: int.tryParse(parts[1]) ?? 0,
+        );
+    }
+    final title = TextEditingController(
+      text: counter?['title']?.toString() ?? '',
+    );
+    final memo = TextEditingController(
+      text: counter?['memo']?.toString() ?? '',
+    );
+    final venue = TextEditingController(
+      text: counter?['location_name']?.toString() ?? '',
+    );
+    double? lat = (counter?['lat'] as num?)?.toDouble();
+    double? lng = (counter?['lng'] as num?)?.toDouble();
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text(counter == null ? 'ライブカウンター追加' : 'ライブカウンター編集'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: title,
+                  decoration: const InputDecoration(labelText: '題名'),
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    '日付: ${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+                  ),
+                  trailing: const Icon(Icons.calendar_month),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: ctx,
+                      initialDate: date,
+                      firstDate: DateTime.now().subtract(
+                        const Duration(days: 365),
+                      ),
+                      lastDate: DateTime.now().add(const Duration(days: 3650)),
+                    );
+                    if (picked != null) setDialogState(() => date = picked);
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('時間（任意）'),
+                  value: useTime,
+                  onChanged: (v) => setDialogState(() => useTime = v),
+                ),
+                if (useTime)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      '時間: ${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
+                    ),
+                    onTap: () async {
+                      final picked = await showTimePicker(
+                        context: ctx,
+                        initialTime: time,
+                      );
+                      if (picked != null) setDialogState(() => time = picked);
+                    },
+                  ),
+                TextField(
+                  controller: memo,
+                  maxLines: 3,
+                  decoration: const InputDecoration(labelText: 'メモ（詳細）'),
+                ),
+                TextField(
+                  controller: venue,
+                  decoration: const InputDecoration(labelText: '場所（OshiMap連動）'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('キャンセル'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final payload = <String, dynamic>{
+                  'title': title.text,
+                  'event_date':
+                      '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+                  'event_time': useTime
+                      ? '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}'
+                      : null,
+                  'memo': memo.text,
+                  'location_name': venue.text,
+                  'lat': lat,
+                  'lng': lng,
+                  'group_id': _activeGroupId,
+                };
+                if (counter == null)
+                  await _api.createLiveCounter(payload);
+                else
+                  await _api.updateLiveCounter(
+                    (counter['id'] as num).toInt(),
+                    payload,
+                  );
+                if (ctx.mounted) Navigator.pop(ctx);
+                await _loadActivity();
+              },
+              child: const Text('保存'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showCountdownPopupIfNeeded() {
+    if (!mounted) return;
+    for (final counter in _liveCounters) {
+      if (counter['dismissed'] == true) continue;
+      final date = DateTime.tryParse(
+        '${counter['event_date']} ${counter['event_time']?.toString() ?? '00:00'}',
+      );
+      if (date == null || !date.isAfter(DateTime.now())) continue;
+      final lead = _me?['countdown_lead_window']?.toString() ?? 'weeks';
+      final duration = lead == 'months'
+          ? const Duration(days: 90)
+          : lead == 'weeks'
+          ? const Duration(days: 14)
+          : lead == 'days'
+          ? const Duration(days: 3)
+          : const Duration(hours: 24);
+      if (date.difference(DateTime.now()) > duration) continue;
+      final id = (counter['id'] as num).toInt();
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            Timer(const Duration(seconds: 1), () {
+              if (ctx.mounted) setDialogState(() {});
+            });
+            final remaining = date.difference(DateTime.now());
+            final safe = remaining.isNegative ? Duration.zero : remaining;
+            return AlertDialog(
+              title: Row(
+                children: [
+                  const Expanded(child: Text('ライブカウンター')),
+                  TextButton(
+                    onPressed: () async {
+                      await _api.dismissLiveCounter(id);
+                      if (ctx.mounted) Navigator.pop(ctx);
+                      await _loadActivity();
+                    },
+                    child: const Text('これ以降表示しない'),
+                  ),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    counter['title']?.toString() ?? '',
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    '${safe.inDays}日 ${safe.inHours % 24}時間 ${safe.inMinutes % 60}分 ${safe.inSeconds % 60}秒',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: _themeColor,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${counter['event_date']} ${counter['event_time'] ?? ''}',
+                  ),
+                  if (counter['location_name']?.toString().isNotEmpty == true)
+                    Text(counter['location_name'].toString()),
+                  if (counter['memo']?.toString().isNotEmpty == true)
+                    Text(counter['memo'].toString()),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+      break;
+    }
+  }
+
+  Widget _buildLiveCounterTab() => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      Row(
+        children: [
+          const Expanded(
+            child: Text(
+              'ライブカウンター',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ),
+          IconButton(
+            tooltip: 'カウントダウン表示期間',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: _showCountdownSettingDialog,
+          ),
+          FilledButton.icon(
+            onPressed: _showLiveCounterDialog,
+            icon: const Icon(Icons.add),
+            label: const Text('追加'),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      if (_liveCounters.isEmpty)
+        const Card(child: ListTile(title: Text('カウンターはまだありません'))),
+      ..._liveCounters.map((counter) {
+        final lat = (counter['lat'] as num?)?.toDouble();
+        final lng = (counter['lng'] as num?)?.toDouble();
+        final venue = counter['location_name']?.toString() ?? '';
+        return Card(
+          child: ListTile(
+            title: Text(counter['title']?.toString() ?? ''),
+            subtitle: Text(
+              '${counter['event_date']}${counter['event_time'] != null ? ' ${counter['event_time']}' : ''}${venue.isNotEmpty ? '\n$venue' : ''}',
+            ),
+            isThreeLine: venue.isNotEmpty,
+            onTap: lat == null || lng == null
+                ? null
+                : () {
+                    setState(() => _tabIndex = 1);
+                    _globeController.flyTo(lat, lng, zoom: 14);
+                    _showLocationInfoSheet(lat, lng, featureName: venue);
+                  },
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.edit),
+                  onPressed: () => _showLiveCounterDialog(counter: counter),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () async {
+                    await _api.deleteLiveCounter(
+                      (counter['id'] as num).toInt(),
+                    );
+                    await _loadActivity();
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+    ],
   );
 
   Widget _buildSettingsTab() => Container(
@@ -980,7 +1461,16 @@ class _OshiMapAppState extends State<OshiMapApp> {
       title: 'OshiMap',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: _themeColor),
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: const Color(0xFF080B16),
+        canvasColor: const Color(0xFF11172B),
+        cardColor: const Color(0xFF18203C),
+        dividerColor: const Color(0x1AFFFFFF),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: _themeColor,
+          brightness: Brightness.dark,
+          surface: const Color(0xFF11172B),
+        ).copyWith(primary: _themeColor, secondary: _themeColor),
         useMaterial3: true,
         fontFamily: 'Noto Sans JP',
         fontFamilyFallback: const [
@@ -1551,6 +2041,11 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   int _todoSegment = 0;
   String _todoSort = '期限日';
   bool _mapManuallyDragged = false;
+  bool _isOpeningLocationSheet = false;
+  DateTime? _lastLocationSheetAt;
+  double? _lastLocationSheetLat;
+  double? _lastLocationSheetLng;
+  List<JsonMap> _liveCounters = [];
 
   Future<T?> _runDurationAwareAction<T>(
     Future<T> Function() action, {
@@ -1742,6 +2237,20 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     String featureName = '',
     String featureCategory = '',
   }) async {
+    final now = DateTime.now();
+    if (_isOpeningLocationSheet ||
+        (_lastLocationSheetLat != null &&
+            (lat - _lastLocationSheetLat!).abs() < 0.00001 &&
+            (lng - _lastLocationSheetLng!).abs() < 0.00001 &&
+            _lastLocationSheetAt != null &&
+            now.difference(_lastLocationSheetAt!) <
+                const Duration(milliseconds: 700))) {
+      return;
+    }
+    _isOpeningLocationSheet = true;
+    _lastLocationSheetAt = now;
+    _lastLocationSheetLat = lat;
+    _lastLocationSheetLng = lng;
     setState(() => _isModalOpen = true);
     final nearby = _combinedMarkers.where((pin) {
       final pinLat = (pin['latitude'] as num?)?.toDouble();
@@ -1753,6 +2262,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     }).toList();
     String? reverseLabel;
     List<JsonMap> nearbyPlaces = const <JsonMap>[];
+    JsonMap richInfo = const <String, dynamic>{};
     bool sheetLookupStarted = false;
     await showModalBottomSheet<void>(
       context: context,
@@ -1766,10 +2276,16 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
             unawaited(() async {
               final label = await widget.api.reverseGeocode(lat, lng);
               final places = await widget.api.searchNearbyPlaces(lat, lng);
+              final rich = await widget.api.fetchPlaceRichInfo(
+                lat,
+                lng,
+                hintName: featureName,
+              );
               if (!sheetContext.mounted) return;
               setSheetState(() {
                 reverseLabel = label;
                 nearbyPlaces = places;
+                richInfo = rich;
               });
             }());
           }
@@ -1800,7 +2316,41 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                     const SizedBox(height: 8),
                     Chip(
                       label: Text(featureCategory),
-                      backgroundColor: widget.themeColor.withValues(alpha: 0.18),
+                      backgroundColor: widget.themeColor.withValues(
+                        alpha: 0.18,
+                      ),
+                    ),
+                  ],
+                  if ((richInfo['photos'] as List<dynamic>? ?? const [])
+                      .isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 180,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: (richInfo['photos'] as List<dynamic>).length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        itemBuilder: (_, i) => ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: Image.network(
+                            (richInfo['photos'] as List<dynamic>)[i].toString(),
+                            width: 280,
+                            height: 180,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if ((richInfo['categories'] as List<dynamic>? ?? const [])
+                      .isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      children: (richInfo['categories'] as List<dynamic>)
+                          .take(6)
+                          .map((e) => Chip(label: Text(e.toString())))
+                          .toList(),
                     ),
                   ],
                   const SizedBox(height: 12),
@@ -1809,7 +2359,21 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 4),
-                  Text(reverseLabel ?? '住所を確認中…'),
+                  Text(
+                    (richInfo['address']?.toString().isNotEmpty == true
+                            ? richInfo['address'].toString()
+                            : reverseLabel) ??
+                        '住所を確認中…',
+                  ),
+                  if (richInfo['opening_hours']?.toString().isNotEmpty ==
+                      true) ...[
+                    const SizedBox(height: 8),
+                    Text('営業時間: ${richInfo['opening_hours']}'),
+                  ],
+                  if (richInfo['phone']?.toString().isNotEmpty == true)
+                    Text('電話: ${richInfo['phone']}'),
+                  if (richInfo['website']?.toString().isNotEmpty == true)
+                    Text('Web: ${richInfo['website']}'),
                   const SizedBox(height: 12),
                   const Text(
                     '周辺の建物・ランドマーク・駅・POI',
@@ -1880,6 +2444,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         },
       ),
     );
+    _isOpeningLocationSheet = false;
     if (mounted) setState(() => _isModalOpen = false);
   }
 
@@ -2024,15 +2589,20 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     }
   }
 
+  void _showCountdownPopupIfNeededMain() {}
+
   Future<void> _loadActivity() async {
     try {
       final todos = await widget.api.getTodos(groupId: _activeGroupId);
       final expenses = await widget.api.getExpenses();
+      final counters = await widget.api.getLiveCounters();
       if (!mounted) return;
       setState(() {
         _todos = todos;
         _expenses = expenses;
+        _liveCounters = counters;
       });
+      _showCountdownPopupIfNeededMain();
     } catch (e) {
       _showError(e);
     }
@@ -2364,6 +2934,32 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                OshiGroupCarousel(
+                  groups: _groups,
+                  activeGroupId: groupId,
+                  themeColor: widget.themeColor,
+                  onSelected: (group) async {
+                    final value = (group['id'] as num).toInt();
+                    setDialogState(() {
+                      groupId = value;
+                      memberId = null;
+                      members = [];
+                      loading = true;
+                    });
+                    try {
+                      final fetched = await widget.api.getGroupMembers(value);
+                      if (!dialogContext.mounted || groupId != value) return;
+                      setDialogState(() {
+                        members = fetched;
+                        loading = false;
+                      });
+                    } catch (_) {
+                      if (dialogContext.mounted)
+                        setDialogState(() => loading = false);
+                    }
+                  },
+                ),
+                const SizedBox(height: 8),
                 if (oshi == null)
                   DropdownButtonFormField<int>(
                     initialValue: groupId,
@@ -3026,7 +3622,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   }
 
   Future<void> _showTodoDialog() async {
-    final groupId = _activeGroupId ?? (_groups.isEmpty ? null : (_groups.first['id'] as num).toInt());
+    final groupId =
+        _activeGroupId ??
+        (_groups.isEmpty ? null : (_groups.first['id'] as num).toInt());
     if (groupId == null) return;
     final titleCtrl = TextEditingController();
     final memoCtrl = TextEditingController();
@@ -3059,7 +3657,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                       await widget.api.createTodo(
                         groupId: selectedGroupId,
                         title: titleCtrl.text.trim(),
-                        dueDate: hasDueDate ? dueDate?.toIso8601String().split('T').first : null,
+                        dueDate: hasDueDate
+                            ? dueDate?.toIso8601String().split('T').first
+                            : null,
                         dueTime: hasDueTime && dueTime != null
                             ? '${dueTime!.hour.toString().padLeft(2, '0')}:${dueTime!.minute.toString().padLeft(2, '0')}'
                             : null,
@@ -3080,12 +3680,18 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                     _groupedTodoCard([
                       TextField(
                         controller: titleCtrl,
-                        decoration: const InputDecoration(border: InputBorder.none, hintText: 'タイトル'),
+                        decoration: const InputDecoration(
+                          border: InputBorder.none,
+                          hintText: 'タイトル',
+                        ),
                       ),
                       const Divider(height: 1),
                       TextField(
                         controller: memoCtrl,
-                        decoration: const InputDecoration(border: InputBorder.none, hintText: 'メモ'),
+                        decoration: const InputDecoration(
+                          border: InputBorder.none,
+                          hintText: 'メモ',
+                        ),
                         maxLines: 3,
                       ),
                     ]),
@@ -3093,23 +3699,36 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                     _groupedTodoCard([
                       DropdownButtonFormField<int>(
                         initialValue: selectedGroupId,
-                        decoration: const InputDecoration(border: InputBorder.none, labelText: '推しグループ'),
-                        items: _groups.map((g) => DropdownMenuItem<int>(
-                          value: (g['id'] as num).toInt(),
-                          child: Text(g['name'].toString()),
-                        )).toList(),
-                        onChanged: (v) => setSheetState(() => selectedGroupId = v ?? selectedGroupId),
+                        decoration: const InputDecoration(
+                          border: InputBorder.none,
+                          labelText: '推しグループ',
+                        ),
+                        items: _groups
+                            .map(
+                              (g) => DropdownMenuItem<int>(
+                                value: (g['id'] as num).toInt(),
+                                child: Text(g['name'].toString()),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) => setSheetState(
+                          () => selectedGroupId = v ?? selectedGroupId,
+                        ),
                       ),
                       const Divider(height: 1),
                       DropdownButtonFormField<String>(
                         initialValue: priority,
-                        decoration: const InputDecoration(border: InputBorder.none, labelText: '優先度'),
+                        decoration: const InputDecoration(
+                          border: InputBorder.none,
+                          labelText: '優先度',
+                        ),
                         items: const [
                           DropdownMenuItem(value: 'HIGH', child: Text('高')),
                           DropdownMenuItem(value: 'MEDIUM', child: Text('中')),
                           DropdownMenuItem(value: 'LOW', child: Text('低')),
                         ],
-                        onChanged: (v) => setSheetState(() => priority = v ?? 'MEDIUM'),
+                        onChanged: (v) =>
+                            setSheetState(() => priority = v ?? 'MEDIUM'),
                       ),
                     ]),
                     const SizedBox(height: 16),
@@ -3126,10 +3745,11 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                               firstDate: DateTime(2020),
                               lastDate: DateTime(2100),
                             );
-                            if (date != null) setSheetState(() {
-                              dueDate = date;
-                              hasDueDate = true;
-                            });
+                            if (date != null)
+                              setSheetState(() {
+                                dueDate = date;
+                                hasDueDate = true;
+                              });
                           } else {
                             setSheetState(() => hasDueDate = false);
                           }
@@ -3145,10 +3765,11 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                               context: ctx,
                               initialTime: dueTime ?? TimeOfDay.now(),
                             );
-                            if (time != null) setSheetState(() {
-                              dueTime = time;
-                              hasDueTime = true;
-                            });
+                            if (time != null)
+                              setSheetState(() {
+                                dueTime = time;
+                                hasDueTime = true;
+                              });
                           } else {
                             setSheetState(() => hasDueTime = false);
                           }
@@ -3655,7 +4276,11 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       todos = todos.where((t) => t['is_completed'] == true).toList();
     }
     if (_todoSort == 'タイトル (A–Z)') {
-      todos.sort((a, b) => (a['title'] ?? '').toString().compareTo((b['title'] ?? '').toString()));
+      todos.sort(
+        (a, b) => (a['title'] ?? '').toString().compareTo(
+          (b['title'] ?? '').toString(),
+        ),
+      );
     } else {
       todos.sort((a, b) {
         final ad = a['due_date']?.toString();
@@ -3677,9 +4302,12 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         final d = DateTime.tryParse(date);
         if (d != null) {
           final dd = DateTime(d.year, d.month, d.day);
-          if (dd == today) section = '今日が期限';
-          else if (dd == tomorrow) section = '明日が期限';
-          else section = '${d.month}月${d.day}日期限';
+          if (dd == today)
+            section = '今日が期限';
+          else if (dd == tomorrow)
+            section = '明日が期限';
+          else
+            section = '${d.month}月${d.day}日期限';
         }
       }
       sections.putIfAbsent(section, () => []).add(todo);
@@ -3696,16 +4324,29 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   child: CupertinoSlidingSegmentedControl<int>(
                     groupValue: _todoSegment,
                     children: const {
-                      0: Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('未完了')),
-                      1: Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('重要')),
-                      2: Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('完了')),
+                      0: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8),
+                        child: Text('未完了'),
+                      ),
+                      1: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8),
+                        child: Text('重要'),
+                      ),
+                      2: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8),
+                        child: Text('完了'),
+                      ),
                     },
-                    onValueChanged: (v) => setState(() => _todoSegment = v ?? 0),
+                    onValueChanged: (v) =>
+                        setState(() => _todoSegment = v ?? 0),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Ink(
-                  decoration: BoxDecoration(color: widget.themeColor, shape: BoxShape.circle),
+                  decoration: BoxDecoration(
+                    color: widget.themeColor,
+                    shape: BoxShape.circle,
+                  ),
                   child: IconButton(
                     tooltip: '追加',
                     onPressed: _showTodoDialog,
@@ -3719,14 +4360,20 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
-                const Text('並べ替え', style: TextStyle(fontWeight: FontWeight.w600)),
+                const Text(
+                  '並べ替え',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
                 const Spacer(),
                 DropdownButton<String>(
                   value: _todoSort,
                   underline: const SizedBox(),
                   items: const [
                     DropdownMenuItem(value: '期限日', child: Text('期限日')),
-                    DropdownMenuItem(value: 'タイトル (A–Z)', child: Text('タイトル (A–Z)')),
+                    DropdownMenuItem(
+                      value: 'タイトル (A–Z)',
+                      child: Text('タイトル (A–Z)'),
+                    ),
                   ],
                   onChanged: (v) => setState(() => _todoSort = v ?? '期限日'),
                 ),
@@ -3740,108 +4387,162 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                 return [
                   Padding(
                     padding: const EdgeInsets.only(top: 12, bottom: 6),
-                    child: Text(entry.key, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black54)),
+                    child: Text(
+                      entry.key,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black54,
+                      ),
+                    ),
                   ),
                   _groupedTodoCard([
                     for (var i = 0; i < entry.value.length; i++) ...[
                       if (i > 0) const Divider(height: 1),
-                      Builder(builder: (context) {
-                        final todo = entry.value[i];
-                        final completed = todo['is_completed'] == true;
-                        final priority = todo['priority']?.toString() ?? 'MEDIUM';
-                        final priorityLabel = priority == 'HIGH' ? '高' : priority == 'LOW' ? '低' : '中';
-                        final colorHex = todo['group_theme_color_hex']?.toString() ?? '#FF69B4';
-                        final groupColor = hexToColor(colorHex);
-                        return ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: InkWell(
-                            onTap: () async {
-                              await widget.api.toggleTodo(todo['id'] as int);
-                              await _loadActivity();
-                            },
-                            child: Icon(completed ? Icons.check_circle : Icons.radio_button_unchecked,
-                              color: completed ? widget.themeColor : Colors.grey),
-                          ),
-                          title: Text(
-                            todo['title']?.toString() ?? '',
-                            style: TextStyle(
-                              decoration: completed ? TextDecoration.lineThrough : null,
-                              color: completed ? Colors.grey : Colors.black,
+                      Builder(
+                        builder: (context) {
+                          final todo = entry.value[i];
+                          final completed = todo['is_completed'] == true;
+                          final priority =
+                              todo['priority']?.toString() ?? 'MEDIUM';
+                          final priorityLabel = priority == 'HIGH'
+                              ? '高'
+                              : priority == 'LOW'
+                              ? '低'
+                              : '中';
+                          final colorHex =
+                              todo['group_theme_color_hex']?.toString() ??
+                              '#FF69B4';
+                          final groupColor = hexToColor(colorHex);
+                          return ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: InkWell(
+                              onTap: () async {
+                                await widget.api.toggleTodo(todo['id'] as int);
+                                await _loadActivity();
+                              },
+                              child: Icon(
+                                completed
+                                    ? Icons.check_circle
+                                    : Icons.radio_button_unchecked,
+                                color: completed
+                                    ? widget.themeColor
+                                    : Colors.grey,
+                              ),
                             ),
-                          ),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(todo['memo']?.toString() ?? '',
-                                maxLines: 1, overflow: TextOverflow.ellipsis),
-                              const SizedBox(height: 4),
-                              Wrap(
-                                spacing: 6,
-                                children: [
-                                  if (todo['due_date'] != null)
-                                    Chip(label: Text(todo['due_date'].toString()), visualDensity: VisualDensity.compact),
-                                  if (todo['due_time'] != null)
-                                    Chip(label: Text(todo['due_time'].toString()), visualDensity: VisualDensity.compact),
-                                  Chip(label: Text(priorityLabel), visualDensity: VisualDensity.compact),
-                                  Chip(
-                                    label: Text(todo['group_name']?.toString() ?? ''),
-                                    backgroundColor: groupColor.withValues(alpha: 0.18),
-                                    visualDensity: VisualDensity.compact,
-                                  ),
-                                ],
+                            title: Text(
+                              todo['title']?.toString() ?? '',
+                              style: TextStyle(
+                                decoration: completed
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                                color: completed ? Colors.grey : Colors.black,
                               ),
-                            ],
-                          ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                icon: Icon(todo['is_favorite'] == true ? Icons.star : Icons.star_border,
-                                  color: todo['is_favorite'] == true ? Colors.amber : Colors.grey),
-                                onPressed: () async {
-                                  await widget.api.updateTodo(
-                                    todoId: (todo['id'] as num).toInt(),
-                                    groupId: (todo['group_id'] as num).toInt(),
-                                    title: todo['title'].toString(),
-                                    dueDate: todo['due_date']?.toString(),
-                                    dueTime: todo['due_time']?.toString(),
-                                    memo: todo['memo']?.toString(),
-                                    priority: priority,
-                                    isFavorite: todo['is_favorite'] != true,
-                                    isCompleted: completed,
-                                  );
-                                  await _loadActivity();
-                                },
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.more_horiz),
-                                onPressed: () async {
-                                  await showCupertinoModalPopup<void>(
-                                    context: context,
-                                    builder: (ctx) => CupertinoActionSheet(
-                                      actions: [
-                                        CupertinoActionSheetAction(
-                                          isDestructiveAction: true,
-                                          onPressed: () async {
-                                            Navigator.pop(ctx);
-                                            await widget.api.deleteTodo((todo['id'] as num).toInt());
-                                            await _loadActivity();
-                                          },
-                                          child: const Text('削除'),
+                            ),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  todo['memo']?.toString() ?? '',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 4),
+                                Wrap(
+                                  spacing: 6,
+                                  children: [
+                                    if (todo['due_date'] != null)
+                                      Chip(
+                                        label: Text(
+                                          todo['due_date'].toString(),
                                         ),
-                                      ],
-                                      cancelButton: CupertinoActionSheetAction(
-                                        onPressed: () => Navigator.pop(ctx),
-                                        child: const Text('キャンセル'),
+                                        visualDensity: VisualDensity.compact,
                                       ),
+                                    if (todo['due_time'] != null)
+                                      Chip(
+                                        label: Text(
+                                          todo['due_time'].toString(),
+                                        ),
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                    Chip(
+                                      label: Text(priorityLabel),
+                                      visualDensity: VisualDensity.compact,
                                     ),
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                        );
-                      }),
+                                    Chip(
+                                      label: Text(
+                                        todo['group_name']?.toString() ?? '',
+                                      ),
+                                      backgroundColor: groupColor.withValues(
+                                        alpha: 0.18,
+                                      ),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon: Icon(
+                                    todo['is_favorite'] == true
+                                        ? Icons.star
+                                        : Icons.star_border,
+                                    color: todo['is_favorite'] == true
+                                        ? Colors.amber
+                                        : Colors.grey,
+                                  ),
+                                  onPressed: () async {
+                                    await widget.api.updateTodo(
+                                      todoId: (todo['id'] as num).toInt(),
+                                      groupId: (todo['group_id'] as num)
+                                          .toInt(),
+                                      title: todo['title'].toString(),
+                                      dueDate: todo['due_date']?.toString(),
+                                      dueTime: todo['due_time']?.toString(),
+                                      memo: todo['memo']?.toString(),
+                                      priority: priority,
+                                      isFavorite: todo['is_favorite'] != true,
+                                      isCompleted: completed,
+                                    );
+                                    await _loadActivity();
+                                  },
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.more_horiz),
+                                  onPressed: () async {
+                                    await showCupertinoModalPopup<void>(
+                                      context: context,
+                                      builder: (ctx) => CupertinoActionSheet(
+                                        actions: [
+                                          CupertinoActionSheetAction(
+                                            isDestructiveAction: true,
+                                            onPressed: () async {
+                                              Navigator.pop(ctx);
+                                              await widget.api.deleteTodo(
+                                                (todo['id'] as num).toInt(),
+                                              );
+                                              await _loadActivity();
+                                            },
+                                            child: const Text('削除'),
+                                          ),
+                                        ],
+                                        cancelButton:
+                                            CupertinoActionSheetAction(
+                                              onPressed: () =>
+                                                  Navigator.pop(ctx),
+                                              child: const Text('キャンセル'),
+                                            ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                     ],
                   ]),
                 ];
@@ -4601,6 +5302,18 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                 ),
               ),
             ),
+            ButtonSegment<int>(
+              value: 4,
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'ライブカウンター',
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(fontSize: 11.5),
+                ),
+              ),
+            ),
           ],
           selected: {_oshiActivityTab},
           onSelectionChanged: (values) =>
@@ -4614,6 +5327,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               _buildTodoTab(),
               _buildExpenseTab(),
               _buildRankingTab(),
+              _buildLiveCounterTabMain(),
             ],
           ),
         ),
@@ -4621,11 +5335,70 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     ),
   );
 
+  Future<void> _showCountdownSettingDialogMain() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('カウントダウン表示期間'),
+        children: const [
+          SimpleDialogOption(child: Text('数ヶ月前')),
+          SimpleDialogOption(child: Text('数週間前')),
+          SimpleDialogOption(child: Text('数日前')),
+          SimpleDialogOption(child: Text('数時間前')),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLiveCounterTabMain() => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      Row(
+        children: [
+          const Expanded(
+            child: Text(
+              'ライブカウンター',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ),
+          IconButton(
+            onPressed: _showCountdownSettingDialogMain,
+            icon: const Icon(Icons.settings_outlined),
+          ),
+          const FilledButton(onPressed: null, child: Text('追加')),
+        ],
+      ),
+      if (_liveCounters.isEmpty)
+        const Card(child: ListTile(title: Text('カウンターはまだありません'))),
+    ],
+  );
+
   Widget _buildSettingsTab() => Container(
     decoration: _wallpaperDecoration(),
     child: ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       children: [
+        OshiGroupCarousel(
+          groups: _groups,
+          activeGroupId: _activeGroupId,
+          themeColor: widget.themeColor,
+          onSelected: (group) {
+            JsonMap? oshi;
+            for (final item in _userOshis) {
+              if (item['group_id'] == group['id']) oshi = item;
+            }
+            _selectOshi(oshi);
+          },
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.timer_outlined),
+            title: const Text('カウントダウン表示期間'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _showCountdownSettingDialogMain,
+          ),
+        ),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -5142,7 +5915,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                             controller: _globeController,
                             initialLat: _currentLat ?? _homeLat ?? 35.6812,
                             initialLng: _currentLng ?? _homeLng ?? 139.7671,
-                            initialZoom: (_currentLat != null || _homeLat != null)
+                            initialZoom:
+                                (_currentLat != null || _homeLat != null)
                                 ? 13.5
                                 : 13.0,
                             pins: _combinedMarkers,
@@ -5155,13 +5929,14 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                             interactive: !_isModalOpen,
                             onMapTap: (lat, lng) =>
                                 _showLocationInfoSheet(lat, lng),
-                            onFeatureTap: (lat, lng, featureName, featureCategory) =>
-                                _showLocationInfoSheet(
-                                  lat,
-                                  lng,
-                                  featureName: featureName,
-                                  featureCategory: featureCategory,
-                                ),
+                            onFeatureTap:
+                                (lat, lng, featureName, featureCategory) =>
+                                    _showLocationInfoSheet(
+                                      lat,
+                                      lng,
+                                      featureName: featureName,
+                                      featureCategory: featureCategory,
+                                    ),
                             onPinTap: (pin) => _showPinDetail(pin),
                             onInteractionStart: () {
                               _mapManuallyDragged = true;

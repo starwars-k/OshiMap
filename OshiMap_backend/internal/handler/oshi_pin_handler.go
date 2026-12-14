@@ -47,7 +47,7 @@ func (h *OshiPinHandler) GetAppConfig(c *gin.Context) {
 // 1. グループ＆メンバー一覧取得
 func (h *OshiPinHandler) GetGroups(c *gin.Context) {
 	ctx := context.Background()
-	rows, err := h.Pool.Query(ctx, `SELECT id, name, agency_category, theme_color_hex FROM oshi_groups ORDER BY id ASC`)
+	rows, err := h.Pool.Query(ctx, `SELECT id, name, agency_category, theme_color_hex, COALESCE(icon_url,'') FROM oshi_groups ORDER BY id ASC`)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch groups"})
 		return
@@ -57,14 +57,15 @@ func (h *OshiPinHandler) GetGroups(c *gin.Context) {
 	result := make([]gin.H, 0)
 	for rows.Next() {
 		var id int64
-		var name, color string
+		var name, color, iconURL string
 		var category *string
-		if err := rows.Scan(&id, &name, &category, &color); err == nil {
+		if err := rows.Scan(&id, &name, &category, &color, &iconURL); err == nil {
 			result = append(result, gin.H{
 				"id":              id,
 				"name":            name,
 				"agency_category": category,
 				"theme_color_hex": color,
+				"icon_url":        iconURL,
 			})
 		}
 	}
@@ -72,10 +73,44 @@ func (h *OshiPinHandler) GetGroups(c *gin.Context) {
 }
 
 type RealGroupCandidate struct {
-	Name          string `json:"name"`
-	Summary       string `json:"summary"`
-	SourceURL     string `json:"source_url"`
+	Name            string `json:"name"`
+	Summary         string `json:"summary"`
+	SourceURL       string `json:"source_url"`
+	IconURL         string `json:"icon_url"`
 	ExistingGroupID *int64 `json:"existing_group_id,omitempty"`
+}
+
+func fetchWikipediaThumbnail(ctx context.Context, name string) string {
+	apiURL := "https://ja.wikipedia.org/w/api.php?action=query&format=json&prop=pageimages&piprop=thumbnail&pithumbsize=300&titles=" + url.QueryEscape(name)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, apiURL, nil)
+	if err != nil {
+		return ""
+	}
+	req.Header.Set("User-Agent", "OshiMap/1.0")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return ""
+	}
+	defer res.Body.Close()
+	var data struct {
+		Query struct {
+			Pages map[string]struct {
+				Thumbnail struct {
+					Source string `json:"source"`
+				} `json:"thumbnail"`
+			} `json:"pages"`
+		} `json:"query"`
+	}
+	body, _ := io.ReadAll(res.Body)
+	if json.Unmarshal(body, &data) != nil {
+		return ""
+	}
+	for _, page := range data.Query.Pages {
+		if page.Thumbnail.Source != "" {
+			return page.Thumbnail.Source
+		}
+	}
+	return ""
 }
 
 func (h *OshiPinHandler) SearchRealGroups(c *gin.Context) {
@@ -87,19 +122,19 @@ func (h *OshiPinHandler) SearchRealGroups(c *gin.Context) {
 	candidates := make([]RealGroupCandidate, 0)
 	seen := map[string]bool{}
 	rows, err := h.Pool.Query(c.Request.Context(),
-		`SELECT id, name, COALESCE(summary,'') FROM oshi_groups
+		`SELECT id, name, COALESCE(summary,''), COALESCE(icon_url,'') FROM oshi_groups
 		 WHERE LOWER(name) LIKE LOWER($1) OR LOWER(COALESCE(summary,'')) LIKE LOWER($1)
 		 ORDER BY name LIMIT 8`, "%"+q+"%")
 	if err == nil {
 		defer rows.Close()
 		for rows.Next() {
 			var id int64
-			var name, summary string
-			if rows.Scan(&id, &name, &summary) == nil {
+			var name, summary, iconURL string
+			if rows.Scan(&id, &name, &summary, &iconURL) == nil {
 				key := strings.ToLower(strings.TrimSpace(name))
 				if !seen[key] {
 					seen[key] = true
-					candidates = append(candidates, RealGroupCandidate{Name: name, Summary: summary, SourceURL: "", ExistingGroupID: &id})
+					candidates = append(candidates, RealGroupCandidate{Name: name, Summary: summary, IconURL: iconURL, SourceURL: "", ExistingGroupID: &id})
 				}
 			}
 		}
@@ -135,6 +170,7 @@ func (h *OshiPinHandler) SearchRealGroups(c *gin.Context) {
 					candidates = append(candidates, RealGroupCandidate{
 						Name: name, Summary: strings.TrimSpace(summary),
 						SourceURL: "https://ja.wikipedia.org/wiki/" + url.PathEscape(name),
+						IconURL:   fetchWikipediaThumbnail(c.Request.Context(), name),
 					})
 				}
 			}
@@ -147,6 +183,7 @@ type CreateRealGroupRequest struct {
 	Name       string `json:"name" binding:"required"`
 	ThemeColor string `json:"theme_color"`
 	Summary    string `json:"summary"`
+	IconURL    string `json:"icon_url"`
 }
 
 func (h *OshiPinHandler) CreateRealGroup(c *gin.Context) {
@@ -168,7 +205,13 @@ func (h *OshiPinHandler) CreateRealGroup(c *gin.Context) {
 	err := h.Pool.QueryRow(c.Request.Context(),
 		`SELECT id FROM oshi_groups WHERE LOWER(name)=LOWER($1) LIMIT 1`, name).Scan(&existingID)
 	if err == nil {
-		c.JSON(http.StatusOK, gin.H{"id": existingID, "name": name, "theme_color_hex": color})
+		iconURL := strings.TrimSpace(req.IconURL)
+		if iconURL == "" {
+			iconURL = fetchWikipediaThumbnail(c.Request.Context(), name)
+		}
+		_, _ = h.Pool.Exec(c.Request.Context(), `UPDATE oshi_groups SET theme_color_hex=$1, summary=$2, icon_url=$3 WHERE id=$4`,
+			color, strings.TrimSpace(req.Summary), iconURL, existingID)
+		c.JSON(http.StatusOK, gin.H{"id": existingID, "name": name, "theme_color_hex": color, "summary": req.Summary, "icon_url": iconURL})
 		return
 	}
 
@@ -181,7 +224,9 @@ func (h *OshiPinHandler) CreateRealGroup(c *gin.Context) {
 		defer res.Body.Close()
 		var data struct {
 			Query struct {
-				Search []struct{ Title string `json:"title"` } `json:"search"`
+				Search []struct {
+					Title string `json:"title"`
+				} `json:"search"`
 			} `json:"query"`
 		}
 		body, _ := io.ReadAll(res.Body)
@@ -206,9 +251,13 @@ func (h *OshiPinHandler) CreateRealGroup(c *gin.Context) {
 	}
 	defer tx.Rollback(c.Request.Context())
 	var id int64
+	iconURL := strings.TrimSpace(req.IconURL)
+	if iconURL == "" {
+		iconURL = fetchWikipediaThumbnail(c.Request.Context(), name)
+	}
 	err = tx.QueryRow(c.Request.Context(),
-		`INSERT INTO oshi_groups (name, theme_color_hex, summary)
-		 VALUES ($1,$2,$3) RETURNING id`, name, color, req.Summary).Scan(&id)
+		`INSERT INTO oshi_groups (name, theme_color_hex, summary, icon_url)
+		 VALUES ($1,$2,$3,$4) RETURNING id`, name, color, req.Summary, iconURL).Scan(&id)
 	if err != nil {
 		c.JSON(http.StatusConflict, gin.H{"error": "Group already exists or could not be created"})
 		return
@@ -221,7 +270,7 @@ func (h *OshiPinHandler) CreateRealGroup(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create group"})
 		return
 	}
-	c.JSON(http.StatusCreated, gin.H{"id": id, "name": name, "theme_color_hex": color, "summary": req.Summary})
+	c.JSON(http.StatusCreated, gin.H{"id": id, "name": name, "theme_color_hex": color, "summary": req.Summary, "icon_url": iconURL})
 }
 
 func (h *OshiPinHandler) GetGroupMembers(c *gin.Context) {

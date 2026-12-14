@@ -408,7 +408,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                       IconButton(
                         tooltip: '現在地',
                         onPressed: () async {
-                          final pos = await GlobeMapController.getCurrentPosition();
+                          final pos =
+                              await GlobeMapController.getCurrentPosition();
                           if (pos != null) {
                             lat = pos.lat;
                             lng = pos.lng;
@@ -429,22 +430,32 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   SizedBox(
                     height: 120,
                     child: ListView(
-                      children: results.map((r) => ListTile(
-                        title: Text(r['name'].toString()),
-                        subtitle: Text(r['subtitle']?.toString() ?? ''),
-                        onTap: () {
-                          lat = (r['lat'] as num).toDouble();
-                          lng = (r['lng'] as num).toDouble();
-                          selected = {
-                            'name': r['name'].toString(),
-                            'area': r['subtitle']?.toString().split(',').last.trim() ?? '',
-                            'lat': lat,
-                            'lng': lng,
-                          };
-                          controller.flyTo(lat, lng, zoom: 14);
-                          setState(() {});
-                        },
-                      )).toList(),
+                      children: results
+                          .map(
+                            (r) => ListTile(
+                              title: Text(r['name'].toString()),
+                              subtitle: Text(r['subtitle']?.toString() ?? ''),
+                              onTap: () {
+                                lat = (r['lat'] as num).toDouble();
+                                lng = (r['lng'] as num).toDouble();
+                                selected = {
+                                  'name': r['name'].toString(),
+                                  'area':
+                                      r['subtitle']
+                                          ?.toString()
+                                          .split(',')
+                                          .last
+                                          .trim() ??
+                                      '',
+                                  'lat': lat,
+                                  'lng': lng,
+                                };
+                                controller.flyTo(lat, lng, zoom: 14);
+                                setState(() {});
+                              },
+                            ),
+                          )
+                          .toList(),
                     ),
                   ),
                 Expanded(
@@ -460,9 +471,18 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                     onMapTap: (tapLat, tapLng) async {
                       lat = tapLat;
                       lng = tapLng;
-                      final resolved = await widget.api.reverseGeocodeMap(lat, lng);
-                      selected = resolved ??
-                          {'name': '選択した場所', 'area': '', 'lat': lat, 'lng': lng};
+                      final resolved = await widget.api.reverseGeocodeMap(
+                        lat,
+                        lng,
+                      );
+                      selected =
+                          resolved ??
+                          {
+                            'name': '選択した場所',
+                            'area': '',
+                            'lat': lat,
+                            'lng': lng,
+                          };
                       setState(() {});
                     },
                     onPinTap: (_) {},
@@ -521,9 +541,11 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                     final picked = await _showOshipediaMapPicker();
                     if (picked != null) {
                       final area = picked['area']?.toString();
-                      tc[2].text = (picked['name']?.toString().isNotEmpty == true
-                          ? picked['name'].toString()
-                          : area) ?? '';
+                      tc[2].text =
+                          (picked['name']?.toString().isNotEmpty == true
+                              ? picked['name'].toString()
+                              : area) ??
+                          '';
                     }
                   },
                   icon: const Icon(Icons.map),
@@ -837,7 +859,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     _keys['3'] = k3;
     _keys['4'] = k4;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFF080B16),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
@@ -855,7 +877,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
                 decoration: TextDecoration.underline,
-                color: Colors.black,
+                color: const Color(0xFFF8FAFC),
               ),
             ),
             const SizedBox(height: 8),

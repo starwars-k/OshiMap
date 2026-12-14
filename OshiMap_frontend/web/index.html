@@ -86,6 +86,11 @@
             new ResizeObserver(() => map.resize()).observe(div);
             map.on('click', (e) => {
               if (e.originalEvent && e.originalEvent.target && e.originalEvent.target.closest('.oshi-pin-marker')) return;
+              const now = Date.now();
+              if (map.__oshiLastClick && now - map.__oshiLastClick.time < 350 &&
+                  Math.abs(map.__oshiLastClick.lat - e.lngLat.lat) < 0.00001 &&
+                  Math.abs(map.__oshiLastClick.lng - e.lngLat.lng) < 0.00001) return;
+              map.__oshiLastClick = { time: now, lat: e.lngLat.lat, lng: e.lngLat.lng };
               const features = map.queryRenderedFeatures(e.point);
               let featureName = '';
               let featureCategory = '';
