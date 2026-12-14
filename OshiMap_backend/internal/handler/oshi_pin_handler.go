@@ -2,10 +2,14 @@ package handler
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -65,6 +69,159 @@ func (h *OshiPinHandler) GetGroups(c *gin.Context) {
 		}
 	}
 	c.JSON(http.StatusOK, result)
+}
+
+type RealGroupCandidate struct {
+	Name          string `json:"name"`
+	Summary       string `json:"summary"`
+	SourceURL     string `json:"source_url"`
+	ExistingGroupID *int64 `json:"existing_group_id,omitempty"`
+}
+
+func (h *OshiPinHandler) SearchRealGroups(c *gin.Context) {
+	q := strings.TrimSpace(c.Query("q"))
+	if q == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "q is required"})
+		return
+	}
+	candidates := make([]RealGroupCandidate, 0)
+	seen := map[string]bool{}
+	rows, err := h.Pool.Query(c.Request.Context(),
+		`SELECT id, name, COALESCE(summary,'') FROM oshi_groups
+		 WHERE LOWER(name) LIKE LOWER($1) OR LOWER(COALESCE(summary,'')) LIKE LOWER($1)
+		 ORDER BY name LIMIT 8`, "%"+q+"%")
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var id int64
+			var name, summary string
+			if rows.Scan(&id, &name, &summary) == nil {
+				key := strings.ToLower(strings.TrimSpace(name))
+				if !seen[key] {
+					seen[key] = true
+					candidates = append(candidates, RealGroupCandidate{Name: name, Summary: summary, SourceURL: "", ExistingGroupID: &id})
+				}
+			}
+		}
+		rows.Close()
+	}
+
+	apiURL := "https://ja.wikipedia.org/w/api.php?action=query&list=search&format=json&utf8=1&srlimit=8&srsearch=" + url.QueryEscape(q)
+	req, err := http.NewRequestWithContext(c.Request.Context(), http.MethodGet, apiURL, nil)
+	if err == nil {
+		req.Header.Set("User-Agent", "OshiMap/1.0 (real-group verification)")
+		res, err := http.DefaultClient.Do(req)
+		if err == nil {
+			defer res.Body.Close()
+			var data struct {
+				Query struct {
+					Search []struct {
+						Title   string `json:"title"`
+						Snippet string `json:"snippet"`
+					} `json:"search"`
+				} `json:"query"`
+			}
+			body, _ := io.ReadAll(res.Body)
+			if json.Unmarshal(body, &data) == nil {
+				for _, item := range data.Query.Search {
+					name := strings.TrimSpace(item.Title)
+					key := strings.ToLower(name)
+					if name == "" || seen[key] {
+						continue
+					}
+					seen[key] = true
+					summary := strings.ReplaceAll(item.Snippet, "<span class=\"searchmatch\">", "")
+					summary = strings.ReplaceAll(summary, "</span>", "")
+					candidates = append(candidates, RealGroupCandidate{
+						Name: name, Summary: strings.TrimSpace(summary),
+						SourceURL: "https://ja.wikipedia.org/wiki/" + url.PathEscape(name),
+					})
+				}
+			}
+		}
+	}
+	c.JSON(http.StatusOK, gin.H{"candidates": candidates})
+}
+
+type CreateRealGroupRequest struct {
+	Name       string `json:"name" binding:"required"`
+	ThemeColor string `json:"theme_color"`
+	Summary    string `json:"summary"`
+}
+
+func (h *OshiPinHandler) CreateRealGroup(c *gin.Context) {
+	var req CreateRealGroupRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Name is required"})
+		return
+	}
+	name := strings.TrimSpace(req.Name)
+	if name == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Name is required"})
+		return
+	}
+	color := strings.TrimSpace(req.ThemeColor)
+	if color == "" {
+		color = "#FF69B4"
+	}
+	var existingID int64
+	err := h.Pool.QueryRow(c.Request.Context(),
+		`SELECT id FROM oshi_groups WHERE LOWER(name)=LOWER($1) LIMIT 1`, name).Scan(&existingID)
+	if err == nil {
+		c.JSON(http.StatusOK, gin.H{"id": existingID, "name": name, "theme_color_hex": color})
+		return
+	}
+
+	apiURL := "https://ja.wikipedia.org/w/api.php?action=query&list=search&format=json&utf8=1&srlimit=8&srsearch=" + url.QueryEscape(name)
+	httpReq, _ := http.NewRequestWithContext(c.Request.Context(), http.MethodGet, apiURL, nil)
+	httpReq.Header.Set("User-Agent", "OshiMap/1.0 (real-group verification)")
+	res, err := http.DefaultClient.Do(httpReq)
+	verified := false
+	if err == nil {
+		defer res.Body.Close()
+		var data struct {
+			Query struct {
+				Search []struct{ Title string `json:"title"` } `json:"search"`
+			} `json:"query"`
+		}
+		body, _ := io.ReadAll(res.Body)
+		if json.Unmarshal(body, &data) == nil {
+			for _, item := range data.Query.Search {
+				if strings.EqualFold(strings.TrimSpace(item.Title), name) {
+					verified = true
+					break
+				}
+			}
+		}
+	}
+	if !verified {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Wikipediaで確認できる実在グループ名ではありません"})
+		return
+	}
+
+	tx, err := h.Pool.Begin(c.Request.Context())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create group"})
+		return
+	}
+	defer tx.Rollback(c.Request.Context())
+	var id int64
+	err = tx.QueryRow(c.Request.Context(),
+		`INSERT INTO oshi_groups (name, theme_color_hex, summary)
+		 VALUES ($1,$2,$3) RETURNING id`, name, color, req.Summary).Scan(&id)
+	if err != nil {
+		c.JSON(http.StatusConflict, gin.H{"error": "Group already exists or could not be created"})
+		return
+	}
+	_, _ = tx.Exec(c.Request.Context(),
+		`INSERT INTO oshi_group_profiles (group_id, lead_summary)
+		 VALUES ($1,$2)
+		 ON CONFLICT (group_id) DO UPDATE SET lead_summary=EXCLUDED.lead_summary`, id, req.Summary)
+	if err := tx.Commit(c.Request.Context()); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create group"})
+		return
+	}
+	c.JSON(http.StatusCreated, gin.H{"id": id, "name": name, "theme_color_hex": color, "summary": req.Summary})
 }
 
 func (h *OshiPinHandler) GetGroupMembers(c *gin.Context) {

@@ -19,6 +19,7 @@ extension type OshiGlobe(JSObject _) implements JSObject {
     double zoom,
     JSFunction onMapClick,
     JSFunction onPinClick,
+    JSFunction onMove,
   );
   external void setPins(String viewId, String pinsJson, String themeColorHex);
   external void flyTo(String viewId, double lat, double lng, double zoom);
@@ -64,6 +65,7 @@ class GlobeMapWidget extends StatefulWidget {
   final String themeColorHex;
   final bool interactive;
   final void Function(double lat, double lng) onMapTap;
+  final void Function(double lat, double lng, String featureName, String featureCategory)? onFeatureTap;
   final void Function(Map<String, dynamic> pin) onPinTap;
   final VoidCallback? onInteractionStart;
   final VoidCallback? onInteractionEnd;
@@ -82,6 +84,7 @@ class GlobeMapWidget extends StatefulWidget {
     required this.themeColorHex,
     this.interactive = true,
     required this.onMapTap,
+    this.onFeatureTap,
     required this.onPinTap,
     this.onInteractionStart,
     this.onInteractionEnd,
@@ -137,8 +140,21 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
   void _register() {
     if (_registered) return;
     ui_web.platformViewRegistry.registerViewFactory(_viewType, (viewId) {
-      final mapClick = ((double lat, double lng) {
-        if (widget.interactive) widget.onMapTap(lat, lng);
+      final mapClick = ((JSNumber lat, JSNumber lng, JSString featureName, JSString featureCategory) {
+        final dartLat = lat.toDartDouble;
+        final dartLng = lng.toDartDouble;
+        final name = featureName.toDart;
+        final category = featureCategory.toDart;
+        if (widget.interactive) {
+          widget.onFeatureTap?.call(dartLat, dartLng, name, category);
+        }
+        if (widget.interactive) widget.onMapTap(dartLat, dartLng);
+      }).toJS;
+      final move = ((JSNumber lat, JSNumber lng, JSNumber zoom) {
+        _centerLat = lat.toDartDouble;
+        _centerLng = lng.toDartDouble;
+        _zoom = zoom.toDartDouble;
+        _scheduleOverpass();
       }).toJS;
       final pinClick = ((JSNumber id, JSBoolean isOfficial) {
         for (final item in widget.pins) {
@@ -157,6 +173,7 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
         _initialZoom,
         mapClick,
         pinClick,
+        move,
       );
       _syncPins();
       oshiGlobe.setPointerEvents(_viewType, widget.interactive);
@@ -204,9 +221,9 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
   }
 
   void _scheduleOverpass() {
-    _lastZoom = _initialZoom;
+    _lastZoom = _zoom;
     _overpassDebounce?.cancel();
-    if (_lastZoom < 13.0) return;
+    if (_lastZoom < 13.5) return;
     _overpassDebounce = Timer(
       const Duration(milliseconds: 350),
       _fetchOverpass,
@@ -214,8 +231,8 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
   }
 
   Future<void> _fetchOverpass() async {
-    final lat = widget.initialLat;
-    final lng = widget.initialLng;
+    final lat = _centerLat;
+    final lng = _centerLng;
     const radius = 0.018;
     final south = lat - radius;
     final north = lat + radius;

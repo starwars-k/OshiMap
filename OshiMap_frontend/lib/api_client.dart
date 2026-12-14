@@ -63,6 +63,36 @@ class ApiClient {
     await prefs.remove('jwt_token');
   }
 
+  Future<List<JsonMap>> searchRealOshiGroups(String query) async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/oshi-groups/search-real?q=${Uri.encodeQueryComponent(query)}'),
+      headers: await _headers(),
+    );
+    if (res.statusCode != 200) return [];
+    final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
+    return (data['candidates'] as List<dynamic>? ?? [])
+        .cast<JsonMap>();
+  }
+
+  Future<JsonMap> createRealOshiGroup({
+    required String name,
+    required String themeColor,
+    String? summary,
+  }) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/oshi-groups'),
+      headers: await _headers(auth: true),
+      body: jsonEncode({
+        'name': name,
+        'theme_color': themeColor,
+        'summary': summary ?? '',
+      }),
+    );
+    final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
+    if (res.statusCode == 200 || res.statusCode == 201) return data;
+    throw Exception(data['error'] ?? 'グループの作成に失敗しました');
+  }
+
   Future<HeaderMap> _headers({bool auth = false}) async {
     final headers = <String, String>{'Content-Type': 'application/json'};
     if (auth) {
@@ -329,6 +359,7 @@ class ApiClient {
     if (_reverseGeocodeCache.containsKey(key)) {
       return _reverseGeocodeCache[key];
     }
+
     return trackRequest(() async {
       try {
         final uri = Uri.parse(
@@ -350,6 +381,35 @@ class ApiClient {
         return null;
       }
     });
+  }
+
+  Future<JsonMap?> reverseGeocodeMap(double lat, double lng) async {
+    try {
+      final uri = Uri.parse(
+        'https://nominatim.openstreetmap.org/reverse?lat=$lat&lon=$lng&format=json&accept-language=ja',
+      );
+      final res = await http
+          .get(uri, headers: {'User-Agent': 'OshiMapApp/1.0'})
+          .timeout(const Duration(milliseconds: 2500));
+      if (res.statusCode != 200) return null;
+      final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
+      final display = data['display_name']?.toString() ?? '';
+      final address = data['address'] is Map
+          ? data['address'] as Map<String, dynamic>
+          : <String, dynamic>{};
+      final area = (address['city'] ?? address['town'] ?? address['village'] ??
+              address['suburb'] ?? address['county'] ?? '')
+          .toString();
+      return {
+        'name': display.isEmpty ? '選択した場所' : display.split(',').first,
+        'area': area,
+        'address': display,
+        'lat': lat,
+        'lng': lng,
+      };
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<List<JsonMap>> searchNearbyPlaces(double lat, double lng) async {
@@ -596,6 +656,11 @@ class ApiClient {
     required int groupId,
     required String title,
     String? dueDate,
+    String? dueTime,
+    String? memo,
+    String priority = 'MEDIUM',
+    bool isFavorite = false,
+    bool isCompleted = false,
   }) async {
     final res = await http.post(
       Uri.parse('$baseUrl/todos'),
@@ -604,6 +669,11 @@ class ApiClient {
         'group_id': groupId,
         'title': title,
         'due_date': dueDate,
+        'due_time': dueTime,
+        'memo': memo,
+        'priority': priority,
+        'is_favorite': isFavorite,
+        'is_completed': isCompleted,
       }),
     );
     if (res.statusCode != 201) throw Exception('Failed to create todo');
@@ -613,6 +683,34 @@ class ApiClient {
     final res = await http.patch(
       Uri.parse('$baseUrl/todos/$todoId/toggle'),
       headers: await _headers(auth: true),
+    );
+    if (res.statusCode != 200) throw Exception('Failed to update todo');
+  }
+
+  Future<void> updateTodo({
+    required int todoId,
+    required int groupId,
+    required String title,
+    String? dueDate,
+    String? dueTime,
+    String? memo,
+    String priority = 'MEDIUM',
+    bool isFavorite = false,
+    bool isCompleted = false,
+  }) async {
+    final res = await http.put(
+      Uri.parse('$baseUrl/todos/$todoId'),
+      headers: await _headers(auth: true),
+      body: jsonEncode({
+        'group_id': groupId,
+        'title': title,
+        'due_date': dueDate,
+        'due_time': dueTime,
+        'memo': memo,
+        'priority': priority,
+        'is_favorite': isFavorite,
+        'is_completed': isCompleted,
+      }),
     );
     if (res.statusCode != 200) throw Exception('Failed to update todo');
   }

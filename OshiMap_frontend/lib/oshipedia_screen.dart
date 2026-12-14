@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api_client.dart';
+import 'globe_map_widget.dart';
 
 typedef MapSpotJump = void Function(double lat, double lng);
 typedef SpotsUpdated = Future<void> Function();
@@ -373,6 +374,121 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     }
   }
 
+  Future<Map<String, dynamic>?> _showOshipediaMapPicker() async {
+    final controller = GlobeMapController();
+    double lat = 35.6812, lng = 139.7671;
+    final search = TextEditingController();
+    List<JsonMap> results = [];
+    Map<String, dynamic>? selected;
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => Dialog.fullscreen(
+          child: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: search,
+                          decoration: const InputDecoration(
+                            hintText: '会場・場所を検索',
+                            prefixIcon: Icon(Icons.search),
+                            border: OutlineInputBorder(),
+                          ),
+                          onSubmitted: (q) async {
+                            results = await widget.api.searchPlaces(q);
+                            setState(() {});
+                          },
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: '現在地',
+                        onPressed: () async {
+                          final pos = await GlobeMapController.getCurrentPosition();
+                          if (pos != null) {
+                            lat = pos.lat;
+                            lng = pos.lng;
+                            controller.flyTo(lat, lng, zoom: 14.5);
+                            setState(() {});
+                          }
+                        },
+                        icon: const Icon(Icons.my_location),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ],
+                  ),
+                ),
+                if (results.isNotEmpty)
+                  SizedBox(
+                    height: 120,
+                    child: ListView(
+                      children: results.map((r) => ListTile(
+                        title: Text(r['name'].toString()),
+                        subtitle: Text(r['subtitle']?.toString() ?? ''),
+                        onTap: () {
+                          lat = (r['lat'] as num).toDouble();
+                          lng = (r['lng'] as num).toDouble();
+                          selected = {
+                            'name': r['name'].toString(),
+                            'area': r['subtitle']?.toString().split(',').last.trim() ?? '',
+                            'lat': lat,
+                            'lng': lng,
+                          };
+                          controller.flyTo(lat, lng, zoom: 14);
+                          setState(() {});
+                        },
+                      )).toList(),
+                    ),
+                  ),
+                Expanded(
+                  child: GlobeMapWidget(
+                    controller: controller,
+                    initialLat: lat,
+                    initialLng: lng,
+                    initialZoom: 13,
+                    pins: const [],
+                    themeColorHex:
+                        '#${widget.themeColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}',
+                    interactive: true,
+                    onMapTap: (tapLat, tapLng) async {
+                      lat = tapLat;
+                      lng = tapLng;
+                      final resolved = await widget.api.reverseGeocodeMap(lat, lng);
+                      selected = resolved ??
+                          {'name': '選択した場所', 'area': '', 'lat': lat, 'lng': lng};
+                      setState(() {});
+                    },
+                    onPinTap: (_) {},
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: selected == null
+                          ? null
+                          : () => Navigator.pop(ctx, selected),
+                      child: const Text('この場所を選択'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    return result;
+  }
+
   Future<void> _liveDialog([Map<String, dynamic>? live]) async {
     final tc = [
       for (final k in ['title', 'event_date', 'venue', 'description'])
@@ -399,6 +515,19 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 TextField(
                   controller: tc[2],
                   decoration: const InputDecoration(labelText: '会場・規模'),
+                ),
+                TextButton.icon(
+                  onPressed: () async {
+                    final picked = await _showOshipediaMapPicker();
+                    if (picked != null) {
+                      final area = picked['area']?.toString();
+                      tc[2].text = (picked['name']?.toString().isNotEmpty == true
+                          ? picked['name'].toString()
+                          : area) ?? '';
+                    }
+                  },
+                  icon: const Icon(Icons.map),
+                  label: const Text('マップから会場を選択'),
                 ),
                 TextField(
                   controller: tc[3],
@@ -492,6 +621,21 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                     controller: tc[3],
                     decoration: const InputDecoration(labelText: 'ファン情報・メモ'),
                     maxLines: 5,
+                  ),
+                  TextButton.icon(
+                    onPressed: () async {
+                      final picked = await _showOshipediaMapPicker();
+                      if (picked != null) {
+                        setDialogState(() {
+                          tc[0].text = picked['name']?.toString() ?? tc[0].text;
+                          tc[2].text = picked['area']?.toString() ?? tc[2].text;
+                          lat = (picked['lat'] as num?)?.toDouble();
+                          lng = (picked['lng'] as num?)?.toDouble();
+                        });
+                      }
+                    },
+                    icon: const Icon(Icons.map),
+                    label: const Text('マップから場所・会場を選択'),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,

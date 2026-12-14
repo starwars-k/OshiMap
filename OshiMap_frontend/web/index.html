@@ -52,8 +52,9 @@
     window.oshiGlobe = (() => {
       const _maps = {};
       const _markers = {};
+      const _fallbackStyleLoaded = {};
       return {
-        createElement(viewId, lat, lng, zoom, onMapClick, onPinClick) {
+        createElement(viewId, lat, lng, zoom, onMapClick, onPinClick, onMove) {
             const div = document.createElement('div');
             div.style.width = '100%';
             div.style.height = '100%';
@@ -70,18 +71,35 @@
               touchZoomRotate: true,
               scrollZoom: true,
               doubleClickZoom: true,
-              style: {
-                version: 8,
-                projection: { type: 'globe' },
-                sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, attribution: '&copy; OpenStreetMap' } },
-                layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
-                sky: { 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0] }
+              style: 'https://tiles.openfreemap.org/styles/liberty'
+            });
+            map.on('error', () => {
+              if (!_fallbackStyleLoaded[viewId]) {
+                _fallbackStyleLoaded[viewId] = true;
+                map.setStyle({
+                  version: 8,
+                  sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, attribution: '&copy; OpenStreetMap' } },
+                  layers: [{ id: 'osm', type: 'raster', source: 'osm' }]
+                });
               }
             });
             new ResizeObserver(() => map.resize()).observe(div);
             map.on('click', (e) => {
               if (e.originalEvent && e.originalEvent.target && e.originalEvent.target.closest('.oshi-pin-marker')) return;
-              onMapClick(e.lngLat.lat, e.lngLat.lng);
+              const features = map.queryRenderedFeatures(e.point);
+              let featureName = '';
+              let featureCategory = '';
+              if (features && features.length) {
+                const feature = features.find((f) => f.properties && (f.properties.name || f.properties.name_en)) || features[0];
+                const props = feature.properties || {};
+                featureName = props.name || props.name_en || '';
+                featureCategory = props.class || props.type || props.category || feature.layer?.id || '';
+              }
+              onMapClick(e.lngLat.lat, e.lngLat.lng, featureName, featureCategory);
+            });
+            map.on('moveend', () => {
+              const center = map.getCenter();
+              onMove(center.lat, center.lng, map.getZoom());
             });
             _maps[viewId] = { map, div, onPinClick };
             return div;

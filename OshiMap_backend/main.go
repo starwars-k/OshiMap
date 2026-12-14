@@ -49,6 +49,29 @@ func main() {
 	for _, statement := range []string{
 		`ALTER TABLE user_oshis ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();`,
 		`ALTER TABLE user_oshis ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '72 hours');`,
+		`ALTER TABLE oshi_todos ADD COLUMN IF NOT EXISTS memo TEXT NOT NULL DEFAULT '';`,
+		`ALTER TABLE oshi_todos ADD COLUMN IF NOT EXISTS priority VARCHAR(10) NOT NULL DEFAULT 'MEDIUM';`,
+		`ALTER TABLE oshi_todos ADD COLUMN IF NOT EXISTS is_favorite BOOLEAN NOT NULL DEFAULT FALSE;`,
+		`ALTER TABLE oshi_todos ADD COLUMN IF NOT EXISTS due_time VARCHAR(5);`,
+		`ALTER TABLE oshi_todos ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '';`,
+		`CREATE TABLE IF NOT EXISTS oshi_todos (
+			id SERIAL PRIMARY KEY,
+			user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+			group_id INT NOT NULL REFERENCES oshi_groups(id) ON DELETE CASCADE,
+			title TEXT NOT NULL,
+			memo TEXT NOT NULL DEFAULT '',
+			description TEXT NOT NULL DEFAULT '',
+			priority VARCHAR(10) NOT NULL DEFAULT 'MEDIUM',
+			is_favorite BOOLEAN NOT NULL DEFAULT FALSE,
+			is_completed BOOLEAN NOT NULL DEFAULT FALSE,
+			due_date DATE,
+			due_time VARCHAR(5),
+			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		);`,
+		`UPDATE oshi_todos SET memo = description WHERE (memo = '' OR memo IS NULL) AND description IS NOT NULL;`,
+		`UPDATE oshi_todos SET description = memo WHERE (description = '' OR description IS NULL) AND memo IS NOT NULL;`,
+		`ALTER TABLE oshi_groups ADD COLUMN IF NOT EXISTS agency_category TEXT;`,
+		`ALTER TABLE oshi_groups ADD COLUMN IF NOT EXISTS summary TEXT;`,
 		`CREATE TABLE IF NOT EXISTS password_reset_codes (
 			id SERIAL PRIMARY KEY,
 			user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -118,6 +141,7 @@ func main() {
 		v1.GET("/groups", oshiPinHandler.GetGroups)
 		v1.GET("/groups/:id/members", oshiPinHandler.GetGroupMembers)
 		v1.GET("/rankings/groups", oshiPinHandler.GetGroupRankings)
+		v1.GET("/oshi-groups/search-real", oshiPinHandler.SearchRealGroups)
 		v1.GET("/config", oshiPinHandler.GetAppConfig)
 		v1.GET("/oshipedia/:group_id", wikiHandler.GetOshipedia)
 
@@ -133,6 +157,7 @@ func main() {
 			protected.PUT("/users/me/home", authHandler.UpdateHomeLocation)
 			protected.POST("/users/me/oshis", oshiPinHandler.AddUserOshi)
 			protected.GET("/users/me/oshis", oshiPinHandler.GetUserOshis)
+			protected.POST("/oshi-groups", oshiPinHandler.CreateRealGroup)
 			protected.PUT("/users/me/oshis/:id", oshiPinHandler.UpdateUserOshi)
 			protected.PATCH("/users/me/oshis/:id", oshiPinHandler.UpdateUserOshi)
 			protected.DELETE("/users/me/oshis/:id", oshiPinHandler.DeleteUserOshi)
@@ -148,6 +173,7 @@ func main() {
 			protected.GET("/todos", activityHandler.GetTodos)
 			protected.POST("/todos", activityHandler.CreateTodo)
 			protected.PATCH("/todos/:id/toggle", activityHandler.ToggleTodo)
+			protected.PUT("/todos/:id", activityHandler.UpdateTodo)
 			protected.DELETE("/todos/:id", activityHandler.DeleteTodo)
 			protected.PUT("/oshipedia/:group_id/profile", wikiHandler.UpdateProfile)
 			protected.POST("/oshipedia/:group_id/members", wikiHandler.CreateMember)

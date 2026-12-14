@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -18,6 +19,11 @@ type TodoRequest struct {
 	GroupID int64   `json:"group_id" binding:"required"`
 	Title   string  `json:"title" binding:"required"`
 	DueDate *string `json:"due_date"`
+	DueTime *string `json:"due_time"`
+	Memo    *string `json:"memo"`
+	Priority string `json:"priority"`
+	IsFavorite bool `json:"is_favorite"`
+	IsCompleted bool `json:"is_completed"`
 }
 
 type ExpenseRequest struct {
@@ -42,13 +48,17 @@ func (h *ActivityHandler) GetTodos(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid group_id"})
 			return
 		}
-		query = `SELECT t.id, t.group_id, g.name, t.title, TO_CHAR(t.due_date, 'YYYY-MM-DD'), t.is_completed
+		query = `SELECT t.id, t.group_id, g.name, g.theme_color_hex, t.title,
+			COALESCE(t.memo,t.description,''), COALESCE(t.priority,'MEDIUM'),
+			t.is_favorite, t.is_completed, TO_CHAR(t.due_date,'YYYY-MM-DD'), t.due_time
 			FROM oshi_todos t JOIN oshi_groups g ON t.group_id = g.id
 			WHERE t.user_id = $1 AND t.group_id = $2
 			ORDER BY t.is_completed ASC, t.due_date ASC NULLS LAST, t.id DESC`
 		args = []interface{}{userID, groupID}
 	} else {
-		query = `SELECT t.id, t.group_id, g.name, t.title, TO_CHAR(t.due_date, 'YYYY-MM-DD'), t.is_completed
+		query = `SELECT t.id, t.group_id, g.name, g.theme_color_hex, t.title,
+			COALESCE(t.memo,t.description,''), COALESCE(t.priority,'MEDIUM'),
+			t.is_favorite, t.is_completed, TO_CHAR(t.due_date,'YYYY-MM-DD'), t.due_time
 			FROM oshi_todos t JOIN oshi_groups g ON t.group_id = g.id
 			WHERE t.user_id = $1
 			ORDER BY t.is_completed ASC, t.due_date ASC NULLS LAST, t.id DESC`
@@ -65,16 +75,19 @@ func (h *ActivityHandler) GetTodos(c *gin.Context) {
 	result := make([]gin.H, 0)
 	for dbRows.Next() {
 		var id, groupID int64
-		var groupName, title string
+		var groupName, theme, title, memo, priority string
 		var dueDate *string
-		var completed bool
-		if err := dbRows.Scan(&id, &groupID, &groupName, &title, &dueDate, &completed); err != nil {
+		var dueTime *string
+		var favorite, completed bool
+		if err := dbRows.Scan(&id, &groupID, &groupName, &theme, &title, &memo, &priority, &favorite, &completed, &dueDate, &dueTime); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load todos"})
 			return
 		}
 		result = append(result, gin.H{
-			"id": id, "group_id": groupID, "group_name": groupName, "title": title,
-			"due_date": dueDate, "is_completed": completed,
+			"id": id, "group_id": groupID, "group_name": groupName,
+			"group_theme_color_hex": theme, "title": title, "memo": memo,
+			"description": memo, "priority": priority, "is_favorite": favorite,
+			"is_completed": completed, "due_date": dueDate, "due_time": dueTime,
 		})
 	}
 	c.JSON(http.StatusOK, result)
@@ -87,10 +100,19 @@ func (h *ActivityHandler) CreateTodo(c *gin.Context) {
 		return
 	}
 	userID := c.MustGet("user_id").(int64)
+	priority := strings.ToUpper(strings.TrimSpace(req.Priority))
+	if priority != "HIGH" && priority != "MEDIUM" && priority != "LOW" {
+		priority = "MEDIUM"
+	}
+	memo := ""
+	if req.Memo != nil {
+		memo = *req.Memo
+	}
 	var id int64
 	err := h.Pool.QueryRow(context.Background(),
-		`INSERT INTO oshi_todos (user_id, group_id, title, due_date) VALUES ($1, $2, $3, $4) RETURNING id`,
-		userID, req.GroupID, req.Title, req.DueDate,
+		`INSERT INTO oshi_todos (user_id, group_id, title, memo, description, priority, is_favorite, is_completed, due_date, due_time)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+		userID, req.GroupID, req.Title, memo, memo, priority, req.IsFavorite, req.IsCompleted, req.DueDate, req.DueTime,
 	).Scan(&id)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create todo"})
@@ -108,6 +130,43 @@ func (h *ActivityHandler) ToggleTodo(c *gin.Context) {
 	userID := c.MustGet("user_id").(int64)
 	tag, err := h.Pool.Exec(context.Background(),
 		`UPDATE oshi_todos SET is_completed = NOT is_completed WHERE id = $1 AND user_id = $2`, id, userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update todo"})
+		return
+	}
+	if tag.RowsAffected() == 0 {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Todo not found"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+func (h *ActivityHandler) UpdateTodo(c *gin.Context) {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid todo id"})
+		return
+	}
+	var req TodoRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	priority := strings.ToUpper(strings.TrimSpace(req.Priority))
+	if priority != "HIGH" && priority != "MEDIUM" && priority != "LOW" {
+		priority = "MEDIUM"
+	}
+	memo := ""
+	if req.Memo != nil {
+		memo = *req.Memo
+	}
+	userID := c.MustGet("user_id").(int64)
+	tag, err := h.Pool.Exec(context.Background(),
+		`UPDATE oshi_todos SET group_id=$1,title=$2,memo=$3,description=$4,priority=$5,
+		 is_favorite=$6,is_completed=$7,due_date=$8,due_time=$9
+		 WHERE id=$10 AND user_id=$11`,
+		req.GroupID, req.Title, memo, memo, priority, req.IsFavorite, req.IsCompleted,
+		req.DueDate, req.DueTime, id, userID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update todo"})
 		return
