@@ -3,49 +3,55 @@ package handler
 import (
 	"database/sql"
 	"net/http"
-	"regexp"
 	"strconv"
-	"strings"
-	"time"
 
 	"github.com/gin-gonic/gin"
 )
 
-type WikiHandler struct {
-	DB *sql.DB
-}
+type WikiHandler struct{ DB *sql.DB }
 
-func NewWikiHandler(db *sql.DB) *WikiHandler {
-	return &WikiHandler{DB: db}
-}
+func NewWikiHandler(db *sql.DB) *WikiHandler { return &WikiHandler{DB: db} }
 
 func EnsureWikiSchema(db *sql.DB) error {
 	statements := []string{
-		`CREATE TABLE IF NOT EXISTS wiki_pages (
-			id BIGSERIAL PRIMARY KEY,
-			slug VARCHAR(180) UNIQUE NOT NULL,
-			title VARCHAR(150) NOT NULL,
-			category VARCHAR(40) NOT NULL,
-			group_id BIGINT NULL REFERENCES oshi_groups(id) ON DELETE SET NULL,
-			official_spot_id BIGINT NULL REFERENCES official_spots(id) ON DELETE SET NULL,
-			summary VARCHAR(300) NOT NULL DEFAULT '',
-			content_md TEXT NOT NULL,
-			tags TEXT NOT NULL DEFAULT '',
-			created_by BIGINT NULL REFERENCES users(id) ON DELETE SET NULL,
-			updated_by BIGINT NULL REFERENCES users(id) ON DELETE SET NULL,
-			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		`CREATE TABLE IF NOT EXISTS oshi_group_profiles (
+			group_id INT PRIMARY KEY REFERENCES oshi_groups(id) ON DELETE CASCADE,
+			lead_summary TEXT NOT NULL DEFAULT '',
+			formed_year VARCHAR(50) NOT NULL DEFAULT '',
+			agency_label VARCHAR(200) NOT NULL DEFAULT '',
+			fan_name VARCHAR(100) NOT NULL DEFAULT '',
+			official_url TEXT NOT NULL DEFAULT '',
+			biography TEXT NOT NULL DEFAULT '',
+			updated_by INT,
 			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		)`,
-		`CREATE INDEX IF NOT EXISTS idx_wiki_pages_category ON wiki_pages(category)`,
-		`CREATE INDEX IF NOT EXISTS idx_wiki_pages_group_id ON wiki_pages(group_id)`,
-		`CREATE TABLE IF NOT EXISTS wiki_revisions (
-			id BIGSERIAL PRIMARY KEY,
-			page_id BIGINT NOT NULL REFERENCES wiki_pages(id) ON DELETE CASCADE,
-			title VARCHAR(150) NOT NULL,
-			content_md TEXT NOT NULL,
-			edit_summary VARCHAR(200) NOT NULL DEFAULT '',
-			edited_by BIGINT NULL REFERENCES users(id) ON DELETE SET NULL,
-			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		`ALTER TABLE oshi_members ADD COLUMN IF NOT EXISTS birth_date VARCHAR(50) NOT NULL DEFAULT ''`,
+		`ALTER TABLE oshi_members ADD COLUMN IF NOT EXISTS position_role VARCHAR(150) NOT NULL DEFAULT ''`,
+		`ALTER TABLE oshi_members ADD COLUMN IF NOT EXISTS profile_bio TEXT NOT NULL DEFAULT ''`,
+		`CREATE TABLE IF NOT EXISTS oshi_group_lives (
+			id SERIAL PRIMARY KEY,
+			group_id INT NOT NULL REFERENCES oshi_groups(id) ON DELETE CASCADE,
+			title VARCHAR(255) NOT NULL,
+			event_date VARCHAR(100) NOT NULL DEFAULT '',
+			venue VARCHAR(255) NOT NULL DEFAULT '',
+			description TEXT NOT NULL DEFAULT '',
+			sort_order INT NOT NULL DEFAULT 0,
+			created_by INT,
+			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		)`,
+		`CREATE TABLE IF NOT EXISTS oshi_group_spots (
+			id SERIAL PRIMARY KEY,
+			group_id INT NOT NULL REFERENCES oshi_groups(id) ON DELETE CASCADE,
+			official_spot_id INT NULL,
+			name VARCHAR(255) NOT NULL,
+			related_work VARCHAR(255) NOT NULL DEFAULT '',
+			area_label VARCHAR(255) NOT NULL DEFAULT '',
+			fan_note TEXT NOT NULL DEFAULT '',
+			has_map_pin BOOLEAN NOT NULL DEFAULT FALSE,
+			lat DOUBLE PRECISION NULL,
+			lng DOUBLE PRECISION NULL,
+			created_by INT,
+			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		)`,
 	}
 	for _, statement := range statements {
@@ -56,324 +62,385 @@ func EnsureWikiSchema(db *sql.DB) error {
 	return nil
 }
 
-func validWikiCategory(category string) bool {
-	return category == "SPOT_VENUE" || category == "GROUP_MEMBER" || category == "GLOSSARY_CALL"
-}
-
-func wikiSlug(title string) string {
-	slug := strings.ToLower(title)
-	slug = regexp.MustCompile(`[^a-z0-9]+`).ReplaceAllString(slug, "-")
-	slug = strings.Trim(slug, "-")
-	if slug == "" {
-		slug = "wiki"
-	}
-	if len(slug) > 120 {
-		slug = slug[:120]
-	}
-	return slug + "-" + strconv.FormatInt(time.Now().UnixNano(), 36)
-}
-
-func (h *WikiHandler) ListPages(c *gin.Context) {
-	query := `SELECT w.id, w.slug, w.title, w.category, w.group_id, g.name,
-		w.official_spot_id, w.summary, w.tags, w.updated_at, u.username
-		FROM wiki_pages w
-		LEFT JOIN oshi_groups g ON g.id = w.group_id
-		LEFT JOIN users u ON u.id = w.updated_by
-		WHERE 1=1`
-	args := []interface{}{}
-	argIndex := 1
-	if category := c.Query("category"); category != "" {
-		if !validWikiCategory(category) {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid category"})
-			return
-		}
-		query += ` AND w.category = $` + strconv.Itoa(argIndex)
-		args = append(args, category)
-		argIndex++
-	}
-	if groupIDText := c.Query("group_id"); groupIDText != "" {
-		groupID, err := strconv.ParseInt(groupIDText, 10, 64)
-		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid group_id"})
-			return
-		}
-		query += ` AND w.group_id = $` + strconv.Itoa(argIndex)
-		args = append(args, groupID)
-		argIndex++
-	}
-	if q := c.Query("q"); q != "" {
-		query += ` AND (w.title ILIKE $` + strconv.Itoa(argIndex) + ` OR w.summary ILIKE $` + strconv.Itoa(argIndex) +
-			` OR w.tags ILIKE $` + strconv.Itoa(argIndex) + ` OR w.content_md ILIKE $` + strconv.Itoa(argIndex) + `)`
-		args = append(args, "%"+q+"%")
-	}
-	query += ` ORDER BY w.updated_at DESC`
-
-	rows, err := h.DB.QueryContext(c.Request.Context(), query, args...)
+func parseGroupID(c *gin.Context) (int64, bool) {
+	id, err := strconv.ParseInt(c.Param("group_id"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load wiki pages"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid group ID"})
+		return 0, false
+	}
+	return id, true
+}
+
+func (h *WikiHandler) GetOshipedia(c *gin.Context) {
+	groupID, ok := parseGroupID(c)
+	if !ok {
+		return
+	}
+	ctx := c.Request.Context()
+	var name, theme string
+	if err := h.DB.QueryRowContext(ctx, `SELECT name, theme_color_hex FROM oshi_groups WHERE id=$1`, groupID).Scan(&name, &theme); err != nil {
+		if err == sql.ErrNoRows {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Group not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load group"})
+		return
+	}
+	profile := gin.H{"lead_summary": "", "formed_year": "", "agency_label": "", "fan_name": "", "official_url": "", "biography": ""}
+	row := h.DB.QueryRowContext(ctx, `SELECT lead_summary,formed_year,agency_label,fan_name,official_url,biography FROM oshi_group_profiles WHERE group_id=$1`, groupID)
+	var lead, formed, agency, fan, url, bio string
+	if err := row.Scan(&lead, &formed, &agency, &fan, &url, &bio); err == nil {
+		profile = gin.H{"lead_summary": lead, "formed_year": formed, "agency_label": agency, "fan_name": fan, "official_url": url, "biography": bio}
+	}
+	members := make([]gin.H, 0)
+	rows, err := h.DB.QueryContext(ctx, `SELECT id,group_id,name,member_color_hex,display_order,birth_date,position_role,profile_bio FROM oshi_members WHERE group_id=$1 ORDER BY display_order ASC,id ASC`, groupID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load members"})
 		return
 	}
 	defer rows.Close()
-	result := make([]gin.H, 0)
 	for rows.Next() {
-		var id int64
-		var slug, title, category, summary, tags string
-		var groupID, officialSpotID sql.NullInt64
-		var groupName, updatedByName sql.NullString
-		var updatedAt time.Time
-		if err := rows.Scan(&id, &slug, &title, &category, &groupID, &groupName, &officialSpotID, &summary, &tags, &updatedAt, &updatedByName); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to read wiki pages"})
-			return
+		var id, gid, order int64
+		var nm, color, birth, role, bio string
+		if err := rows.Scan(&id, &gid, &nm, &color, &order, &birth, &role, &bio); err == nil {
+			members = append(members, gin.H{"id": id, "group_id": gid, "name": nm, "member_color_hex": color, "display_order": order, "birth_date": birth, "position_role": role, "profile_bio": bio})
 		}
-		result = append(result, gin.H{
-			"id": id, "slug": slug, "title": title, "category": category,
-			"group_id": nullableInt64(groupID), "group_name": nullableString(groupName),
-			"official_spot_id": nullableInt64(officialSpotID), "summary": summary, "tags": tags,
-			"updated_at": updatedAt, "updated_by_name": nullableString(updatedByName),
-		})
 	}
-	c.JSON(http.StatusOK, result)
+	lives := make([]gin.H, 0)
+	lrows, err := h.DB.QueryContext(ctx, `SELECT id,group_id,title,event_date,venue,description,sort_order FROM oshi_group_lives WHERE group_id=$1 ORDER BY sort_order ASC,id ASC`, groupID)
+	if err == nil {
+		defer lrows.Close()
+		for lrows.Next() {
+			var id, gid, sort int64
+			var title, date, venue, desc string
+			if lrows.Scan(&id, &gid, &title, &date, &venue, &desc, &sort) == nil {
+				lives = append(lives, gin.H{"id": id, "group_id": gid, "title": title, "event_date": date, "venue": venue, "description": desc, "sort_order": sort})
+			}
+		}
+	}
+	spots := make([]gin.H, 0)
+	srows, err := h.DB.QueryContext(ctx, `SELECT id,group_id,official_spot_id,name,related_work,area_label,fan_note,has_map_pin,lat,lng FROM oshi_group_spots WHERE group_id=$1 ORDER BY id ASC`, groupID)
+	if err == nil {
+		defer srows.Close()
+		for srows.Next() {
+			var id, gid int64
+			var official sql.NullInt64
+			var name, work, area, note string
+			var pin sql.NullBool
+			var lat, lng sql.NullFloat64
+			if srows.Scan(&id, &gid, &official, &name, &work, &area, &note, &pin, &lat, &lng) == nil {
+				spots = append(spots, gin.H{"id": id, "group_id": gid, "official_spot_id": nullableInt(official), "name": name, "related_work": work, "area_label": area, "fan_note": note, "has_map_pin": pin.Valid && pin.Bool, "lat": nullableFloat(lat), "lng": nullableFloat(lng), "source": "oshi"})
+			}
+		}
+	}
+	orows, err := h.DB.QueryContext(ctx, `SELECT s.id,s.title,COALESCE(s.description,''),s.latitude,s.longitude FROM official_spots s WHERE s.group_id=$1 AND NOT EXISTS (SELECT 1 FROM oshi_group_spots g WHERE g.official_spot_id=s.id)`, groupID)
+	if err == nil {
+		defer orows.Close()
+		for orows.Next() {
+			var id int64
+			var name, desc string
+			var lat, lng float64
+			if orows.Scan(&id, &name, &desc, &lat, &lng) == nil {
+				spots = append(spots, gin.H{"id": nil, "group_id": groupID, "official_spot_id": id, "name": name, "related_work": "", "area_label": "", "fan_note": desc, "has_map_pin": true, "lat": lat, "lng": lng, "source": "official"})
+			}
+		}
+	}
+	c.JSON(http.StatusOK, gin.H{"group": gin.H{"id": groupID, "name": name, "theme_color_hex": theme}, "profile": profile, "members": members, "lives": lives, "spots": spots})
 }
 
-func nullableInt64(v sql.NullInt64) interface{} {
+func nullableInt(v sql.NullInt64) interface{} {
 	if v.Valid {
 		return v.Int64
 	}
 	return nil
 }
-
-func nullableString(v sql.NullString) interface{} {
-	if v.Valid {
-		return v.String
-	}
-	return nil
-}
-
-func (h *WikiHandler) GetPage(c *gin.Context) {
-	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid page ID"})
-		return
-	}
-	row := h.DB.QueryRowContext(c.Request.Context(), `
-		SELECT w.id, w.slug, w.title, w.category, w.group_id, g.name,
-			w.official_spot_id, s.title, s.latitude, s.longitude,
-			w.summary, w.content_md, w.tags, w.created_at, w.updated_at,
-			cu.username, uu.username
-		FROM wiki_pages w
-		LEFT JOIN oshi_groups g ON g.id = w.group_id
-		LEFT JOIN official_spots s ON s.id = w.official_spot_id
-		LEFT JOIN users cu ON cu.id = w.created_by
-		LEFT JOIN users uu ON uu.id = w.updated_by
-		WHERE w.id = $1`, id)
-	var (
-		pageID int64
-		slug, title, category, summary, contentMD, tags string
-		groupID, spotID sql.NullInt64
-		groupName, spotName sql.NullString
-		spotLatitude, spotLongitude sql.NullFloat64
-		createdAt, updatedAt time.Time
-		createdByName, updatedByName sql.NullString
-	)
-	if err := row.Scan(&pageID, &slug, &title, &category, &groupID, &groupName,
-		&spotID, &spotName, &spotLatitude, &spotLongitude, &summary, &contentMD, &tags,
-		&createdAt, &updatedAt, &createdByName, &updatedByName); err != nil {
-		if err == sql.ErrNoRows {
-			c.JSON(http.StatusNotFound, gin.H{"error": "Wiki page not found"})
-			return
-		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load wiki page"})
-		return
-	}
-	officialSpot := interface{}(nil)
-	if spotID.Valid {
-		officialSpot = gin.H{
-			"id": spotID.Int64, "name": nullableString(spotName),
-			"latitude": nullableFloat64(spotLatitude), "longitude": nullableFloat64(spotLongitude),
-		}
-	}
-	c.JSON(http.StatusOK, gin.H{
-		"id": pageID, "slug": slug, "title": title, "category": category,
-		"group_id": nullableInt64(groupID), "group_name": nullableString(groupName),
-		"official_spot_id": nullableInt64(spotID), "official_spot": officialSpot,
-		"summary": summary, "content_md": contentMD, "tags": tags,
-		"created_at": createdAt, "updated_at": updatedAt,
-		"created_by_name": nullableString(createdByName), "updated_by_name": nullableString(updatedByName),
-	})
-}
-
-func nullableFloat64(v sql.NullFloat64) interface{} {
+func nullableFloat(v sql.NullFloat64) interface{} {
 	if v.Valid {
 		return v.Float64
 	}
 	return nil
 }
 
-func (h *WikiHandler) ListRevisions(c *gin.Context) {
-	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid page ID"})
+type ProfileRequest struct {
+	LeadSummary, FormedYear, AgencyLabel, FanName, OfficialURL, Biography string `json:"-"`
+}
+
+func (h *WikiHandler) UpdateProfile(c *gin.Context) {
+	groupID, ok := parseGroupID(c)
+	if !ok {
 		return
 	}
-	rows, err := h.DB.QueryContext(c.Request.Context(), `
-		SELECT r.id, r.title, r.content_md, r.edit_summary, u.username, r.created_at
-		FROM wiki_revisions r LEFT JOIN users u ON u.id = r.edited_by
-		WHERE r.page_id = $1 ORDER BY r.created_at DESC`, id)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load revisions"})
+	var req map[string]interface{}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	defer rows.Close()
-	result := make([]gin.H, 0)
-	for rows.Next() {
-		var revisionID int64
-		var title, contentMD, editSummary string
-		var editedByName sql.NullString
-		var createdAt time.Time
-		if err := rows.Scan(&revisionID, &title, &contentMD, &editSummary, &editedByName, &createdAt); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to read revisions"})
-			return
+	value := func(k string) string {
+		if v, ok := req[k].(string); ok {
+			return v
 		}
-		result = append(result, gin.H{
-			"id": revisionID, "title": title, "content_md": contentMD,
-			"edit_summary": editSummary, "edited_by_name": nullableString(editedByName), "created_at": createdAt,
-		})
+		return ""
 	}
-	c.JSON(http.StatusOK, result)
-}
-
-type WikiPageRequest struct {
-	Title           string  `json:"title"`
-	Category        string  `json:"category"`
-	GroupID         *int64  `json:"group_id"`
-	OfficialSpotID  *int64  `json:"official_spot_id"`
-	Summary         string  `json:"summary"`
-	ContentMD       string  `json:"content_md"`
-	Tags            string  `json:"tags"`
-	EditSummary     string  `json:"edit_summary"`
-}
-
-func (h *WikiHandler) CreatePage(c *gin.Context) {
-	userID := c.MustGet("user_id").(int64)
-	var req WikiPageRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-	req.Title = strings.TrimSpace(req.Title)
-	req.ContentMD = strings.TrimSpace(req.ContentMD)
-	if req.Title == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "title is required"})
-		return
-	}
-	if req.ContentMD == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "content_md is required"})
-		return
-	}
-	if !validWikiCategory(req.Category) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid category"})
-		return
-	}
-	slug := wikiSlug(req.Title)
-	var id int64
-	tx, err := h.DB.BeginTx(c.Request.Context(), nil)
+	userID, _ := c.Get("user_id")
+	uid, _ := userID.(int64)
+	_, err := h.DB.ExecContext(c.Request.Context(), `INSERT INTO oshi_group_profiles(group_id,lead_summary,formed_year,agency_label,fan_name,official_url,biography,updated_by,updated_at)
+	VALUES($1,$2,$3,$4,$5,$6,$7,$8,NOW()) ON CONFLICT(group_id) DO UPDATE SET lead_summary=EXCLUDED.lead_summary,formed_year=EXCLUDED.formed_year,agency_label=EXCLUDED.agency_label,fan_name=EXCLUDED.fan_name,official_url=EXCLUDED.official_url,biography=EXCLUDED.biography,updated_by=EXCLUDED.updated_by,updated_at=NOW()`,
+		groupID, value("lead_summary"), value("formed_year"), value("agency_label"), value("fan_name"), value("official_url"), value("biography"), uid)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create wiki page"})
-		return
-	}
-	defer tx.Rollback()
-	err = tx.QueryRowContext(c.Request.Context(), `
-		INSERT INTO wiki_pages (slug, title, category, group_id, official_spot_id, summary, content_md, tags, created_by, updated_by)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$9) RETURNING id`,
-		slug, req.Title, req.Category, req.GroupID, req.OfficialSpotID, req.Summary, req.ContentMD, req.Tags, userID,
-	).Scan(&id)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create wiki page"})
-		return
-	}
-	if _, err := tx.ExecContext(c.Request.Context(), `
-		INSERT INTO wiki_revisions (page_id, title, content_md, edit_summary, edited_by)
-		VALUES ($1,$2,$3,'新規作成',$4)`, id, req.Title, req.ContentMD, userID); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create wiki revision"})
-		return
-	}
-	if err := tx.Commit(); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create wiki page"})
-		return
-	}
-	c.JSON(http.StatusCreated, gin.H{"id": id, "slug": slug})
-}
-
-func (h *WikiHandler) UpdatePage(c *gin.Context) {
-	userID := c.MustGet("user_id").(int64)
-	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid page ID"})
-		return
-	}
-	var req WikiPageRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-	req.Title = strings.TrimSpace(req.Title)
-	req.ContentMD = strings.TrimSpace(req.ContentMD)
-	if req.Title == "" || req.ContentMD == "" || !validWikiCategory(req.Category) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "title, category, and content_md are required"})
-		return
-	}
-	editSummary := strings.TrimSpace(req.EditSummary)
-	if editSummary == "" {
-		editSummary = "記事を更新"
-	}
-	tx, err := h.DB.BeginTx(c.Request.Context(), nil)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update wiki page"})
-		return
-	}
-	defer tx.Rollback()
-	tag, err := tx.ExecContext(c.Request.Context(), `
-		UPDATE wiki_pages SET title=$1, category=$2, group_id=$3, official_spot_id=$4,
-			summary=$5, content_md=$6, tags=$7, updated_by=$8, updated_at=NOW()
-		WHERE id=$9`,
-		req.Title, req.Category, req.GroupID, req.OfficialSpotID, req.Summary, req.ContentMD, req.Tags, userID, id)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update wiki page"})
-		return
-	}
-	affected, _ := tag.RowsAffected()
-	if affected == 0 {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Wiki page not found"})
-		return
-	}
-	if _, err := tx.ExecContext(c.Request.Context(), `
-		INSERT INTO wiki_revisions (page_id, title, content_md, edit_summary, edited_by)
-		VALUES ($1,$2,$3,$4,$5)`, id, req.Title, req.ContentMD, editSummary, userID); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create wiki revision"})
-		return
-	}
-	if err := tx.Commit(); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update wiki page"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update profile"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
-func (h *WikiHandler) DeletePage(c *gin.Context) {
-	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+func (h *WikiHandler) CreateMember(c *gin.Context) { h.saveMember(c, 0) }
+func (h *WikiHandler) UpdateMember(c *gin.Context) {
+	id, _ := strconv.ParseInt(c.Param("member_id"), 10, 64)
+	h.saveMember(c, id)
+}
+func (h *WikiHandler) saveMember(c *gin.Context, id int64) {
+	groupID, ok := parseGroupID(c)
+	if !ok {
+		return
+	}
+	var req map[string]interface{}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	str := func(k string) string { v, _ := req[k].(string); return v }
+	name := str("name")
+	if name == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "name is required"})
+		return
+	}
+	order := 0
+	if v, ok := req["display_order"].(float64); ok {
+		order = int(v)
+	}
+	if id == 0 {
+		_, err := h.DB.ExecContext(c.Request.Context(), `INSERT INTO oshi_members(group_id,name,member_color_hex,display_order,birth_date,position_role,profile_bio) VALUES($1,$2,$3,$4,$5,$6,$7)`, groupID, name, str("member_color_hex"), order, str("birth_date"), str("position_role"), str("profile_bio"))
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create member"})
+			return
+		}
+	} else {
+		tag, err := h.DB.ExecContext(c.Request.Context(), `UPDATE oshi_members SET name=$1,member_color_hex=$2,display_order=$3,birth_date=$4,position_role=$5,profile_bio=$6 WHERE id=$7 AND group_id=$8`, name, str("member_color_hex"), order, str("birth_date"), str("position_role"), str("profile_bio"), id, groupID)
+		affected, affectedErr := tag.RowsAffected()
+		if err != nil || affectedErr != nil || affected == 0 {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Member not found"})
+			return
+		}
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+func (h *WikiHandler) DeleteMember(c *gin.Context) {
+	groupID, ok := parseGroupID(c)
+	if !ok {
+		return
+	}
+	id, err := strconv.ParseInt(c.Param("member_id"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid page ID"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid member ID"})
 		return
 	}
-	tag, err := h.DB.ExecContext(c.Request.Context(), `DELETE FROM wiki_pages WHERE id=$1`, id)
+	tag, err := h.DB.ExecContext(c.Request.Context(), `DELETE FROM oshi_members WHERE id=$1 AND group_id=$2`, id, groupID)
+	affected, affectedErr := tag.RowsAffected()
+	if err != nil || affectedErr != nil || affected == 0 {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Member not found"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+func (h *WikiHandler) saveLive(c *gin.Context, id int64) {
+	groupID, ok := parseGroupID(c)
+	if !ok {
+		return
+	}
+	var req map[string]interface{}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	str := func(k string) string { v, _ := req[k].(string); return v }
+	title := str("title")
+	if title == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "title is required"})
+		return
+	}
+	sort := 0
+	if v, ok := req["sort_order"].(float64); ok {
+		sort = int(v)
+	}
+	userID, _ := c.Get("user_id")
+	uid, _ := userID.(int64)
+	if id == 0 {
+		_, err := h.DB.ExecContext(c.Request.Context(), `INSERT INTO oshi_group_lives(group_id,title,event_date,venue,description,sort_order,created_by)VALUES($1,$2,$3,$4,$5,$6,$7)`, groupID, title, str("event_date"), str("venue"), str("description"), sort, uid)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create live"})
+			return
+		}
+	} else {
+		tag, err := h.DB.ExecContext(c.Request.Context(), `UPDATE oshi_group_lives SET title=$1,event_date=$2,venue=$3,description=$4,sort_order=$5,updated_at=NOW() WHERE id=$6 AND group_id=$7`, title, str("event_date"), str("venue"), str("description"), sort, id, groupID)
+		affected, affectedErr := tag.RowsAffected()
+		if err != nil || affectedErr != nil || affected == 0 {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Live not found"})
+			return
+		}
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+func (h *WikiHandler) CreateLive(c *gin.Context) { h.saveLive(c, 0) }
+func (h *WikiHandler) UpdateLive(c *gin.Context) {
+	id, _ := strconv.ParseInt(c.Param("live_id"), 10, 64)
+	h.saveLive(c, id)
+}
+func (h *WikiHandler) DeleteLive(c *gin.Context) {
+	groupID, ok := parseGroupID(c)
+	if !ok {
+		return
+	}
+	id, err := strconv.ParseInt(c.Param("live_id"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete wiki page"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid live ID"})
 		return
 	}
-	affected, _ := tag.RowsAffected()
-	if affected == 0 {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Wiki page not found"})
+	tag, err := h.DB.ExecContext(c.Request.Context(), `DELETE FROM oshi_group_lives WHERE id=$1 AND group_id=$2`, id, groupID)
+	affected, affectedErr := tag.RowsAffected()
+	if err != nil || affectedErr != nil || affected == 0 {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Live not found"})
 		return
 	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+func (h *WikiHandler) saveSpot(c *gin.Context, id int64) {
+	groupID, ok := parseGroupID(c)
+	if !ok {
+		return
+	}
+	var req map[string]interface{}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	str := func(k string) string { v, _ := req[k].(string); return v }
+	name := str("name")
+	if name == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "name is required"})
+		return
+	}
+	pin, _ := req["has_map_pin"].(bool)
+	lat, lng := 0.0, 0.0
+	if v, ok := req["lat"].(float64); ok {
+		lat = v
+	}
+	if v, ok := req["lng"].(float64); ok {
+		lng = v
+	}
+	validPin := pin && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180
+	ctx := c.Request.Context()
+	tx, err := h.DB.BeginTx(ctx, nil)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save spot"})
+		return
+	}
+	defer tx.Rollback()
+	var official sql.NullInt64
+	if id != 0 {
+		_ = tx.QueryRowContext(ctx, `SELECT official_spot_id FROM oshi_group_spots WHERE id=$1 AND group_id=$2`, id, groupID).Scan(&official)
+	}
+	userID, _ := c.Get("user_id")
+	uid, _ := userID.(int64)
+	description := str("fan_note")
+	if description == "" {
+		description = str("related_work")
+	}
+	if validPin {
+		var spotID int64
+		if official.Valid {
+			err = tx.QueryRowContext(ctx, `UPDATE official_spots SET group_id=$1,title=$2,description=$3,latitude=$4,longitude=$5,created_by=$6 WHERE id=$7 RETURNING id`, groupID, name, description, lat, lng, uid, official.Int64).Scan(&spotID)
+		} else {
+			err = tx.QueryRowContext(ctx, `INSERT INTO official_spots(group_id,spot_type,title,description,latitude,longitude,created_by) VALUES($1,'EVENT_SPOT',$2,$3,$4,$5,$6) RETURNING id`, groupID, name, description, lat, lng, uid).Scan(&spotID)
+		}
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to synchronize map pin"})
+			return
+		}
+		official = sql.NullInt64{Int64: spotID, Valid: true}
+	} else if id != 0 && official.Valid {
+		if _, err = tx.ExecContext(ctx, `DELETE FROM official_spots WHERE id=$1`, official.Int64); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to remove map pin"})
+			return
+		}
+		official = sql.NullInt64{}
+	}
+	if id == 0 {
+		_, err = tx.ExecContext(ctx, `INSERT INTO oshi_group_spots(group_id,official_spot_id,name,related_work,area_label,fan_note,has_map_pin,lat,lng,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, groupID, nullableOrNil(official), name, str("related_work"), str("area_label"), str("fan_note"), validPin, nullableFloatPtr(validPin, lat), nullableFloatPtr(validPin, lng), uid)
+	} else {
+		tag, e := tx.ExecContext(ctx, `UPDATE oshi_group_spots SET official_spot_id=$1,name=$2,related_work=$3,area_label=$4,fan_note=$5,has_map_pin=$6,lat=$7,lng=$8,updated_at=NOW() WHERE id=$9 AND group_id=$10`, nullableOrNil(official), name, str("related_work"), str("area_label"), str("fan_note"), validPin, nullableFloatPtr(validPin, lat), nullableFloatPtr(validPin, lng), id, groupID)
+		affected, affectedErr := tag.RowsAffected()
+		if e != nil || affectedErr != nil || affected == 0 {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Spot not found"})
+			return
+		}
+		err = e
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save spot"})
+		return
+	}
+	if err = tx.Commit(); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save spot"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+func nullableOrNil(v sql.NullInt64) interface{} {
+	if v.Valid {
+		return v.Int64
+	}
+	return nil
+}
+func nullableFloatPtr(ok bool, v float64) interface{} {
+	if ok {
+		return v
+	}
+	return nil
+}
+func (h *WikiHandler) CreateSpot(c *gin.Context) { h.saveSpot(c, 0) }
+func (h *WikiHandler) UpdateSpot(c *gin.Context) {
+	id, _ := strconv.ParseInt(c.Param("spot_id"), 10, 64)
+	h.saveSpot(c, id)
+}
+func (h *WikiHandler) DeleteSpot(c *gin.Context) {
+	groupID, ok := parseGroupID(c)
+	if !ok {
+		return
+	}
+	id, err := strconv.ParseInt(c.Param("spot_id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid spot ID"})
+		return
+	}
+	var official sql.NullInt64
+	h.DB.QueryRowContext(c.Request.Context(), `SELECT official_spot_id FROM oshi_group_spots WHERE id=$1 AND group_id=$2`, id, groupID).Scan(&official)
+	tx, e := h.DB.BeginTx(c.Request.Context(), nil)
+	if e != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete spot"})
+		return
+	}
+	defer tx.Rollback()
+	if official.Valid {
+		tx.ExecContext(c.Request.Context(), `DELETE FROM official_spots WHERE id=$1`, official.Int64)
+	}
+	tag, e := tx.ExecContext(c.Request.Context(), `DELETE FROM oshi_group_spots WHERE id=$1 AND group_id=$2`, id, groupID)
+	affected, affectedErr := tag.RowsAffected()
+	if e != nil || affectedErr != nil || affected == 0 {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Spot not found"})
+		return
+	}
+	tx.Commit()
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }

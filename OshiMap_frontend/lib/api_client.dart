@@ -631,67 +631,145 @@ class ApiClient {
     if (res.statusCode != 200) throw Exception('Failed to delete expense');
   }
 
-  Future<List<dynamic>> fetchWikiPages({
-    String? category,
-    int? groupId,
-    String? query,
-  }) async {
-    return trackRequest(() async {
-      final params = <String, String>{};
-      if (category != null) params['category'] = category;
-      if (groupId != null) params['group_id'] = groupId.toString();
-      if (query != null && query.isNotEmpty) params['q'] = query;
-      final uri = Uri.parse('$baseUrl/wiki/pages')
-          .replace(queryParameters: params);
-      final res = await http.get(uri, headers: await _headers());
-      if (res.statusCode == 200) {
-        return jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
-      }
-      throw Exception('Wiki記事一覧の取得に失敗しました');
-    });
-  }
-
-  Future<JsonMap> fetchWikiPageDetail(int id) async {
+  Future<JsonMap> fetchOshipedia(int groupId) async {
     final res = await http.get(
-      Uri.parse('$baseUrl/wiki/pages/$id'),
-      headers: await _headers(),
+      Uri.parse('$baseUrl/oshipedia/$groupId'),
+      headers: await _headers(auth: true),
     );
-    if (res.statusCode == 200) {
+    if (res.statusCode == 200)
       return jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
+    throw Exception('Oshipediaの取得に失敗しました');
+  }
+
+  Future<void> updateOshipediaProfile(
+    int groupId,
+    Map<String, dynamic> payload,
+  ) async {
+    await _oshipediaWrite(
+      http.put(
+        Uri.parse('$baseUrl/oshipedia/$groupId/profile'),
+        headers: await _headers(auth: true),
+        body: jsonEncode(payload),
+      ),
+    );
+  }
+
+  Future<void> createOshipediaMember(
+    int groupId,
+    Map<String, dynamic> payload,
+  ) async {
+    await _oshipediaWrite(
+      http.post(
+        Uri.parse('$baseUrl/oshipedia/$groupId/members'),
+        headers: await _headers(auth: true),
+        body: jsonEncode(payload),
+      ),
+    );
+  }
+
+  Future<void> updateOshipediaMember(
+    int groupId,
+    int memberId,
+    Map<String, dynamic> payload,
+  ) async {
+    await _oshipediaWrite(
+      http.put(
+        Uri.parse('$baseUrl/oshipedia/$groupId/members/$memberId'),
+        headers: await _headers(auth: true),
+        body: jsonEncode(payload),
+      ),
+    );
+  }
+
+  Future<void> deleteOshipediaMember(int groupId, int memberId) async {
+    await _oshipediaWrite(
+      http.delete(
+        Uri.parse('$baseUrl/oshipedia/$groupId/members/$memberId'),
+        headers: await _headers(auth: true),
+      ),
+    );
+  }
+
+  Future<void> createOshipediaLive(
+    int groupId,
+    Map<String, dynamic> payload,
+  ) async {
+    await _oshipediaWrite(
+      http.post(
+        Uri.parse('$baseUrl/oshipedia/$groupId/lives'),
+        headers: await _headers(auth: true),
+        body: jsonEncode(payload),
+      ),
+    );
+  }
+
+  Future<void> updateOshipediaLive(
+    int groupId,
+    int liveId,
+    Map<String, dynamic> payload,
+  ) async {
+    await _oshipediaWrite(
+      http.put(
+        Uri.parse('$baseUrl/oshipedia/$groupId/lives/$liveId'),
+        headers: await _headers(auth: true),
+        body: jsonEncode(payload),
+      ),
+    );
+  }
+
+  Future<void> deleteOshipediaLive(int groupId, int liveId) async {
+    await _oshipediaWrite(
+      http.delete(
+        Uri.parse('$baseUrl/oshipedia/$groupId/lives/$liveId'),
+        headers: await _headers(auth: true),
+      ),
+    );
+  }
+
+  Future<void> createOshipediaSpot(
+    int groupId,
+    Map<String, dynamic> payload,
+  ) async {
+    await _oshipediaWrite(
+      http.post(
+        Uri.parse('$baseUrl/oshipedia/$groupId/spots'),
+        headers: await _headers(auth: true),
+        body: jsonEncode(payload),
+      ),
+    );
+  }
+
+  Future<void> updateOshipediaSpot(
+    int groupId,
+    int spotId,
+    Map<String, dynamic> payload,
+  ) async {
+    await _oshipediaWrite(
+      http.put(
+        Uri.parse('$baseUrl/oshipedia/$groupId/spots/$spotId'),
+        headers: await _headers(auth: true),
+        body: jsonEncode(payload),
+      ),
+    );
+  }
+
+  Future<void> deleteOshipediaSpot(int groupId, int spotId) async {
+    await _oshipediaWrite(
+      http.delete(
+        Uri.parse('$baseUrl/oshipedia/$groupId/spots/$spotId'),
+        headers: await _headers(auth: true),
+      ),
+    );
+  }
+
+  Future<void> _oshipediaWrite(Future<http.Response> request) async {
+    final res = await request;
+    if (res.statusCode != 200 && res.statusCode != 201) {
+      JsonMap data = {};
+      try {
+        data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
+      } catch (_) {}
+      throw Exception(data['error'] ?? 'Oshipediaの更新に失敗しました');
     }
-    throw Exception('Wiki記事の取得に失敗しました');
-  }
-
-  Future<List<dynamic>> fetchWikiRevisions(int id) async {
-    final res = await http.get(
-      Uri.parse('$baseUrl/wiki/pages/$id/revisions'),
-      headers: await _headers(),
-    );
-    if (res.statusCode == 200) {
-      return jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
-    }
-    throw Exception('編集履歴の取得に失敗しました');
-  }
-
-  Future<JsonMap> createWikiPage(Map<String, dynamic> payload) async {
-    final res = await http.post(
-      Uri.parse('$baseUrl/wiki/pages'),
-      headers: await _headers(auth: true),
-      body: jsonEncode(payload),
-    );
-    final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
-    if (res.statusCode == 201) return data;
-    throw Exception(data['error'] ?? 'Wiki記事の作成に失敗しました');
-  }
-
-  Future<JsonMap> updateWikiPage(int id, Map<String, dynamic> payload) async {
-    final res = await http.put(
-      Uri.parse('$baseUrl/wiki/pages/$id'),
-      headers: await _headers(auth: true),
-      body: jsonEncode(payload),
-    );
-    final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
-    if (res.statusCode == 200) return data;
-    throw Exception(data['error'] ?? 'Wiki記事の更新に失敗しました');
   }
 }

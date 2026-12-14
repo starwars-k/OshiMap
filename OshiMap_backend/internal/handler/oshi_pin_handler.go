@@ -379,9 +379,9 @@ func (h *OshiPinHandler) DeletePin(c *gin.Context) {
 }
 
 type UpdatePinRequest struct {
-	Title  string `json:"title" binding:"required"`
-	Memo   string `json:"memo"`
-	Status string `json:"status"`
+	Title      string `json:"title" binding:"required"`
+	Memo       string `json:"memo"`
+	Status     string `json:"status"`
 	Visibility string `json:"visibility"`
 }
 
@@ -400,7 +400,9 @@ func (h *OshiPinHandler) UpdatePin(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid status"})
 		return
 	}
-	if req.Visibility == "" { req.Visibility = "PUBLIC" }
+	if req.Visibility == "" {
+		req.Visibility = "PUBLIC"
+	}
 	if req.Visibility != "PUBLIC" && req.Visibility != "PRIVATE" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid visibility"})
 		return
@@ -534,7 +536,9 @@ func (h *OshiPinHandler) CreatePin(c *gin.Context) {
 	if req.Status == "" {
 		req.Status = "VISITED"
 	}
-	if req.Visibility == "" { req.Visibility = "PUBLIC" }
+	if req.Visibility == "" {
+		req.Visibility = "PUBLIC"
+	}
 	if req.Visibility != "PUBLIC" && req.Visibility != "PRIVATE" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid visibility"})
 		return

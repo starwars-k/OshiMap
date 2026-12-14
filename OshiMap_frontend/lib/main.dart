@@ -4388,6 +4388,11 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   api: widget.api,
                   themeColor: widget.themeColor,
                   groupId: _activeGroupId,
+                  onJumpToMapSpot: (lat, lng) {
+                    setState(() => _tabIndex = 1);
+                    _globeController.flyTo(lat, lng, zoom: 14);
+                  },
+                  onSpotsUpdated: _loadPinsAndRankings,
                 ),
                 _buildSettingsTab(),
               ],

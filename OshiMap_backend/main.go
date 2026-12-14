@@ -86,9 +86,7 @@ func main() {
 		v1.GET("/groups/:id/members", oshiPinHandler.GetGroupMembers)
 		v1.GET("/rankings/groups", oshiPinHandler.GetGroupRankings)
 		v1.GET("/config", oshiPinHandler.GetAppConfig)
-		v1.GET("/wiki/pages", wikiHandler.ListPages)
-		v1.GET("/wiki/pages/:id", wikiHandler.GetPage)
-		v1.GET("/wiki/pages/:id/revisions", wikiHandler.ListRevisions)
+		v1.GET("/oshipedia/:group_id", wikiHandler.GetOshipedia)
 
 		// 認証必須エンドポイント
 		protected := v1.Group("")
@@ -117,8 +115,16 @@ func main() {
 			protected.POST("/todos", activityHandler.CreateTodo)
 			protected.PATCH("/todos/:id/toggle", activityHandler.ToggleTodo)
 			protected.DELETE("/todos/:id", activityHandler.DeleteTodo)
-			protected.POST("/wiki/pages", wikiHandler.CreatePage)
-			protected.PUT("/wiki/pages/:id", wikiHandler.UpdatePage)
+			protected.PUT("/oshipedia/:group_id/profile", wikiHandler.UpdateProfile)
+			protected.POST("/oshipedia/:group_id/members", wikiHandler.CreateMember)
+			protected.PUT("/oshipedia/:group_id/members/:member_id", wikiHandler.UpdateMember)
+			protected.DELETE("/oshipedia/:group_id/members/:member_id", wikiHandler.DeleteMember)
+			protected.POST("/oshipedia/:group_id/lives", wikiHandler.CreateLive)
+			protected.PUT("/oshipedia/:group_id/lives/:live_id", wikiHandler.UpdateLive)
+			protected.DELETE("/oshipedia/:group_id/lives/:live_id", wikiHandler.DeleteLive)
+			protected.POST("/oshipedia/:group_id/spots", wikiHandler.CreateSpot)
+			protected.PUT("/oshipedia/:group_id/spots/:spot_id", wikiHandler.UpdateSpot)
+			protected.DELETE("/oshipedia/:group_id/spots/:spot_id", wikiHandler.DeleteSpot)
 			protected.GET("/expenses", activityHandler.GetExpenses)
 			protected.POST("/expenses", activityHandler.CreateExpense)
 			protected.DELETE("/expenses/:id", activityHandler.DeleteExpense)
@@ -136,7 +142,6 @@ func main() {
 			admin.POST("/members", adminHandler.CreateMember)
 			admin.GET("/official-spots", adminHandler.GetOfficialSpots)
 			admin.DELETE("/official-spots/:id", adminHandler.DeleteOfficialSpot)
-			admin.DELETE("/wiki/pages/:id", wikiHandler.DeletePage)
 		}
 	}
 
