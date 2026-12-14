@@ -46,10 +46,17 @@ class OshiGroupCarousel extends StatelessWidget {
             const Expanded(
               child: Text(
                 'マイ推しグループ',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFFF8FAFC),
+                ),
               ),
             ),
-            const Text('グループを選択', style: TextStyle(fontSize: 12)),
+            const Text(
+              'グループを選択',
+              style: TextStyle(fontSize: 12, color: Color(0xFFCBD5E1)),
+            ),
             const SizedBox(width: 2),
             const Icon(Icons.chevron_right, size: 18),
           ],
@@ -2298,7 +2305,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    featureName.isNotEmpty
+                    (!ApiClient.isGenericPlaceName(featureName) &&
+                            featureName.isNotEmpty)
                         ? featureName
                         : nearby.isNotEmpty
                         ? (nearby.first['place_name']?.toString() ??
@@ -2589,7 +2597,69 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     }
   }
 
-  void _showCountdownPopupIfNeededMain() {}
+  void _showCountdownPopupIfNeededMain() {
+    if (!mounted) return;
+    for (final counter in _liveCounters) {
+      if (counter['dismissed'] == true) continue;
+      final dateText = counter['event_date']?.toString() ?? '';
+      final timeText = counter['event_time']?.toString();
+      final date = DateTime.tryParse('$dateText ${timeText ?? '00:00'}');
+      if (date == null || !date.isAfter(DateTime.now())) continue;
+      final lead = _me?['countdown_lead_window']?.toString() ?? 'weeks';
+      final duration = lead == 'months'
+          ? const Duration(days: 90)
+          : lead == 'weeks'
+          ? const Duration(days: 14)
+          : lead == 'days'
+          ? const Duration(days: 3)
+          : const Duration(hours: 24);
+      if (date.difference(DateTime.now()) > duration) continue;
+      final id = (counter['id'] as num).toInt();
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          title: const Text('ライブカウンター'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                counter['title']?.toString() ?? '',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text('$dateText ${timeText ?? ''}'),
+              if (counter['location_name']?.toString().isNotEmpty == true)
+                Text(counter['location_name'].toString()),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () async {
+                try {
+                  await widget.api.dismissLiveCounter(id);
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  await _loadActivity();
+                } catch (e) {
+                  _showError(e);
+                }
+              },
+              child: const Text('これ以降表示しない'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('閉じる'),
+            ),
+          ],
+        ),
+      );
+      break;
+    }
+  }
 
   Future<void> _loadActivity() async {
     try {
@@ -5335,19 +5405,187 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     ),
   );
 
-  Future<void> _showCountdownSettingDialogMain() async {
+  Future<void> _showLiveCounterDialogMain({JsonMap? counter}) async {
+    var date =
+        DateTime.tryParse(counter?['event_date']?.toString() ?? '') ??
+        DateTime.now().add(const Duration(days: 7));
+    var useTime = counter?['event_time'] != null;
+    var time = TimeOfDay.now();
+    if (counter?['event_time'] != null) {
+      final p = counter!['event_time'].toString().split(':');
+      if (p.length == 2)
+        time = TimeOfDay(
+          hour: int.tryParse(p[0]) ?? 0,
+          minute: int.tryParse(p[1]) ?? 0,
+        );
+    }
+    final title = TextEditingController(
+      text: counter?['title']?.toString() ?? '',
+    );
+    final memo = TextEditingController(
+      text: counter?['memo']?.toString() ?? '',
+    );
+    final venue = TextEditingController(
+      text: counter?['location_name']?.toString() ?? '',
+    );
+    double? lat = (counter?['lat'] as num?)?.toDouble();
+    double? lng = (counter?['lng'] as num?)?.toDouble();
     await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text(counter == null ? 'ライブカウンター追加' : 'ライブカウンター編集'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: title,
+                  decoration: const InputDecoration(labelText: '題名'),
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    '日付: ${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+                  ),
+                  trailing: const Icon(Icons.calendar_month),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: ctx,
+                      initialDate: date,
+                      firstDate: DateTime.now().subtract(
+                        const Duration(days: 365),
+                      ),
+                      lastDate: DateTime.now().add(const Duration(days: 3650)),
+                    );
+                    if (picked != null) setDialogState(() => date = picked);
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('時間（任意）'),
+                  value: useTime,
+                  onChanged: (v) => setDialogState(() => useTime = v),
+                ),
+                if (useTime)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      '時間: ${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
+                    ),
+                    onTap: () async {
+                      final picked = await showTimePicker(
+                        context: ctx,
+                        initialTime: time,
+                      );
+                      if (picked != null) setDialogState(() => time = picked);
+                    },
+                  ),
+                TextField(
+                  controller: memo,
+                  maxLines: 3,
+                  decoration: const InputDecoration(labelText: 'メモ（詳細）'),
+                ),
+                TextField(
+                  controller: venue,
+                  decoration: const InputDecoration(labelText: '場所（OshiMap連動）'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('キャンセル'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                if (title.text.trim().isEmpty) {
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(const SnackBar(content: Text('題名を入力してください')));
+                  return;
+                }
+                final payload = <String, dynamic>{
+                  'title': title.text.trim(),
+                  'event_date':
+                      '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+                  'event_time': useTime
+                      ? '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}'
+                      : null,
+                  'memo': memo.text.trim(),
+                  'location_name': venue.text.trim(),
+                  'lat': lat,
+                  'lng': lng,
+                  'group_id': _activeGroupId,
+                };
+                try {
+                  if (counter == null) {
+                    await widget.api.createLiveCounter(payload);
+                  } else {
+                    await widget.api.updateLiveCounter(
+                      (counter['id'] as num).toInt(),
+                      payload,
+                    );
+                  }
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  await _loadActivity();
+                  if (mounted)
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          counter == null
+                              ? 'ライブカウンターを追加しました'
+                              : 'ライブカウンターを更新しました',
+                        ),
+                      ),
+                    );
+                } catch (e) {
+                  _showError(e);
+                }
+              },
+              child: const Text('保存'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showCountdownSettingDialogMain() async {
+    const options = {
+      'months': '数ヶ月前',
+      'weeks': '数週間前',
+      'days': '数日前',
+      'hours': '数時間前',
+    };
+    final selected = await showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
         title: const Text('カウントダウン表示期間'),
-        children: const [
-          SimpleDialogOption(child: Text('数ヶ月前')),
-          SimpleDialogOption(child: Text('数週間前')),
-          SimpleDialogOption(child: Text('数日前')),
-          SimpleDialogOption(child: Text('数時間前')),
-        ],
+        children: options.entries
+            .map(
+              (e) => SimpleDialogOption(
+                onPressed: () => Navigator.pop(ctx, e.key),
+                child: Text(e.value),
+              ),
+            )
+            .toList(),
       ),
     );
+    if (selected == null) return;
+    try {
+      await widget.api.updateCountdownSetting(selected);
+      setState(() {
+        _me ??= <String, dynamic>{};
+        _me!['countdown_lead_window'] = selected;
+      });
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('カウントダウン表示期間を変更しました')));
+    } catch (e) {
+      _showError(e);
+    }
   }
 
   Widget _buildLiveCounterTabMain() => ListView(
@@ -5365,11 +5603,64 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
             onPressed: _showCountdownSettingDialogMain,
             icon: const Icon(Icons.settings_outlined),
           ),
-          const FilledButton(onPressed: null, child: Text('追加')),
+          FilledButton.icon(
+            onPressed: () => _showLiveCounterDialogMain(),
+            icon: const Icon(Icons.add),
+            label: const Text('追加'),
+          ),
         ],
       ),
       if (_liveCounters.isEmpty)
         const Card(child: ListTile(title: Text('カウンターはまだありません'))),
+      ..._liveCounters.map((counter) {
+        final venue = counter['location_name']?.toString() ?? '';
+        final lat = (counter['lat'] as num?)?.toDouble();
+        final lng = (counter['lng'] as num?)?.toDouble();
+        return Card(
+          child: ListTile(
+            title: Text(counter['title']?.toString() ?? ''),
+            subtitle: Text(
+              '${counter['event_date']}${counter['event_time'] != null ? ' ${counter['event_time']}' : ''}${venue.isNotEmpty ? '\n$venue' : ''}',
+            ),
+            isThreeLine: venue.isNotEmpty,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: '編集',
+                  icon: const Icon(Icons.edit),
+                  onPressed: () => _showLiveCounterDialogMain(counter: counter),
+                ),
+                IconButton(
+                  tooltip: '削除',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () async {
+                    try {
+                      await widget.api.deleteLiveCounter(
+                        (counter['id'] as num).toInt(),
+                      );
+                      await _loadActivity();
+                      if (mounted)
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('ライブカウンターを削除しました')),
+                        );
+                    } catch (e) {
+                      _showError(e);
+                    }
+                  },
+                ),
+              ],
+            ),
+            onTap: lat == null || lng == null
+                ? null
+                : () {
+                    setState(() => _tabIndex = 1);
+                    _globeController.flyTo(lat, lng, zoom: 14);
+                    _showLocationInfoSheet(lat, lng, featureName: venue);
+                  },
+          ),
+        );
+      }),
     ],
   );
 
@@ -5378,19 +5669,6 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     child: ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       children: [
-        OshiGroupCarousel(
-          groups: _groups,
-          activeGroupId: _activeGroupId,
-          themeColor: widget.themeColor,
-          onSelected: (group) {
-            JsonMap? oshi;
-            for (final item in _userOshis) {
-              if (item['group_id'] == group['id']) oshi = item;
-            }
-            _selectOshi(oshi);
-          },
-        ),
-        const SizedBox(height: 12),
         Card(
           child: ListTile(
             leading: const Icon(Icons.timer_outlined),
@@ -5530,7 +5808,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                         ? () => _showOshiDialog()
                         : null,
                     icon: const Icon(Icons.add),
-                    label: const Text('推しを追加'),
+                    label: const Text('推しを選択'),
                   ),
                 ),
               ],
@@ -5740,6 +6018,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         bottom: false,
         child: Stack(
           children: [
+            if (_wallpaper.isNotEmpty)
+              const Positioned.fill(
+                child: ColoredBox(color: Color(0x660F172A)),
+              ),
             IndexedStack(
               index: _tabIndex,
               children: [

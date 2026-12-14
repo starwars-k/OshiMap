@@ -818,7 +818,11 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.lock_outline, size: 64, color: Colors.grey),
+                const Icon(
+                  Icons.lock_outline,
+                  size: 64,
+                  color: Color(0xFFCBD5E1),
+                ),
                 const SizedBox(height: 16),
                 const Text(
                   '推しを設定すると Oshipedia が解放されます',
@@ -883,7 +887,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
             const SizedBox(height: 8),
             const Text(
               '出典: Oshipedia（推しペディア）',
-              style: TextStyle(fontSize: 12, color: Colors.black54),
+              style: TextStyle(fontSize: 12, color: Color(0xFF334155)),
             ),
             const SizedBox(height: 8),
             Row(

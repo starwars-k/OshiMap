@@ -11,6 +11,36 @@ class ApiClient {
   static final List<int> _requestLatencies = <int>[];
   static DateTime? _lastRequestAt;
   static final Map<String, String?> _reverseGeocodeCache = {};
+  static const Set<String> _genericPlaceWords = {
+    'lake',
+    'water',
+    'reservoir',
+    'pond',
+    'river',
+    'school',
+    'university',
+    'college',
+    'kindergarten',
+    'park',
+    'garden',
+    'building',
+    'yes',
+    'residential',
+    'commercial',
+    'industrial',
+    'retail',
+    'forest',
+    'wood',
+    'grass',
+    'meadow',
+    'station',
+    'halt',
+  };
+
+  static bool isGenericPlaceName(String? value) {
+    final name = value?.trim().toLowerCase() ?? '';
+    return name.isEmpty || _genericPlaceWords.contains(name);
+  }
 
   static int get rollingAverageLatency {
     if (_requestLatencies.isEmpty) return 0;
@@ -350,19 +380,9 @@ class ApiClient {
     final categories = <String>{};
     JsonMap details = <String, dynamic>{};
     try {
-      const amenity =
-          'node["amenity"](around:65,%LAT%,%LNG%);way["amenity"](around:65,%LAT%,%LNG%);';
-      const shop =
-          'node["shop"](around:65,%LAT%,%LNG%);way["shop"](around:65,%LAT%,%LNG%);';
-      const school =
-          'node["school"](around:65,%LAT%,%LNG%);way["school"](around:65,%LAT%,%LNG%);';
-      const building =
-          'node["building"](around:65,%LAT%,%LNG%);way["building"](around:65,%LAT%,%LNG%);';
       final query =
-          '[out:json];(${amenity.replaceAll('%LAT%', '$lat').replaceAll('%LNG%', '$lng')}'
-          '${shop.replaceAll('%LAT%', '$lat').replaceAll('%LNG%', '$lng')}'
-          '${school.replaceAll('%LAT%', '$lat').replaceAll('%LNG%', '$lng')}'
-          '${building.replaceAll('%LAT%', '$lat').replaceAll('%LNG%', '$lng')});out tags center;';
+          '[out:json];is_in($lat,$lng);area._["name"];out tags;'
+          'nwr["name"](around:150,$lat,$lng);out center tags 15;';
       final res = await http
           .post(
             Uri.parse('https://overpass-api.de/api/interpreter'),
@@ -374,10 +394,24 @@ class ApiClient {
         final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
         final elements = (data['elements'] as List<dynamic>? ?? const []);
         if (elements.isNotEmpty) {
-          final first = Map<String, dynamic>.from(elements.first as Map);
-          final tags = Map<String, dynamic>.from(
-            (first['tags'] as Map?) ?? const {},
+          JsonMap? selectedTags;
+          for (final element in elements) {
+            final tags = Map<String, dynamic>.from(
+              (element['tags'] as Map?) ?? const {},
+            );
+            final name =
+                tags['name:ja']?.toString() ??
+                tags['name']?.toString() ??
+                tags['name:en']?.toString();
+            if (name != null && !isGenericPlaceName(name)) {
+              selectedTags = tags;
+              break;
+            }
+          }
+          selectedTags ??= Map<String, dynamic>.from(
+            ((elements.first['tags'] as Map?) ?? const {}),
           );
+          final tags = selectedTags;
           details = tags;
           for (final key in [
             'amenity',
@@ -391,8 +425,11 @@ class ApiClient {
             final value = tags[key]?.toString();
             if (value != null && value.isNotEmpty) categories.add(value);
           }
-          final name = tags['name']?.toString();
-          if (name != null && name.isNotEmpty) hintName = name;
+          final name =
+              tags['name:ja']?.toString() ??
+              tags['name']?.toString() ??
+              tags['name:en']?.toString();
+          if (name != null && !isGenericPlaceName(name)) hintName = name;
           if (tags['addr:full'] != null) details['address'] = tags['addr:full'];
         }
       }
@@ -484,14 +521,35 @@ class ApiClient {
     return trackRequest(() async {
       try {
         final uri = Uri.parse(
-          'https://nominatim.openstreetmap.org/reverse?lat=$lat&lon=$lng&format=json&accept-language=ja',
+          'https://nominatim.openstreetmap.org/reverse?lat=$lat&lon=$lng&format=json&namedetails=1&accept-language=ja',
         );
         final res = await http
             .get(uri, headers: {'User-Agent': 'OshiMapApp/1.0'})
             .timeout(const Duration(milliseconds: 2500));
         if (res.statusCode != 200) return null;
         final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
-        final displayName = data['display_name']?.toString();
+        final namedetails = data['namedetails'] is Map
+            ? Map<String, dynamic>.from(data['namedetails'] as Map)
+            : <String, dynamic>{};
+        final address = data['address'] is Map
+            ? Map<String, dynamic>.from(data['address'] as Map)
+            : <String, dynamic>{};
+        var displayName =
+            namedetails['name:ja']?.toString() ??
+            namedetails['name']?.toString() ??
+            namedetails['name:en']?.toString();
+        if (displayName == null || isGenericPlaceName(displayName)) {
+          displayName =
+              address['lake']?.toString() ??
+              address['school']?.toString() ??
+              address['park']?.toString() ??
+              address['tourism']?.toString() ??
+              address['amenity']?.toString() ??
+              address['building']?.toString();
+        }
+        if (displayName == null || isGenericPlaceName(displayName)) {
+          displayName = data['display_name']?.toString();
+        }
         final result = displayName == null || displayName.isEmpty
             ? null
             : displayName;

@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -189,6 +190,36 @@ type LiveCounterRequest struct {
 	Lng          *float64 `json:"lng"`
 }
 
+func normalizeLiveDate(value string) (string, error) {
+	value = strings.TrimSpace(value)
+	if t, err := time.Parse("2006-01-02", value); err == nil {
+		return t.Format("2006-01-02"), nil
+	}
+	if t, err := time.Parse(time.RFC3339, value); err == nil {
+		return t.Format("2006-01-02"), nil
+	}
+	return "", fmt.Errorf("invalid event_date")
+}
+
+func normalizeLiveTime(value *string) *string {
+	if value == nil {
+		return nil
+	}
+	text := strings.TrimSpace(*value)
+	if text == "" {
+		return nil
+	}
+	if t, err := time.Parse("15:04", text); err == nil {
+		v := t.Format("15:04")
+		return &v
+	}
+	if t, err := time.Parse(time.RFC3339, text); err == nil {
+		v := t.Format("15:04")
+		return &v
+	}
+	return nil
+}
+
 func (h *ActivityHandler) GetLiveCounters(c *gin.Context) {
 	userID := c.MustGet("user_id").(int64)
 	rows, err := h.Pool.Query(context.Background(),
@@ -210,7 +241,8 @@ func (h *ActivityHandler) GetLiveCounters(c *gin.Context) {
 		var lat, lng *float64
 		var dismissed bool
 		if err := rows.Scan(&id, &groupID, &title, &eventDate, &eventTime, &memo, &locationName, &lat, &lng, &dismissed); err != nil {
-			continue
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to read live counter"})
+			return
 		}
 		result = append(result, gin.H{"id": id, "group_id": groupID, "title": title, "event_date": eventDate, "event_time": eventTime, "memo": memo, "location_name": locationName, "lat": lat, "lng": lng, "dismissed": dismissed})
 	}
@@ -221,6 +253,20 @@ func (h *ActivityHandler) CreateLiveCounter(c *gin.Context) {
 	var req LiveCounterRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid live counter"})
+		return
+	}
+	eventDate, dateErr := normalizeLiveDate(req.EventDate)
+	if dateErr != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "event_date must be YYYY-MM-DD or ISO-8601"})
+		return
+	}
+	eventTime := normalizeLiveTime(req.EventTime)
+	if req.EventTime != nil && eventTime == nil && strings.TrimSpace(*req.EventTime) != "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "event_time must be HH:MM"})
+		return
+	}
+	if strings.TrimSpace(req.Title) == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Title is required"})
 		return
 	}
 	userID := c.MustGet("user_id").(int64)
@@ -235,7 +281,7 @@ func (h *ActivityHandler) CreateLiveCounter(c *gin.Context) {
 	err := h.Pool.QueryRow(context.Background(),
 		`INSERT INTO live_counters(user_id,group_id,title,event_date,event_time,memo,location_name,lat,lng)
 		 VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
-		userID, req.GroupID, strings.TrimSpace(req.Title), req.EventDate, req.EventTime, memo, location, req.Lat, req.Lng).Scan(&id)
+		userID, req.GroupID, strings.TrimSpace(req.Title), eventDate, eventTime, memo, location, req.Lat, req.Lng).Scan(&id)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create live counter"})
 		return
@@ -254,6 +300,20 @@ func (h *ActivityHandler) UpdateLiveCounter(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid live counter"})
 		return
 	}
+	eventDate, dateErr := normalizeLiveDate(req.EventDate)
+	if dateErr != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "event_date must be YYYY-MM-DD or ISO-8601"})
+		return
+	}
+	eventTime := normalizeLiveTime(req.EventTime)
+	if req.EventTime != nil && eventTime == nil && strings.TrimSpace(*req.EventTime) != "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "event_time must be HH:MM"})
+		return
+	}
+	if strings.TrimSpace(req.Title) == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Title is required"})
+		return
+	}
 	userID := c.MustGet("user_id").(int64)
 	memo, location := "", ""
 	if req.Memo != nil {
@@ -265,7 +325,7 @@ func (h *ActivityHandler) UpdateLiveCounter(c *gin.Context) {
 	tag, err := h.Pool.Exec(context.Background(),
 		`UPDATE live_counters SET group_id=$1,title=$2,event_date=$3,event_time=$4,memo=$5,location_name=$6,lat=$7,lng=$8
 		 WHERE id=$9 AND user_id=$10`,
-		req.GroupID, strings.TrimSpace(req.Title), req.EventDate, req.EventTime, memo, location, req.Lat, req.Lng, id, userID)
+		req.GroupID, strings.TrimSpace(req.Title), eventDate, eventTime, memo, location, req.Lat, req.Lng, id, userID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update live counter"})
 		return

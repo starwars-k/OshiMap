@@ -95,10 +95,16 @@
               let featureName = '';
               let featureCategory = '';
               if (features && features.length) {
-                const feature = features.find((f) => f.properties && (f.properties.name || f.properties.name_en)) || features[0];
-                const props = feature.properties || {};
-                featureName = props.name || props.name_en || '';
-                featureCategory = props.class || props.type || props.category || feature.layer?.id || '';
+                const feature = features.find((f) => {
+                  const p = f.properties || {};
+                  return p['name:ja'] || p.name || p['name:en'];
+                });
+                if (feature) {
+                  const props = feature.properties || {};
+                  featureName = props['name:ja'] || props.name || props['name:en'] || '';
+                }
+                const firstProps = (features[0].properties || {});
+                featureCategory = firstProps.class || firstProps.type || firstProps.category || features[0].layer?.id || '';
               }
               onMapClick(e.lngLat.lat, e.lngLat.lng, featureName, featureCategory);
             });
