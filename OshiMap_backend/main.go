@@ -46,6 +46,23 @@ func main() {
 	if err := handler.EnsureWikiSchema(sqlDB); err != nil {
 		log.Fatalf("Unable to ensure Wiki schema: %v\n", err)
 	}
+	for _, statement := range []string{
+		`ALTER TABLE user_oshis ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();`,
+		`ALTER TABLE user_oshis ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '72 hours');`,
+		`CREATE TABLE IF NOT EXISTS password_reset_codes (
+			id SERIAL PRIMARY KEY,
+			user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+			email VARCHAR(255) NOT NULL,
+			code_hash VARCHAR(255) NOT NULL,
+			expires_at TIMESTAMPTZ NOT NULL,
+			used BOOLEAN NOT NULL DEFAULT FALSE,
+			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		);`,
+	} {
+		if _, err := sqlDB.ExecContext(ctx, statement); err != nil {
+			log.Fatalf("Unable to ensure account schema: %v\n", err)
+		}
+	}
 	if _, err := sqlDB.ExecContext(ctx, `ALTER TABLE map_pins ADD COLUMN IF NOT EXISTS visibility VARCHAR(20) NOT NULL DEFAULT 'PUBLIC';`); err != nil {
 		log.Fatalf("Unable to ensure map pin visibility schema: %v\n", err)
 	}
@@ -60,7 +77,7 @@ func main() {
 			len(origin) >= len("http://127.0.0.1:") && origin[:len("http://127.0.0.1:")] == "http://127.0.0.1:"
 		if allowedOrigin {
 			c.Writer.Header().Set("Access-Control-Allow-Origin", origin)
-			c.Writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+			c.Writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 			c.Writer.Header().Set("Access-Control-Allow-Headers", "Origin, Content-Type, Accept, Authorization, X-Admin-Key")
 		}
 		if c.Request.Method == "OPTIONS" {
@@ -82,6 +99,8 @@ func main() {
 		// 公開エンドポイント
 		v1.POST("/auth/signup", authHandler.Signup)
 		v1.POST("/auth/login", authHandler.Login)
+		v1.POST("/auth/forgot-password", authHandler.ForgotPassword)
+		v1.POST("/auth/reset-password", authHandler.ResetPassword)
 		v1.GET("/groups", oshiPinHandler.GetGroups)
 		v1.GET("/groups/:id/members", oshiPinHandler.GetGroupMembers)
 		v1.GET("/rankings/groups", oshiPinHandler.GetGroupRankings)
@@ -101,6 +120,7 @@ func main() {
 			protected.POST("/users/me/oshis", oshiPinHandler.AddUserOshi)
 			protected.GET("/users/me/oshis", oshiPinHandler.GetUserOshis)
 			protected.PUT("/users/me/oshis/:id", oshiPinHandler.UpdateUserOshi)
+			protected.PATCH("/users/me/oshis/:id", oshiPinHandler.UpdateUserOshi)
 			protected.DELETE("/users/me/oshis/:id", oshiPinHandler.DeleteUserOshi)
 			protected.GET("/pins", oshiPinHandler.GetPins)
 			protected.POST("/pins", oshiPinHandler.CreatePin)

@@ -940,12 +940,98 @@ class _AuthScreenState extends State<AuthScreen> {
       } else {
         await widget.api.login(_emailCtrl.text, _passwordCtrl.text);
       }
+
       widget.onAuthenticated();
     } catch (e) {
       setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  Future<void> _showPasswordResetDialog() async {
+    final emailCtrl = TextEditingController(text: _emailCtrl.text);
+    var step = 1;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final codeCtrl = TextEditingController();
+          final newPasswordCtrl = TextEditingController();
+          return AlertDialog(
+            title: Text(step == 1 ? 'パスワード再設定（1/2）' : 'パスワード再設定（2/2）'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: step == 1
+                  ? [
+                      TextField(
+                        controller: emailCtrl,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: const InputDecoration(labelText: 'メールアドレス'),
+                      ),
+                    ]
+                  : [
+                      TextField(
+                        controller: codeCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: '6桁の確認コード',
+                        ),
+                      ),
+                      TextField(
+                        controller: newPasswordCtrl,
+                        obscureText: true,
+                        decoration: const InputDecoration(
+                          labelText: '新しいパスワード',
+                        ),
+                      ),
+                    ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('キャンセル'),
+              ),
+              FilledButton(
+                onPressed: () async {
+                  try {
+                    if (step == 1) {
+                      await widget.api.requestPasswordReset(
+                        emailCtrl.text.trim(),
+                      );
+                      setDialogState(() => step = 2);
+                    } else {
+                      await widget.api.confirmPasswordReset(
+                        email: emailCtrl.text.trim(),
+                        code: codeCtrl.text.trim(),
+                        newPassword: newPasswordCtrl.text,
+                      );
+                      if (dialogContext.mounted) Navigator.pop(dialogContext);
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('パスワードを変更しました')),
+                        );
+                      }
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            e.toString().replaceFirst('Exception: ', ''),
+                          ),
+                        ),
+                      );
+                    }
+                  }
+                },
+                child: Text(step == 1 ? '確認コードを送信' : 'パスワードを変更'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   @override
@@ -1014,6 +1100,11 @@ class _AuthScreenState extends State<AuthScreen> {
                     _isSignup ? 'すでにアカウントをお持ちの方はこちら' : '初めての方はこちら（新規登録）',
                   ),
                 ),
+                if (!_isSignup)
+                  TextButton(
+                    onPressed: _showPasswordResetDialog,
+                    child: const Text('パスワードをお忘れですか？'),
+                  ),
               ],
             ),
           ),
@@ -1142,6 +1233,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   ];
 
   int? get _activeGroupId {
+    if (_userOshis.isEmpty) return null;
     if (_activeOshi != null && _activeOshi!['group_id'] != null) {
       return (_activeOshi!['group_id'] as num).toInt();
     }
@@ -1149,6 +1241,29 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       return (_selectedGroup!['id'] as num).toInt();
     }
     return null;
+  }
+
+  DateTime? _oshiLockedUntil(JsonMap oshi) {
+    final value = oshi['locked_until']?.toString();
+    if (value == null || value.isEmpty) return null;
+    return DateTime.tryParse(value)?.toLocal();
+  }
+
+  bool _oshiIsLocked(JsonMap oshi) {
+    if (oshi['is_locked'] == true) return true;
+    final until = _oshiLockedUntil(oshi);
+    return until != null && DateTime.now().isBefore(until);
+  }
+
+  String _oshiRemainingLabel(JsonMap oshi) {
+    final until = _oshiLockedUntil(oshi);
+    if (until == null) return '変更・削除ロック中';
+    var remaining = until.difference(DateTime.now());
+    if (remaining.isNegative) remaining = Duration.zero;
+    final days = remaining.inHours ~/ 24;
+    final hours = remaining.inHours % 24;
+    if (days > 0) return '変更・削除まであと$days日$hours時間';
+    return '変更・削除まであと${remaining.inHours}時間';
   }
 
   List<Map<String, dynamic>> get _combinedMarkers {
@@ -3924,29 +4039,43 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   title: const Text('マイ推し'),
                   subtitle: Text('${_userOshis.length} / $_maxOshiSlots 枠'),
                 ),
-                ..._userOshis.map(
-                  (oshi) => ListTile(
+                ..._userOshis.map((oshi) {
+                  final locked = _oshiIsLocked(oshi);
+                  return ListTile(
                     title: Text(
                       '${oshi['group_name'] ?? ''}${oshi['member_name'] != null ? ' (${oshi['member_name']})' : ''}',
                     ),
+                    subtitle: locked
+                        ? Row(
+                            children: [
+                              const Icon(Icons.lock_outline, size: 16),
+                              const SizedBox(width: 4),
+                              Text(_oshiRemainingLabel(oshi)),
+                            ],
+                          )
+                        : null,
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          tooltip: '編集',
-                          icon: const Icon(Icons.edit),
-                          onPressed: () => _showOshiDialog(oshi: oshi),
+                          tooltip: locked ? _oshiRemainingLabel(oshi) : '編集',
+                          icon: Icon(locked ? Icons.lock_outline : Icons.edit),
+                          onPressed: locked
+                              ? null
+                              : () => _showOshiDialog(oshi: oshi),
                         ),
                         IconButton(
-                          tooltip: '削除',
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: () => _deleteOshi(oshi),
+                          tooltip: locked ? _oshiRemainingLabel(oshi) : '削除',
+                          icon: Icon(
+                            locked ? Icons.lock_outline : Icons.delete_outline,
+                          ),
+                          onPressed: locked ? null : () => _deleteOshi(oshi),
                         ),
                       ],
                     ),
                     onTap: () => _selectOshi(oshi),
-                  ),
-                ),
+                  );
+                }),
                 Align(
                   alignment: Alignment.centerRight,
                   child: FilledButton.icon(
@@ -4388,6 +4517,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   api: widget.api,
                   themeColor: widget.themeColor,
                   groupId: _activeGroupId,
+                  onOpenSettings: () => setState(() => _tabIndex = 3),
                   onJumpToMapSpot: (lat, lng) {
                     setState(() => _tabIndex = 1);
                     _globeController.flyTo(lat, lng, zoom: 14);

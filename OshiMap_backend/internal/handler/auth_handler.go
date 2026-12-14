@@ -1,9 +1,17 @@
 package handler
 
 import (
+	"bytes"
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -78,7 +86,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	var userID int64
 	var username, passwordHash string
 	err := h.Pool.QueryRow(context.Background(),
-		`SELECT id, username, password_hash FROM users WHERE email = $1`, req.Email,
+		`SELECT id, username, password_hash FROM users WHERE LOWER(email) = LOWER($1)`, req.Email,
 	).Scan(&userID, &username, &passwordHash)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid email or password"})
@@ -97,6 +105,140 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"token": token, "user_id": userID, "username": username})
+}
+
+type ForgotPasswordRequest struct {
+	Email string `json:"email" binding:"required,email"`
+}
+
+type ResetPasswordRequest struct {
+	Email       string `json:"email" binding:"required,email"`
+	Code        string `json:"code" binding:"required"`
+	NewPassword string `json:"new_password" binding:"required,min=6"`
+}
+
+func codeHash(code string) string {
+	sum := sha256.Sum256([]byte(code))
+	return hex.EncodeToString(sum[:])
+}
+
+func (h *AuthHandler) ForgotPassword(c *gin.Context) {
+	var req ForgotPasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	email := strings.TrimSpace(req.Email)
+	var userID int64
+	err := h.Pool.QueryRow(c.Request.Context(), `SELECT id FROM users WHERE LOWER(email) = LOWER($1)`, email).Scan(&userID)
+	if err == nil {
+		var randomBytes [3]byte
+		if _, err := rand.Read(randomBytes[:]); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "確認コードの生成に失敗しました"})
+			return
+		}
+		codeNumber := int(randomBytes[0])<<16 | int(randomBytes[1])<<8 | int(randomBytes[2])
+		code := fmt.Sprintf("%06d", codeNumber%1000000)
+		if len(code) != 6 {
+			code = "000000"
+		}
+		hash := codeHash(code)
+		if _, err := h.Pool.Exec(c.Request.Context(),
+			`INSERT INTO password_reset_codes (user_id, email, code_hash, expires_at) VALUES ($1, $2, $3, NOW() + INTERVAL '15 minutes')`,
+			userID, email, hash,
+		); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "確認コードの保存に失敗しました"})
+			return
+		}
+
+		apiKey := os.Getenv("RESEND_API_KEY")
+		if apiKey == "" {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "パスワード再設定メールを送信できません（RESEND_API_KEYが未設定です）"})
+			return
+		}
+		from := os.Getenv("RESEND_FROM_EMAIL")
+		if from == "" {
+			from = "OshiMap <onboarding@resend.dev>"
+		}
+		payload, _ := json.Marshal(map[string]string{
+			"from":    from,
+			"to":      email,
+			"subject": "OshiMap パスワード再設定コード",
+			"html":    fmt.Sprintf("<p>OshiMapのパスワード再設定コードは <strong>%s</strong> です。15分以内にご入力ください。</p>", code),
+		})
+		reqResend, err := http.NewRequest(http.MethodPost, "https://api.resend.com/emails", bytes.NewReader(payload))
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "確認メールの作成に失敗しました"})
+			return
+		}
+		reqResend.Header.Set("Authorization", "Bearer "+apiKey)
+		reqResend.Header.Set("Content-Type", "application/json")
+		res, err := http.DefaultClient.Do(reqResend)
+		if err != nil {
+			c.JSON(http.StatusBadGateway, gin.H{"error": "確認メールの送信に失敗しました"})
+			return
+		}
+		defer res.Body.Close()
+		if res.StatusCode < 200 || res.StatusCode >= 300 {
+			body, _ := io.ReadAll(io.LimitReader(res.Body, 2048))
+			c.JSON(http.StatusBadGateway, gin.H{"error": "確認メールの送信に失敗しました", "detail": strings.TrimSpace(string(body))})
+			return
+		}
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "入力されたメールアドレスにアカウントが存在する場合、パスワード再設定用の確認コードを送信しました"})
+}
+
+func (h *AuthHandler) ResetPassword(c *gin.Context) {
+	var req ResetPasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	email := strings.TrimSpace(req.Email)
+	code := strings.TrimSpace(req.Code)
+	if len(code) != 6 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "確認コードは6桁で入力してください"})
+		return
+	}
+	var resetID, userID int64
+	err := h.Pool.QueryRow(c.Request.Context(), `
+		SELECT r.id, r.user_id
+		FROM password_reset_codes r
+		JOIN users u ON u.id = r.user_id
+		WHERE LOWER(r.email) = LOWER($1) AND r.used = FALSE AND r.expires_at > NOW()
+		  AND r.code_hash = $2
+		ORDER BY r.created_at DESC LIMIT 1`,
+		email, codeHash(code),
+	).Scan(&resetID, &userID)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "確認コードが無効または期限切れです"})
+		return
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "パスワードの更新に失敗しました"})
+		return
+	}
+	tx, err := h.Pool.Begin(c.Request.Context())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "パスワードの更新に失敗しました"})
+		return
+	}
+	defer tx.Rollback(c.Request.Context())
+	if _, err := tx.Exec(c.Request.Context(), `UPDATE users SET password_hash = $1 WHERE id = $2`, string(hash), userID); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "パスワードの更新に失敗しました"})
+		return
+	}
+	if _, err := tx.Exec(c.Request.Context(), `UPDATE password_reset_codes SET used = TRUE WHERE id = $1`, resetID); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "パスワードの更新に失敗しました"})
+		return
+	}
+	if err := tx.Commit(c.Request.Context()); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "パスワードの更新に失敗しました"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "パスワードを変更しました"})
 }
 
 func (h *AuthHandler) GetMe(c *gin.Context) {

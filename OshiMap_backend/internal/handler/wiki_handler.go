@@ -4,11 +4,39 @@ import (
 	"database/sql"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
 
 type WikiHandler struct{ DB *sql.DB }
+
+var fanColorNames = []struct {
+	Name string
+	Hex  string
+}{
+	{"ミントグリーン", "#77DCC1"},
+	{"エメラルドグリーン", "#00CBB3"},
+	{"パッションレッド", "#FF355E"},
+	{"ロイヤルブルー", "#3155D9"},
+	{"スカイブルー", "#55B7F3"},
+	{"サンシャインイエロー", "#FFD84D"},
+	{"ベビーピンク", "#FFB6C1"},
+	{"ラベンダーパープル", "#A78BFA"},
+	{"ビタミンオレンジ", "#FF9F43"},
+	{"ピュアホワイト", "#FFFFFF"},
+	{"ジェットブラック", "#111111"},
+}
+
+func memberColorName(hex string) string {
+	key := strings.ToUpper(strings.TrimSpace(hex))
+	for _, preset := range fanColorNames {
+		if key == preset.Hex {
+			return preset.Name
+		}
+	}
+	return "ファンカラー"
+}
 
 func NewWikiHandler(db *sql.DB) *WikiHandler { return &WikiHandler{DB: db} }
 
@@ -103,7 +131,7 @@ func (h *WikiHandler) GetOshipedia(c *gin.Context) {
 		var id, gid, order int64
 		var nm, color, birth, role, bio string
 		if err := rows.Scan(&id, &gid, &nm, &color, &order, &birth, &role, &bio); err == nil {
-			members = append(members, gin.H{"id": id, "group_id": gid, "name": nm, "member_color_hex": color, "display_order": order, "birth_date": birth, "position_role": role, "profile_bio": bio})
+			members = append(members, gin.H{"id": id, "group_id": gid, "name": nm, "member_color_hex": color, "member_color_name": memberColorName(color), "display_order": order, "birth_date": birth, "position_role": role, "profile_bio": bio})
 		}
 	}
 	lives := make([]gin.H, 0)
@@ -218,14 +246,21 @@ func (h *WikiHandler) saveMember(c *gin.Context, id int64) {
 	if v, ok := req["display_order"].(float64); ok {
 		order = int(v)
 	}
+	colorHex := str("member_color_hex")
+	for _, preset := range fanColorNames {
+		if colorHex == preset.Name {
+			colorHex = preset.Hex
+			break
+		}
+	}
 	if id == 0 {
-		_, err := h.DB.ExecContext(c.Request.Context(), `INSERT INTO oshi_members(group_id,name,member_color_hex,display_order,birth_date,position_role,profile_bio) VALUES($1,$2,$3,$4,$5,$6,$7)`, groupID, name, str("member_color_hex"), order, str("birth_date"), str("position_role"), str("profile_bio"))
+		_, err := h.DB.ExecContext(c.Request.Context(), `INSERT INTO oshi_members(group_id,name,member_color_hex,display_order,birth_date,position_role,profile_bio) VALUES($1,$2,$3,$4,$5,$6,$7)`, groupID, name, colorHex, order, str("birth_date"), str("position_role"), str("profile_bio"))
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create member"})
 			return
 		}
 	} else {
-		tag, err := h.DB.ExecContext(c.Request.Context(), `UPDATE oshi_members SET name=$1,member_color_hex=$2,display_order=$3,birth_date=$4,position_role=$5,profile_bio=$6 WHERE id=$7 AND group_id=$8`, name, str("member_color_hex"), order, str("birth_date"), str("position_role"), str("profile_bio"), id, groupID)
+		tag, err := h.DB.ExecContext(c.Request.Context(), `UPDATE oshi_members SET name=$1,member_color_hex=$2,display_order=$3,birth_date=$4,position_role=$5,profile_bio=$6 WHERE id=$7 AND group_id=$8`, name, colorHex, order, str("birth_date"), str("position_role"), str("profile_bio"), id, groupID)
 		affected, affectedErr := tag.RowsAffected()
 		if err != nil || affectedErr != nil || affected == 0 {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Member not found"})

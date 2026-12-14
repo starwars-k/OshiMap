@@ -106,6 +106,36 @@ class ApiClient {
     throw Exception(data['error'] ?? 'Login failed');
   }
 
+  Future<JsonMap> requestPasswordReset(String email) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/auth/forgot-password'),
+      headers: await _headers(),
+      body: jsonEncode({'email': email}),
+    );
+    final data = jsonDecode(res.body) as JsonMap;
+    if (res.statusCode == 200) return data;
+    throw Exception(data['error'] ?? '確認コードの送信に失敗しました');
+  }
+
+  Future<JsonMap> confirmPasswordReset({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/auth/reset-password'),
+      headers: await _headers(),
+      body: jsonEncode({
+        'email': email,
+        'code': code,
+        'new_password': newPassword,
+      }),
+    );
+    final data = jsonDecode(res.body) as JsonMap;
+    if (res.statusCode == 200) return data;
+    throw Exception(data['error'] ?? 'パスワード再設定に失敗しました');
+  }
+
   Future<List<dynamic>> getGroups() async {
     final res = await http.get(
       Uri.parse('$baseUrl/groups'),

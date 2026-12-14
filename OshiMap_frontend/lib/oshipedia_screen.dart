@@ -11,6 +11,7 @@ class OshipediaScreen extends StatefulWidget {
   final int? groupId;
   final MapSpotJump? onJumpToMapSpot;
   final SpotsUpdated? onSpotsUpdated;
+  final VoidCallback? onOpenSettings;
 
   const OshipediaScreen({
     super.key,
@@ -19,6 +20,7 @@ class OshipediaScreen extends StatefulWidget {
     this.groupId,
     this.onJumpToMapSpot,
     this.onSpotsUpdated,
+    this.onOpenSettings,
   });
 
   @override
@@ -92,6 +94,66 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       );
     } catch (_) {
       return widget.themeColor;
+    }
+  }
+
+  static const _fanColors = <Map<String, String>>[
+    {'name': 'ミントグリーン', 'hex': '#77DCC1'},
+    {'name': 'エメラルドグリーン', 'hex': '#00CBB3'},
+    {'name': 'パッションレッド', 'hex': '#FF355E'},
+    {'name': 'ロイヤルブルー', 'hex': '#3155D9'},
+    {'name': 'スカイブルー', 'hex': '#55B7F3'},
+    {'name': 'サンシャインイエロー', 'hex': '#FFD84D'},
+    {'name': 'ベビーピンク', 'hex': '#FFB6C1'},
+    {'name': 'ラベンダーパープル', 'hex': '#A78BFA'},
+    {'name': 'ビタミンオレンジ', 'hex': '#FF9F43'},
+    {'name': 'ピュアホワイト', 'hex': '#FFFFFF'},
+    {'name': 'ジェットブラック', 'hex': '#111111'},
+  ];
+
+  String _fanColorName(String value) {
+    for (final preset in _fanColors) {
+      if (value.toUpperCase() == preset['hex'] || value == preset['name']) {
+        return preset['name']!;
+      }
+    }
+    final nearest = _nearestPresetHex(value);
+    for (final preset in _fanColors) {
+      if (preset['hex'] == nearest) return preset['name']!;
+    }
+    return 'ファンカラー';
+  }
+
+  String _normalizeFanColor(String value) {
+    final upper = value.trim().toUpperCase();
+    if (upper.startsWith('#') && RegExp(r'^#[0-9A-F]{6}$').hasMatch(upper)) {
+      return _fanColorName(upper);
+    }
+    for (final preset in _fanColors) {
+      if (value == preset['name']) return preset['hex']!;
+    }
+    return value;
+  }
+
+  String _nearestPresetHex(String value) {
+    try {
+      final color = _parseColor(value);
+      int bestDistance = 1 << 30;
+      String best = _fanColors.first['hex']!;
+      for (final preset in _fanColors) {
+        final c = _parseColor(preset['hex']!);
+        final dr = color.red - c.red;
+        final dg = color.green - c.green;
+        final db = color.blue - c.blue;
+        final distance = dr * dr + dg * dg + db * db;
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = preset['hex']!;
+        }
+      }
+      return best;
+    } catch (_) {
+      return _fanColors.first['hex']!;
     }
   }
 
@@ -199,73 +261,100 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       ])
         TextEditingController(text: _text(member?[k])),
     ];
+    String selectedHex = _nearestPresetHex(tc[1].text);
+    if (tc[1].text.isNotEmpty) {
+      for (final preset in _fanColors) {
+        if (tc[1].text == preset['name']) selectedHex = preset['hex']!;
+      }
+    }
     final result = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(member == null ? 'メンバー追加' : 'メンバー編集'),
-        content: SizedBox(
-          width: 520,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: tc[0],
-                  decoration: const InputDecoration(labelText: '名前'),
-                ),
-                TextField(
-                  controller: tc[1],
-                  decoration: const InputDecoration(
-                    labelText: '担当カラー（例: #FF69B4）',
+      builder: (ctx) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(member == null ? 'メンバー追加' : 'メンバー編集'),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: tc[0],
+                    decoration: const InputDecoration(labelText: '名前'),
                   ),
-                ),
-                TextField(
-                  controller: tc[2],
-                  decoration: const InputDecoration(labelText: '生年月日'),
-                ),
-                TextField(
-                  controller: tc[3],
-                  decoration: const InputDecoration(labelText: '担当・特徴'),
-                ),
-                TextField(
-                  controller: tc[4],
-                  decoration: const InputDecoration(labelText: 'プロフィール詳細'),
-                  maxLines: 5,
-                ),
-              ],
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '担当カラー',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _fanColors.map((preset) {
+                      final selected = preset['hex'] == selectedHex;
+                      return ChoiceChip(
+                        selected: selected,
+                        avatar: CircleAvatar(
+                          radius: 10,
+                          backgroundColor: _parseColor(preset['hex']!),
+                        ),
+                        label: Text(preset['name']!),
+                        onSelected: (_) =>
+                            setDialogState(() => selectedHex = preset['hex']!),
+                      );
+                    }).toList(),
+                  ),
+                  TextField(
+                    controller: tc[2],
+                    decoration: const InputDecoration(labelText: '生年月日'),
+                  ),
+                  TextField(
+                    controller: tc[3],
+                    decoration: const InputDecoration(labelText: '担当・特徴'),
+                  ),
+                  TextField(
+                    controller: tc[4],
+                    decoration: const InputDecoration(labelText: 'プロフィール詳細'),
+                    maxLines: 5,
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-        actions: [
-          if (member != null)
+          actions: [
+            if (member != null)
+              TextButton(
+                onPressed: () async {
+                  Navigator.pop(ctx, false);
+                  await widget.api.deleteOshipediaMember(
+                    widget.groupId!,
+                    (_text(member['id']).isEmpty
+                        ? 0
+                        : int.parse(_text(member['id']))),
+                  );
+                  await _load();
+                },
+                child: const Text('削除'),
+              ),
             TextButton(
-              onPressed: () async {
-                Navigator.pop(ctx, false);
-                await widget.api.deleteOshipediaMember(
-                  widget.groupId!,
-                  (_text(member['id']).isEmpty
-                      ? 0
-                      : int.parse(_text(member['id']))),
-                );
-                await _load();
-              },
-              child: const Text('削除'),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('キャンセル'),
             ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('キャンセル'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('保存'),
-          ),
-        ],
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('保存'),
+            ),
+          ],
+        ),
       ),
     );
     if (result == true) {
       final payload = {
         'name': tc[0].text,
-        'member_color_hex': tc[1].text,
+        'member_color_hex': selectedHex,
         'birth_date': tc[2].text,
         'position_role': tc[3].text,
         'profile_bio': tc[4].text,
@@ -555,18 +644,33 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.groupId == null)
-      return const Scaffold(
+    if (widget.groupId == null) {
+      return Scaffold(
         body: Center(
           child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text(
-              '推しグループが設定されていません。\n設定タブで推しグループを選択してください。',
-              textAlign: TextAlign.center,
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.lock_outline, size: 64, color: Colors.grey),
+                const SizedBox(height: 16),
+                const Text(
+                  '推しを設定すると Oshipedia が解放されます',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: widget.onOpenSettings,
+                  icon: const Icon(Icons.settings),
+                  label: const Text('設定へ移動'),
+                ),
+              ],
             ),
           ),
         ),
       );
+    }
     if (_loading)
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (_error != null) return Scaffold(body: Center(child: Text(_error!)));
@@ -804,7 +908,9 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                                       const SizedBox(width: 6),
                                       Expanded(
                                         child: Text(
-                                          _text(map['member_color_hex']),
+                                          _fanColorName(
+                                            _text(map['member_color_hex']),
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -837,6 +943,25 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
+                          if (_text(map['member_color_hex']).isNotEmpty)
+                            Row(
+                              children: [
+                                Container(
+                                  width: 18,
+                                  height: 18,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: _parseColor(
+                                      _text(map['member_color_hex']),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  _fanColorName(_text(map['member_color_hex'])),
+                                ),
+                              ],
+                            ),
                           Text(
                             _text(map['profile_bio']).isEmpty
                                 ? 'プロフィール未登録'

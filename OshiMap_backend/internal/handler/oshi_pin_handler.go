@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -101,7 +102,8 @@ func (h *OshiPinHandler) GetUserOshis(c *gin.Context) {
 	rows, err := h.Pool.Query(c.Request.Context(), `
 		SELECT uo.id, uo.group_id, g.name, g.theme_color_hex,
 		       uo.member_id, m.name, m.member_color_hex,
-		       TO_CHAR(uo.started_at, 'YYYY-MM-DD'), uo.is_primary
+		       TO_CHAR(uo.started_at, 'YYYY-MM-DD'), uo.is_primary,
+		       uo.locked_until, NOW() < uo.locked_until
 		FROM user_oshis uo
 		JOIN oshi_groups g ON uo.group_id = g.id
 		LEFT JOIN oshi_members m ON uo.member_id = m.id
@@ -118,8 +120,9 @@ func (h *OshiPinHandler) GetUserOshis(c *gin.Context) {
 		var groupName, groupColor, startedAt string
 		var memberID *int64
 		var memberName, memberColor *string
-		var isPrimary bool
-		if err := rows.Scan(&id, &groupID, &groupName, &groupColor, &memberID, &memberName, &memberColor, &startedAt, &isPrimary); err != nil {
+		var isPrimary, isLocked bool
+		var lockedUntil time.Time
+		if err := rows.Scan(&id, &groupID, &groupName, &groupColor, &memberID, &memberName, &memberColor, &startedAt, &isPrimary, &lockedUntil, &isLocked); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to read oshis"})
 			return
 		}
@@ -128,6 +131,8 @@ func (h *OshiPinHandler) GetUserOshis(c *gin.Context) {
 			"group_theme_color_hex": groupColor, "member_id": memberID,
 			"member_name": memberName, "member_color_hex": memberColor,
 			"started_at": startedAt, "is_primary": isPrimary,
+			"locked_until": lockedUntil.UTC().Format(time.RFC3339),
+			"is_locked":    isLocked,
 		})
 	}
 	if rows.Err() != nil {
@@ -143,11 +148,48 @@ type UpdateOshiRequest struct {
 	IsPrimary bool   `json:"is_primary"`
 }
 
+func (h *OshiPinHandler) checkOshiLock(ctx context.Context, userID, oshiID int64) (bool, time.Duration, error) {
+	var lockedUntil time.Time
+	err := h.Pool.QueryRow(ctx,
+		`SELECT locked_until FROM user_oshis WHERE id = $1 AND user_id = $2`,
+		oshiID, userID,
+	).Scan(&lockedUntil)
+	if err != nil {
+		return false, 0, err
+	}
+	remaining := time.Until(lockedUntil)
+	if remaining > 0 {
+		return true, remaining, nil
+	}
+	return false, 0, nil
+}
+
+func rejectLockedOshi(c *gin.Context, remaining time.Duration) {
+	hours := int(remaining.Hours())
+	days := hours / 24
+	hours %= 24
+	message := fmt.Sprintf("変更・削除はあと%d日%d時間で解除されます", days, hours)
+	c.JSON(http.StatusForbidden, gin.H{"error": message})
+}
+
 func (h *OshiPinHandler) UpdateUserOshi(c *gin.Context) {
 	userID := c.MustGet("user_id").(int64)
 	oshiID, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid oshi ID"})
+		return
+	}
+	locked, remaining, err := h.checkOshiLock(c.Request.Context(), userID, oshiID)
+	if err == pgx.ErrNoRows {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Oshi not found"})
+		return
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to check oshi lock"})
+		return
+	}
+	if locked {
+		rejectLockedOshi(c, remaining)
 		return
 	}
 	var req UpdateOshiRequest
@@ -176,6 +218,19 @@ func (h *OshiPinHandler) DeleteUserOshi(c *gin.Context) {
 	oshiID, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid oshi ID"})
+		return
+	}
+	locked, remaining, err := h.checkOshiLock(c.Request.Context(), userID, oshiID)
+	if err == pgx.ErrNoRows {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Oshi not found"})
+		return
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to check oshi lock"})
+		return
+	}
+	if locked {
+		rejectLockedOshi(c, remaining)
 		return
 	}
 	tag, err := h.Pool.Exec(c.Request.Context(), `DELETE FROM user_oshis WHERE id = $1 AND user_id = $2`, oshiID, userID)
