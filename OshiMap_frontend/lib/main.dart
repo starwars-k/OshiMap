@@ -1161,6 +1161,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         'place_name': '現在地',
         'is_official': false,
         'is_self': true,
+        'marker_type': 'current_location',
         'is_current_location': true,
         'marker_color': '#1A73E8',
         'marker_shape': 'double_ring',

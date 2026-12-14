@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
+import 'dart:math' as math;
 import 'dart:ui_web' as ui_web;
 
 import 'package:http/http.dart' as http;
@@ -111,6 +112,13 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
   Timer? _wheelTimer;
   Timer? _dragEndTimer;
   int _pointerCount = 0;
+  final Map<int, Offset> _activePointers = {};
+  final Map<int, Offset> _pointerDownPositions = {};
+  double _pinchDistance = 0;
+  Offset _pinchMidpoint = Offset.zero;
+  late double _centerLat = widget.initialLat;
+  late double _centerLng = widget.initialLng;
+  late double _zoom = _initialZoom;
 
   @override
   void initState() {
@@ -169,10 +177,12 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
         'place_name': '現在地',
         'is_official': false,
         'is_self': true,
+        'marker_type': 'current_location',
         'is_current_location': true,
         'marker_color': '#1A73E8',
-        'marker_shape': 'person',
+        'marker_shape': 'current_location',
         'marker_icon': 'person',
+        'marker_label': '',
       });
     }
     if (widget.homeLat != null && widget.homeLng != null) {
@@ -318,41 +328,174 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
     }
   }
 
+  double _wrapLng(double lng) {
+    var wrapped = lng;
+    while (wrapped > 180.0) {
+      wrapped -= 360.0;
+    }
+    while (wrapped < -180.0) {
+      wrapped += 360.0;
+    }
+    return wrapped;
+  }
+
+  double _latFromMercatorY(double y, double worldPixels) {
+    final mercator = math.pi - (2.0 * math.pi * y / worldPixels);
+    final sinhMercator = (math.exp(mercator) - math.exp(-mercator)) / 2.0;
+    return (180.0 / math.pi) * math.atan(sinhMercator);
+  }
+
+  void _panByPixels(double dx, double dy) {
+    final worldPixels = 256.0 * math.pow(2.0, _zoom).toDouble();
+    final dLng = -(dx / worldPixels) * 360.0;
+    final mercatorY =
+        (0.5 -
+            math.log(
+                  (1.0 + math.sin(_centerLat * math.pi / 180.0)) /
+                      (1.0 - math.sin(_centerLat * math.pi / 180.0)),
+                ) /
+                (4.0 * math.pi)) *
+        worldPixels;
+    final nextLat = _latFromMercatorY(
+      mercatorY + dy,
+      worldPixels,
+    ).clamp(-85.0, 85.0).toDouble();
+    final nextLng = _wrapLng(_centerLng + dLng);
+
+    setState(() {
+      _centerLat = nextLat;
+      _centerLng = nextLng;
+    });
+    oshiGlobe.flyTo(_viewType, _centerLat, _centerLng, _zoom);
+  }
+
+  ({double lat, double lng}) _tapToLatLng(Offset localPosition) {
+    final renderObject = context.findRenderObject();
+    final size = renderObject is RenderBox ? renderObject.size : Size.zero;
+    final worldPixels = 256.0 * math.pow(2.0, _zoom).toDouble();
+    final centerX = ((_centerLng + 180.0) / 360.0) * worldPixels;
+    final centerLatSin = math.sin(_centerLat * math.pi / 180.0);
+    final centerY =
+        (0.5 -
+            math.log((1.0 + centerLatSin) / (1.0 - centerLatSin)) /
+                (4.0 * math.pi)) *
+        worldPixels;
+    final worldX = centerX + (localPosition.dx - size.width / 2.0);
+    var lng = (worldX / worldPixels * 360.0) - 180.0;
+    lng = _wrapLng(lng);
+    final worldY = centerY + (localPosition.dy - size.height / 2.0);
+    final lat = _latFromMercatorY(
+      worldY,
+      worldPixels,
+    ).clamp(-85.0, 85.0).toDouble();
+    return (lat: lat, lng: lng);
+  }
+
   @override
   Widget build(BuildContext context) {
     _register();
     final mapListener = Listener(
-      behavior: HitTestBehavior.translucent,
-      onPointerDown: (_) {
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (event) {
+        if (!widget.interactive) return;
+        _activePointers[event.pointer] = event.position;
+        _pointerDownPositions[event.pointer] = event.localPosition;
         _pointerCount++;
-        _dragging = false;
-        _pointerMovement = 0;
-        oshiGlobe.setPointerEvents(_viewType, widget.interactive);
+        if (_activePointers.length == 2) {
+          final points = _activePointers.values.toList();
+          _pinchDistance = (points[0] - points[1]).distance;
+          _pinchMidpoint = Offset(
+            (points[0].dx + points[1].dx) / 2.0,
+            (points[0].dy + points[1].dy) / 2.0,
+          );
+        }
+        if (!_dragging) {
+          _dragging = true;
+          _dragEndTimer?.cancel();
+          widget.onInteractionStart?.call();
+        }
       },
       onPointerMove: (event) {
-        _pointerMovement += event.delta.dx.abs() + event.delta.dy.abs();
-        if (_pointerCount == 1 && _pointerMovement > 4.0) {
-          if (!_dragging) {
-            _dragging = true;
-            _dragEndTimer?.cancel();
-            widget.onInteractionStart?.call();
+        if (!widget.interactive || !_activePointers.containsKey(event.pointer))
+          return;
+        final prevPosition =
+            _activePointers[event.pointer] ?? event.localPosition;
+        _activePointers[event.pointer] = event.position;
+
+        final downPosition =
+            _pointerDownPositions[event.pointer] ?? event.localPosition;
+        _pointerMovement = math.max(
+          _pointerMovement,
+          (event.localPosition - downPosition).distance,
+        );
+
+        if (_activePointers.length == 1) {
+          final delta = event.position - prevPosition;
+          _panByPixels(delta.dx, delta.dy);
+        } else if (_activePointers.length == 2) {
+          final points = _activePointers.values.toList();
+          final distance = (points[0] - points[1]).distance;
+          if (_pinchDistance > 0) {
+            final ratio = distance / _pinchDistance;
+            final nextZoom = (_zoom * ratio)
+                .clamp(GlobeMapController.minZoom, GlobeMapController.maxZoom)
+                .toDouble();
+            final midpoint = Offset(
+              (points[0].dx + points[1].dx) / 2.0,
+              (points[0].dy + points[1].dy) / 2.0,
+            );
+            final midpointDelta = midpoint - _pinchMidpoint;
+            setState(() {
+              _zoom = nextZoom;
+            });
+            _pinchDistance = distance;
+            _pinchMidpoint = midpoint;
+            if (midpointDelta.distance > 0) {
+              _panByPixels(midpointDelta.dx, midpointDelta.dy);
+            } else {
+              oshiGlobe.flyTo(_viewType, _centerLat, _centerLng, _zoom);
+            }
           }
         }
       },
-      onPointerUp: (_) {
+      onPointerUp: (event) {
+        final downPosition = _pointerDownPositions[event.pointer];
+        if (downPosition != null) {
+          _pointerMovement = math.max(
+            _pointerMovement,
+            (event.localPosition - downPosition).distance,
+          );
+        }
+        _activePointers.remove(event.pointer);
+        _pointerDownPositions.remove(event.pointer);
         _pointerCount = (_pointerCount - 1).clamp(0, 10).toInt();
-        if (_pointerCount == 0 && _dragging) {
+        if (_activePointers.isEmpty) {
+          if (_pointerMovement < 6.0) {
+            final latLng = _tapToLatLng(event.localPosition);
+            widget.onMapTap(latLng.lat, latLng.lng);
+          }
+          _pointerMovement = 0;
+          _pinchDistance = 0;
+          _pinchMidpoint = Offset.zero;
           _dragEndTimer?.cancel();
           _dragEndTimer = Timer(const Duration(milliseconds: 80), () {
             widget.onInteractionEnd?.call();
           });
+          _dragging = false;
+        } else if (_activePointers.length == 1) {
+          final remaining = _activePointers.values.first;
+          _activePointers[_activePointers.keys.first] = remaining;
+          _pinchDistance = 0;
         }
-        _dragging = false;
-        _pointerMovement = 0;
       },
-      onPointerCancel: (_) {
+      onPointerCancel: (event) {
+        _activePointers.remove(event.pointer);
+        _pointerDownPositions.remove(event.pointer);
         _pointerCount = 0;
         if (_dragging) {
+          _pointerMovement = 0;
+          _pinchDistance = 0;
+          _pinchMidpoint = Offset.zero;
           _dragEndTimer?.cancel();
           _dragEndTimer = Timer(const Duration(milliseconds: 80), () {
             widget.onInteractionEnd?.call();
