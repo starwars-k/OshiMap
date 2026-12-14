@@ -92,11 +92,16 @@ class ApiClient {
     throw Exception(data['error'] ?? 'Signup failed');
   }
 
-  Future<JsonMap> login(String email, String password) async {
+  Future<JsonMap> login(String identifier, String password) async {
+    final trimmedIdentifier = identifier.trim();
     final res = await http.post(
       Uri.parse('$baseUrl/auth/login'),
       headers: await _headers(),
-      body: jsonEncode({'email': email, 'password': password}),
+      body: jsonEncode({
+        'identifier': trimmedIdentifier,
+        'email': trimmedIdentifier,
+        'password': password,
+      }),
     );
     final data = jsonDecode(res.body) as JsonMap;
     if (res.statusCode == 200) {

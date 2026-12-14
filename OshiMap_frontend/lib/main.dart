@@ -919,13 +919,19 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   bool _isSignup = false;
+  bool _passwordVisible = false;
   final _usernameCtrl = TextEditingController();
-  final _emailCtrl = TextEditingController(text: 'test@example.com');
-  final _passwordCtrl = TextEditingController(text: 'password123');
+  final _identifierCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
+  final _loginFormKey = GlobalKey<FormState>();
+  final _signupFormKey = GlobalKey<FormState>();
   String? _error;
   bool _submitting = false;
 
   Future<void> _submit() async {
+    final formKey = _isSignup ? _signupFormKey : _loginFormKey;
+    if (!(formKey.currentState?.validate() ?? false)) return;
     setState(() {
       _submitting = true;
       _error = null;
@@ -933,12 +939,12 @@ class _AuthScreenState extends State<AuthScreen> {
     try {
       if (_isSignup) {
         await widget.api.signup(
-          _usernameCtrl.text,
-          _emailCtrl.text,
+          _usernameCtrl.text.trim(),
+          _emailCtrl.text.trim(),
           _passwordCtrl.text,
         );
       } else {
-        await widget.api.login(_emailCtrl.text, _passwordCtrl.text);
+        await widget.api.login(_identifierCtrl.text, _passwordCtrl.text);
       }
 
       widget.onAuthenticated();
@@ -1037,75 +1043,338 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 400),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.location_on,
-                  size: 64,
-                  color: Color(0xFFFF69B4),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'OshiMap',
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-                ),
-                const Text('推しとの思い出と聖地を地図に残そう'),
-                const SizedBox(height: 24),
-                if (_isSignup)
-                  TextField(
-                    controller: _usernameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'ユーザー名',
-                      border: OutlineInputBorder(),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFF4F8), Color(0xFFF5F0FF), Color(0xFFEAF6FF)],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Card(
+                  elevation: 10,
+                  shadowColor: const Color(0x33E91E63),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 64,
+                          height: 64,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              colors: [Color(0xFFFF69B4), Color(0xFFE91E63)],
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.location_on_rounded,
+                            color: Colors.white,
+                            size: 34,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'OshiMap',
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          '推し活と聖地巡礼をひとつに',
+                          style: TextStyle(color: Color(0xFF6B6570)),
+                        ),
+                        const SizedBox(height: 20),
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF2EDF3),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(10),
+                                  onTap: () => setState(() {
+                                    _isSignup = false;
+                                    _error = null;
+                                  }),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 180),
+                                    height: 42,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: !_isSignup
+                                          ? Colors.white
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(10),
+                                      boxShadow: !_isSignup
+                                          ? const [
+                                              BoxShadow(
+                                                color: Color(0x1F000000),
+                                                blurRadius: 6,
+                                                offset: Offset(0, 2),
+                                              ),
+                                            ]
+                                          : null,
+                                    ),
+                                    child: Text(
+                                      'ログイン',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: !_isSignup
+                                            ? const Color(0xFFE91E63)
+                                            : const Color(0xFF777177),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(10),
+                                  onTap: () => setState(() {
+                                    _isSignup = true;
+                                    _error = null;
+                                  }),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 180),
+                                    height: 42,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: _isSignup
+                                          ? Colors.white
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(10),
+                                      boxShadow: _isSignup
+                                          ? const [
+                                              BoxShadow(
+                                                color: Color(0x1F000000),
+                                                blurRadius: 6,
+                                                offset: Offset(0, 2),
+                                              ),
+                                            ]
+                                          : null,
+                                    ),
+                                    child: Text(
+                                      '新規登録',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: _isSignup
+                                            ? const Color(0xFFE91E63)
+                                            : const Color(0xFF777177),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        if (_error != null)
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFEBEE),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: const Color(0xFFE57373),
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(
+                                  Icons.error_outline,
+                                  color: Color(0xFFC62828),
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _error!,
+                                    style: const TextStyle(
+                                      color: Color(0xFFC62828),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (_isSignup)
+                          Form(
+                            key: _signupFormKey,
+                            child: Column(
+                              children: [
+                                TextFormField(
+                                  controller: _usernameCtrl,
+                                  decoration: const InputDecoration(
+                                    labelText: 'ユーザーネーム',
+                                    helperText: 'ログインIDとしても使えます',
+                                    prefixIcon: Icon(Icons.person_outline),
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  validator: (value) {
+                                    final username = value?.trim() ?? '';
+                                    if (username.isEmpty) {
+                                      return 'ユーザーネームを入力してください';
+                                    }
+                                    if (username.contains('@')) {
+                                      return 'ユーザーネームに @ は使用できません';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: 12),
+                                TextFormField(
+                                  controller: _emailCtrl,
+                                  keyboardType: TextInputType.emailAddress,
+                                  autofillHints: const [AutofillHints.email],
+                                  decoration: const InputDecoration(
+                                    labelText: 'メールアドレス',
+                                    prefixIcon: Icon(Icons.email_outlined),
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  validator: (value) {
+                                    final email = value?.trim() ?? '';
+                                    if (email.isEmpty) {
+                                      return 'メールアドレスを入力してください';
+                                    }
+                                    if (!email.contains('@')) {
+                                      return '正しいメールアドレスを入力してください';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          Form(
+                            key: _loginFormKey,
+                            child: TextFormField(
+                              controller: _identifierCtrl,
+                              keyboardType: TextInputType.text,
+                              textInputAction: TextInputAction.next,
+                              autofillHints: const [
+                                AutofillHints.username,
+                                AutofillHints.email,
+                              ],
+                              decoration: const InputDecoration(
+                                labelText: 'メールアドレス または ユーザーネーム',
+                                prefixIcon: Icon(Icons.person_outline),
+                                border: OutlineInputBorder(),
+                              ),
+                              validator: (value) {
+                                if ((value?.trim() ?? '').isEmpty) {
+                                  return 'メールアドレスまたはユーザーネームを入力してください';
+                                }
+                                return null;
+                              },
+                            ),
+                          ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _passwordCtrl,
+                          obscureText: !_passwordVisible,
+                          textInputAction: TextInputAction.done,
+                          autofillHints: const [AutofillHints.password],
+                          decoration: InputDecoration(
+                            labelText: 'パスワード',
+                            prefixIcon: const Icon(Icons.lock_outline),
+                            border: const OutlineInputBorder(),
+                            suffixIcon: IconButton(
+                              tooltip: _passwordVisible
+                                  ? 'パスワードを隠す'
+                                  : 'パスワードを表示',
+                              onPressed: () => setState(
+                                () => _passwordVisible = !_passwordVisible,
+                              ),
+                              icon: Icon(
+                                _passwordVisible
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                              ),
+                            ),
+                          ),
+                          validator: (value) {
+                            if ((value ?? '').isEmpty) {
+                              return 'パスワードを入力してください';
+                            }
+                            if (_isSignup && value!.length < 6) {
+                              return 'パスワードは6文字以上で入力してください';
+                            }
+                            return null;
+                          },
+                          onFieldSubmitted: (_) =>
+                              _submitting ? null : _submit(),
+                        ),
+                        if (!_isSignup) ...[
+                          const SizedBox(height: 4),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: _showPasswordResetDialog,
+                              child: const Text('パスワードをお忘れですか？'),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFFE91E63),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: _submitting ? null : _submit,
+                            child: _submitting
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Text(
+                                    _isSignup ? '新規アカウント作成' : 'ログイン',
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                if (_isSignup) const SizedBox(height: 12),
-                TextField(
-                  controller: _emailCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'メールアドレス',
-                    border: OutlineInputBorder(),
-                  ),
                 ),
-                TextField(
-                  controller: _passwordCtrl,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'パスワード',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(_error!, style: const TextStyle(color: Colors.red)),
-                ],
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: FilledButton(
-                    onPressed: _submitting ? null : _submit,
-                    child: Text(_isSignup ? '新規登録して始める' : 'ログイン'),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => setState(() => _isSignup = !_isSignup),
-                  child: Text(
-                    _isSignup ? 'すでにアカウントをお持ちの方はこちら' : '初めての方はこちら（新規登録）',
-                  ),
-                ),
-                if (!_isSignup)
-                  TextButton(
-                    onPressed: _showPasswordResetDialog,
-                    child: const Text('パスワードをお忘れですか？'),
-                  ),
-              ],
+              ),
             ),
           ),
         ),

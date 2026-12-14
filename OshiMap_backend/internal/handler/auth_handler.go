@@ -31,8 +31,10 @@ type SignupRequest struct {
 }
 
 type LoginRequest struct {
-	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password" binding:"required"`
+	Identifier string `json:"identifier"`
+	Email      string `json:"email"`
+	Username   string `json:"username"`
+	Password   string `json:"password" binding:"required"`
 }
 
 func generateToken(userID int64) (string, error) {
@@ -48,6 +50,28 @@ func (h *AuthHandler) Signup(c *gin.Context) {
 	var req SignupRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	req.Username = strings.TrimSpace(req.Username)
+	req.Email = strings.TrimSpace(req.Email)
+	if strings.Contains(req.Username, "@") {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ユーザーネームに @ は使用できません"})
+		return
+	}
+
+	var exists int
+	if err := h.Pool.QueryRow(context.Background(),
+		`SELECT 1 FROM users WHERE LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($1) LIMIT 1`,
+		req.Username,
+	).Scan(&exists); err == nil {
+		c.JSON(http.StatusConflict, gin.H{"error": "このユーザーネームは既に使用されています"})
+		return
+	}
+	if err := h.Pool.QueryRow(context.Background(),
+		`SELECT 1 FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1`,
+		req.Email,
+	).Scan(&exists); err == nil {
+		c.JSON(http.StatusConflict, gin.H{"error": "このメールアドレスは既に使用されています"})
 		return
 	}
 
@@ -82,11 +106,23 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	identifier := strings.TrimSpace(req.Identifier)
+	if identifier == "" {
+		identifier = strings.TrimSpace(req.Email)
+	}
+	if identifier == "" {
+		identifier = strings.TrimSpace(req.Username)
+	}
+	if identifier == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "メールアドレスまたはユーザーネームを入力してください"})
+		return
+	}
 
 	var userID int64
 	var username, passwordHash string
 	err := h.Pool.QueryRow(context.Background(),
-		`SELECT id, username, password_hash FROM users WHERE LOWER(email) = LOWER($1)`, req.Email,
+		`SELECT id, username, password_hash FROM users WHERE LOWER(email) = LOWER($1) OR LOWER(username) = LOWER($1)`,
+		identifier,
 	).Scan(&userID, &username, &passwordHash)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid email or password"})

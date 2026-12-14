@@ -63,6 +63,20 @@ func main() {
 			log.Fatalf("Unable to ensure account schema: %v\n", err)
 		}
 	}
+	if _, err := sqlDB.ExecContext(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower ON users (LOWER(username));`); err != nil {
+		var duplicateCount int
+		if duplicateErr := sqlDB.QueryRowContext(ctx, `
+			SELECT COUNT(*) FROM (
+				SELECT LOWER(username) FROM users
+				WHERE username IS NOT NULL
+				GROUP BY LOWER(username)
+				HAVING COUNT(*) > 1
+			) duplicate_usernames;
+		`).Scan(&duplicateCount); duplicateErr != nil || duplicateCount == 0 {
+			log.Fatalf("Unable to ensure unique username index: %v\n", err)
+		}
+		log.Printf("Skipping unique username index because legacy duplicate usernames exist")
+	}
 	if _, err := sqlDB.ExecContext(ctx, `ALTER TABLE map_pins ADD COLUMN IF NOT EXISTS visibility VARCHAR(20) NOT NULL DEFAULT 'PUBLIC';`); err != nil {
 		log.Fatalf("Unable to ensure map pin visibility schema: %v\n", err)
 	}
