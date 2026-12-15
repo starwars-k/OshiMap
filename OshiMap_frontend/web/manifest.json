@@ -1,6 +1,6 @@
 {
-    "name": "oshimap_frontend",
-    "short_name": "oshimap_frontend",
+    "name": "推しマップ",
+    "short_name": "推しマップ",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

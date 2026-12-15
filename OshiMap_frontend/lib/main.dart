@@ -1172,7 +1172,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
                 ),
                 TextField(
                   controller: venue,
-                  decoration: const InputDecoration(labelText: '場所（OshiMap連動）'),
+                  decoration: const InputDecoration(labelText: '場所（推しマップ連動）'),
                 ),
               ],
             ),
@@ -1343,7 +1343,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
     }
 
     return MaterialApp(
-      title: 'OshiMap',
+      title: '推しマップ',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: _isDarkMode ? Brightness.dark : Brightness.light,
@@ -2222,7 +2222,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   String get _activeGroupName {
     return (_activeOshi?['group_name'] as String?) ??
         (_selectedGroup?['name'] as String?) ??
-        'OshiMap';
+        '推しマップ';
   }
 
   Future<void> _moveToCurrentLocation() async {
@@ -5688,7 +5688,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                 ),
                 TextField(
                   controller: venue,
-                  decoration: const InputDecoration(labelText: '場所（OshiMap連動）'),
+                  decoration: const InputDecoration(labelText: '場所（推しマップ連動）'),
                 ),
               ],
             ),
@@ -6217,7 +6217,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     final groupName =
         _activeOshi?['group_name']?.toString() ??
         _selectedGroup?['name']?.toString() ??
-        'OshiMap';
+        '推しマップ';
     final memberName = _activeOshi?['member_name']?.toString();
     final title = memberName == null || memberName.isEmpty
         ? groupName
