@@ -816,6 +816,22 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final pageBackground = isDark
+        ? const Color(0xFF080B16)
+        : const Color(0xFFF4F6FB);
+    final cardBackground = isDark
+        ? const Color(0xFF11172B)
+        : const Color(0xFFFFFFFF);
+    final borderColor = isDark
+        ? const Color(0xFF334155)
+        : const Color(0xFFCBD5E1);
+    final primaryText = isDark
+        ? const Color(0xFFF8FAFC)
+        : const Color(0xFF0F172A);
+    final secondaryText = isDark
+        ? const Color(0xFFCBD5E1)
+        : const Color(0xFF475569);
     if (widget.groupId == null) {
       return Scaffold(
         body: Center(
@@ -830,7 +846,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   color: Color(0xFFCBD5E1),
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   '推しを設定すると Oshipedia が解放されます',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -869,7 +885,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     _keys['3'] = k3;
     _keys['4'] = k4;
     return Scaffold(
-      backgroundColor: const Color(0xFF080B16),
+      backgroundColor: pageBackground,
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
@@ -887,13 +903,13 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
                 decoration: TextDecoration.underline,
-                color: const Color(0xFFF8FAFC),
+                color: primaryText,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               '出典: Oshipedia（推しペディア）',
-              style: TextStyle(fontSize: 12, color: Color(0xFFCBD5E1)),
+              style: TextStyle(fontSize: 12, color: secondaryText),
             ),
             const SizedBox(height: 8),
             Row(
@@ -911,13 +927,11 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
             const SizedBox(height: 12),
             Container(
               decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFFA2A9B1)),
+                color: cardBackground,
+                border: Border.all(color: borderColor),
               ),
               child: Table(
-                border: TableBorder.all(
-                  color: const Color(0xFFA2A9B1),
-                  width: 1,
-                ),
+                border: TableBorder.all(color: borderColor, width: 1),
                 columnWidths: width < 480
                     ? const {0: FixedColumnWidth(116), 1: FlexColumnWidth()}
                     : const {0: FixedColumnWidth(180), 1: FlexColumnWidth()},
@@ -997,7 +1011,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFFA2A9B1)),
+                color: cardBackground,
+                border: Border.all(color: borderColor),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

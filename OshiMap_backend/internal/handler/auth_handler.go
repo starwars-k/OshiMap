@@ -385,6 +385,48 @@ func (h *AuthHandler) UpdateUsername(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"username": req.Username})
 }
 
+func (h *AuthHandler) UpdateProfile(c *gin.Context) {
+	userID := c.MustGet("user_id").(int64)
+	var req struct {
+		Username string `json:"username"`
+		Email    string `json:"email"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	req.Username = strings.TrimSpace(req.Username)
+	req.Email = strings.TrimSpace(req.Email)
+	if req.Username == "" || req.Email == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ユーザーネームとメールアドレスは必須です"})
+		return
+	}
+	if strings.Contains(req.Username, "@") {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ユーザーネームに @ は使用できません"})
+		return
+	}
+
+	var exists int
+	if err := h.Pool.QueryRow(c.Request.Context(),
+		`SELECT 1 FROM users WHERE id != $1 AND (LOWER(username) = LOWER($2) OR LOWER(email) = LOWER($3)) LIMIT 1`,
+		userID, req.Username, req.Email,
+	).Scan(&exists); err == nil {
+		c.JSON(http.StatusConflict, gin.H{"error": "ユーザーネームまたはメールアドレスが既に使用されています"})
+		return
+	}
+
+	var username, email string
+	err := h.Pool.QueryRow(c.Request.Context(),
+		`UPDATE users SET username = $1, email = $2 WHERE id = $3 RETURNING username, email`,
+		req.Username, req.Email, userID,
+	).Scan(&username, &email)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "プロフィールの更新に失敗しました"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"id": userID, "username": username, "email": email})
+}
+
 func (h *AuthHandler) UpdatePassword(c *gin.Context) {
 	var req struct {
 		CurrentPassword string `json:"current_password" binding:"required"`

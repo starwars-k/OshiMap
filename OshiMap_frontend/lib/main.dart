@@ -177,6 +177,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
   int? _expenseFilterGroupId;
   JsonMap? _me;
   JsonMap? _activeOshi;
+  bool _isDarkMode = true;
   List<dynamic> _todos = [];
   List<dynamic> _expenses = [];
   List<dynamic> _groups = [];
@@ -197,8 +198,10 @@ class _OshiMapAppState extends State<OshiMapApp> {
 
   Future<void> _checkLogin() async {
     final token = await _api.getToken();
+    final prefs = await SharedPreferences.getInstance();
     setState(() {
       _isLoggedIn = token != null;
+      _isDarkMode = prefs.getBool('is_dark_mode') ?? true;
       _loading = false;
     });
   }
@@ -1468,57 +1471,113 @@ class _OshiMapAppState extends State<OshiMapApp> {
       title: 'OshiMap',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF080B16),
-        canvasColor: const Color(0xFF11172B),
-        cardColor: const Color(0xFF18203C),
-        dividerColor: const Color(0x1AFFFFFF),
-        textTheme: const TextTheme(
-          bodyLarge: TextStyle(color: Color(0xFFF8FAFC)),
-          bodyMedium: TextStyle(color: Color(0xFFF8FAFC)),
-          bodySmall: TextStyle(color: Color(0xFFCBD5E1)),
-          titleLarge: TextStyle(color: Color(0xFFF8FAFC)),
-          titleMedium: TextStyle(color: Color(0xFFF8FAFC)),
-          titleSmall: TextStyle(color: Color(0xFFCBD5E1)),
-          labelLarge: TextStyle(color: Color(0xFFF8FAFC)),
+        brightness: _isDarkMode ? Brightness.dark : Brightness.light,
+        scaffoldBackgroundColor: _isDarkMode
+            ? const Color(0xFF080B16)
+            : const Color(0xFFF4F6FB),
+        canvasColor: _isDarkMode
+            ? const Color(0xFF11172B)
+            : const Color(0xFFFFFFFF),
+        cardColor: _isDarkMode
+            ? const Color(0xFF11172B)
+            : const Color(0xFFFFFFFF),
+        dividerColor: _isDarkMode
+            ? const Color(0xFF334155)
+            : const Color(0xFFCBD5E1),
+        textTheme: TextTheme(
+          bodyLarge: TextStyle(
+            color: _isDarkMode
+                ? const Color(0xFFF8FAFC)
+                : const Color(0xFF0F172A),
+          ),
+          bodyMedium: TextStyle(
+            color: _isDarkMode
+                ? const Color(0xFFF8FAFC)
+                : const Color(0xFF0F172A),
+          ),
+          bodySmall: TextStyle(
+            color: _isDarkMode
+                ? const Color(0xFFCBD5E1)
+                : const Color(0xFF475569),
+          ),
+          titleLarge: TextStyle(
+            color: _isDarkMode
+                ? const Color(0xFFF8FAFC)
+                : const Color(0xFF0F172A),
+          ),
+          titleMedium: TextStyle(
+            color: _isDarkMode
+                ? const Color(0xFFF8FAFC)
+                : const Color(0xFF0F172A),
+          ),
+          titleSmall: TextStyle(
+            color: _isDarkMode
+                ? const Color(0xFFCBD5E1)
+                : const Color(0xFF475569),
+          ),
         ),
-        iconTheme: const IconThemeData(color: Color(0xFFF8FAFC)),
-        inputDecorationTheme: const InputDecorationTheme(
+        iconTheme: IconThemeData(
+          color: _isDarkMode
+              ? const Color(0xFFF8FAFC)
+              : const Color(0xFF0F172A),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: Color(0xFF131B31),
-          labelStyle: TextStyle(color: Color(0xFF94A3B8)),
-          hintStyle: TextStyle(color: Color(0xFF94A3B8)),
-          floatingLabelStyle: TextStyle(color: Color(0xFFCBD5E1)),
+          fillColor: _isDarkMode
+              ? const Color(0xFF11172B)
+              : const Color(0xFFFFFFFF),
+          labelStyle: TextStyle(
+            color: _isDarkMode
+                ? const Color(0xFFCBD5E1)
+                : const Color(0xFF475569),
+          ),
+          hintStyle: TextStyle(
+            color: _isDarkMode
+                ? const Color(0xFFCBD5E1)
+                : const Color(0xFF475569),
+          ),
           border: OutlineInputBorder(
-            borderSide: BorderSide(color: Color(0xFF475569)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderSide: BorderSide(color: Color(0xFF475569)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderSide: BorderSide(color: Color(0xFFCBD5E1)),
+            borderSide: BorderSide(
+              color: _isDarkMode
+                  ? const Color(0xFF334155)
+                  : const Color(0xFFCBD5E1),
+            ),
           ),
         ),
-        dialogTheme: const DialogThemeData(
-          backgroundColor: Color(0xFF131B31),
+        dialogTheme: DialogThemeData(
+          backgroundColor: _isDarkMode
+              ? const Color(0xFF11172B)
+              : const Color(0xFFFFFFFF),
           titleTextStyle: TextStyle(
-            color: Color(0xFFF8FAFC),
+            color: _isDarkMode
+                ? const Color(0xFFF8FAFC)
+                : const Color(0xFF0F172A),
             fontSize: 20,
             fontWeight: FontWeight.bold,
           ),
-          contentTextStyle: TextStyle(color: Color(0xFFCBD5E1)),
+          contentTextStyle: TextStyle(
+            color: _isDarkMode
+                ? const Color(0xFFCBD5E1)
+                : const Color(0xFF475569),
+          ),
         ),
-        bottomSheetTheme: const BottomSheetThemeData(
-          backgroundColor: Color(0xFF131B31),
-          modalBackgroundColor: Color(0xFF131B31),
+        bottomSheetTheme: BottomSheetThemeData(
+          backgroundColor: _isDarkMode
+              ? const Color(0xFF11172B)
+              : const Color(0xFFFFFFFF),
+          modalBackgroundColor: _isDarkMode
+              ? const Color(0xFF11172B)
+              : const Color(0xFFFFFFFF),
         ),
         dropdownMenuTheme: const DropdownMenuThemeData(
           textStyle: TextStyle(color: Color(0xFFF8FAFC)),
         ),
         colorScheme: ColorScheme.fromSeed(
           seedColor: _themeColor,
-          brightness: Brightness.dark,
-          surface: const Color(0xFF11172B),
+          brightness: _isDarkMode ? Brightness.dark : Brightness.light,
+          surface: _isDarkMode
+              ? const Color(0xFF11172B)
+              : const Color(0xFFFFFFFF),
         ).copyWith(primary: _themeColor, secondary: _themeColor),
         useMaterial3: true,
         fontFamily: 'Noto Sans JP',
@@ -1535,6 +1594,12 @@ class _OshiMapAppState extends State<OshiMapApp> {
           ? MainHomeScreen(
               api: _api,
               themeColor: _themeColor,
+              isDarkMode: _isDarkMode,
+              onDarkModeChanged: (value) async {
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setBool('is_dark_mode', value);
+                setState(() => _isDarkMode = value);
+              },
               onThemeColorChanged: _updateThemeColor,
               onLogout: () async {
                 await _api.clearToken();
@@ -2051,14 +2116,18 @@ class _AuthScreenState extends State<AuthScreen> {
 class MainHomeScreen extends StatefulWidget {
   final ApiClient api;
   final Color themeColor;
+  final bool isDarkMode;
   final ValueChanged<Color> onThemeColorChanged;
+  final ValueChanged<bool> onDarkModeChanged;
   final VoidCallback onLogout;
 
   const MainHomeScreen({
     super.key,
     required this.api,
     required this.themeColor,
+    required this.isDarkMode,
     required this.onThemeColorChanged,
+    required this.onDarkModeChanged,
     required this.onLogout,
   });
 
@@ -2336,13 +2405,14 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
           if (!sheetLookupStarted) {
             sheetLookupStarted = true;
             unawaited(() async {
-              final label = await widget.api.reverseGeocode(lat, lng);
-              final places = await widget.api.searchNearbyPlaces(lat, lng);
-              final rich = await widget.api.fetchPlaceRichInfo(
-                lat,
-                lng,
-                hintName: featureName,
-              );
+              final results = await Future.wait([
+                widget.api.reverseGeocode(lat, lng),
+                widget.api.searchNearbyPlaces(lat, lng),
+                widget.api.fetchPlaceRichInfo(lat, lng, hintName: featureName),
+              ]);
+              final label = results[0] as String?;
+              final places = (results[1] as List).cast<JsonMap>();
+              final rich = results[2] as JsonMap;
               if (!sheetContext.mounted) return;
               setSheetState(() {
                 reverseLabel = label;
@@ -4276,6 +4346,72 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     );
   }
 
+  Future<void> _showProfileEditDialog() async {
+    final usernameCtrl = TextEditingController(
+      text: _me?['username']?.toString() ?? '',
+    );
+    final emailCtrl = TextEditingController(
+      text: _me?['email']?.toString() ?? '',
+    );
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('プロフィール編集'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: usernameCtrl,
+              decoration: const InputDecoration(labelText: 'ユーザーネーム'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: emailCtrl,
+              decoration: const InputDecoration(labelText: 'メールアドレス'),
+              keyboardType: TextInputType.emailAddress,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('キャンセル'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              try {
+                final updated = await widget.api.updateProfile(
+                  username: usernameCtrl.text.trim(),
+                  email: emailCtrl.text.trim(),
+                );
+                if (!ctx.mounted) return;
+                Navigator.pop(ctx);
+                if (mounted) {
+                  setState(() {
+                    _me ??= <String, dynamic>{};
+                    _me!['username'] = updated['username'];
+                    _me!['email'] = updated['email'];
+                  });
+                }
+              } catch (e) {
+                if (ctx.mounted) {
+                  ScaffoldMessenger.of(ctx).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        e.toString().replaceFirst('Exception: ', ''),
+                      ),
+                    ),
+                  );
+                }
+              }
+            },
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _showPasswordDialog() async {
     final currentCtrl = TextEditingController();
     final newCtrl = TextEditingController();
@@ -5761,6 +5897,13 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       children: [
         Card(
+          child: SwitchListTile(
+            title: const Text('ダークモード'),
+            value: widget.isDarkMode,
+            onChanged: widget.onDarkModeChanged,
+          ),
+        ),
+        Card(
           child: ListTile(
             leading: const Icon(Icons.timer_outlined),
             title: const Text('カウントダウン表示期間'),
@@ -5774,6 +5917,25 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'プロフィール',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: _showProfileEditDialog,
+                      icon: const Icon(Icons.edit, size: 16),
+                      label: const Text('編集'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
                 const Text('ユーザー名'),
                 Text(
                   _me?['username'] as String? ?? '',

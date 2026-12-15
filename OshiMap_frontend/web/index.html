@@ -73,6 +73,23 @@
               doubleClickZoom: true,
               style: 'https://tiles.openfreemap.org/styles/liberty'
             });
+            const applyJapaneseLabels = () => {
+              (map.getStyle()?.layers || []).forEach((layer) => {
+                if (layer.type === 'symbol') {
+                  const layout = map.getLayoutProperty(layer.id, 'text-field');
+                  if (layout !== undefined) {
+                    map.setLayoutProperty(layer.id, 'text-field', [
+                      'coalesce',
+                      ['get', 'name:ja'],
+                      ['get', 'name_ja'],
+                      ['get', 'name']
+                    ]);
+                  }
+                }
+              });
+            };
+            map.on('load', applyJapaneseLabels);
+            map.on('styledata', applyJapaneseLabels);
             map.on('error', () => {
               if (!_fallbackStyleLoaded[viewId]) {
                 _fallbackStyleLoaded[viewId] = true;
@@ -101,8 +118,8 @@
                 });
                 if (feature) {
                   const props = feature.properties || {};
-                  const name = props['name:ja'] || props.name || props['name:en'] || '';
-                  const genericNames = ['lake','water','reservoir','pond','river','school','university','college','kindergarten','park','garden','building','yes','residential','commercial','industrial','retail','forest','wood','grass','meadow','station','halt'];
+                  const name = props['name:ja'] || props.name_ja || props.name || props['name:en'] || '';
+                  const genericNames = ['lake','school','water','park','building'];
                   featureName = genericNames.includes(String(name).trim().toLowerCase()) ? '' : name;
                 }
                 const firstProps = (features[0].properties || {});

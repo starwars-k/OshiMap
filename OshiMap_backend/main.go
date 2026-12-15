@@ -166,6 +166,7 @@ func main() {
 		protected.Use(middleware.AuthRequired())
 		{
 			protected.GET("/users/me", authHandler.GetMe)
+			protected.PUT("/auth/profile", authHandler.UpdateProfile)
 			protected.DELETE("/auth/me", authHandler.DeleteMe)
 			protected.DELETE("/auth/account", authHandler.DeleteMe)
 			protected.PUT("/users/me/username", authHandler.UpdateUsername)
