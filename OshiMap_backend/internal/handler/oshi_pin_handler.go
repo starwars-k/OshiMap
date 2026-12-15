@@ -47,7 +47,7 @@ func (h *OshiPinHandler) GetAppConfig(c *gin.Context) {
 // 1. グループ＆メンバー一覧取得
 func (h *OshiPinHandler) GetGroups(c *gin.Context) {
 	ctx := context.Background()
-	rows, err := h.Pool.Query(ctx, `SELECT id, name, agency_category, theme_color_hex, COALESCE(icon_url,'') FROM oshi_groups ORDER BY id ASC`)
+	rows, err := h.Pool.Query(ctx, `SELECT id, name, agency_category, COALESCE(icon_url,'') FROM oshi_groups ORDER BY id ASC`)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch groups"})
 		return
@@ -57,14 +57,13 @@ func (h *OshiPinHandler) GetGroups(c *gin.Context) {
 	result := make([]gin.H, 0)
 	for rows.Next() {
 		var id int64
-		var name, color, iconURL string
+		var name, iconURL string
 		var category *string
-		if err := rows.Scan(&id, &name, &category, &color, &iconURL); err == nil {
+		if err := rows.Scan(&id, &name, &category, &iconURL); err == nil {
 			result = append(result, gin.H{
 				"id":              id,
 				"name":            name,
 				"agency_category": category,
-				"theme_color_hex": color,
 				"icon_url":        iconURL,
 			})
 		}
@@ -180,10 +179,9 @@ func (h *OshiPinHandler) SearchRealGroups(c *gin.Context) {
 }
 
 type CreateRealGroupRequest struct {
-	Name       string `json:"name" binding:"required"`
-	ThemeColor string `json:"theme_color"`
-	Summary    string `json:"summary"`
-	IconURL    string `json:"icon_url"`
+	Name    string `json:"name" binding:"required"`
+	Summary string `json:"summary"`
+	IconURL string `json:"icon_url"`
 }
 
 func (h *OshiPinHandler) CreateRealGroup(c *gin.Context) {
@@ -197,10 +195,6 @@ func (h *OshiPinHandler) CreateRealGroup(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Name is required"})
 		return
 	}
-	color := strings.TrimSpace(req.ThemeColor)
-	if color == "" {
-		color = "#FF69B4"
-	}
 	var existingID int64
 	err := h.Pool.QueryRow(c.Request.Context(),
 		`SELECT id FROM oshi_groups WHERE LOWER(name)=LOWER($1) LIMIT 1`, name).Scan(&existingID)
@@ -209,9 +203,9 @@ func (h *OshiPinHandler) CreateRealGroup(c *gin.Context) {
 		if iconURL == "" {
 			iconURL = fetchWikipediaThumbnail(c.Request.Context(), name)
 		}
-		_, _ = h.Pool.Exec(c.Request.Context(), `UPDATE oshi_groups SET theme_color_hex=$1, summary=$2, icon_url=$3 WHERE id=$4`,
-			color, strings.TrimSpace(req.Summary), iconURL, existingID)
-		c.JSON(http.StatusOK, gin.H{"id": existingID, "name": name, "theme_color_hex": color, "summary": req.Summary, "icon_url": iconURL})
+		_, _ = h.Pool.Exec(c.Request.Context(), `UPDATE oshi_groups SET summary=$1, icon_url=$2 WHERE id=$3`,
+			strings.TrimSpace(req.Summary), iconURL, existingID)
+		c.JSON(http.StatusOK, gin.H{"id": existingID, "name": name, "summary": req.Summary, "icon_url": iconURL})
 		return
 	}
 
@@ -256,8 +250,8 @@ func (h *OshiPinHandler) CreateRealGroup(c *gin.Context) {
 		iconURL = fetchWikipediaThumbnail(c.Request.Context(), name)
 	}
 	err = tx.QueryRow(c.Request.Context(),
-		`INSERT INTO oshi_groups (name, theme_color_hex, summary, icon_url)
-		 VALUES ($1,$2,$3,$4) RETURNING id`, name, color, req.Summary, iconURL).Scan(&id)
+		`INSERT INTO oshi_groups (name, summary, icon_url)
+		 VALUES ($1,$2,$3) RETURNING id`, name, req.Summary, iconURL).Scan(&id)
 	if err != nil {
 		c.JSON(http.StatusConflict, gin.H{"error": "Group already exists or could not be created"})
 		return
@@ -270,7 +264,7 @@ func (h *OshiPinHandler) CreateRealGroup(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create group"})
 		return
 	}
-	c.JSON(http.StatusCreated, gin.H{"id": id, "name": name, "theme_color_hex": color, "summary": req.Summary, "icon_url": iconURL})
+	c.JSON(http.StatusCreated, gin.H{"id": id, "name": name, "summary": req.Summary, "icon_url": iconURL})
 }
 
 func (h *OshiPinHandler) GetGroupMembers(c *gin.Context) {
@@ -306,7 +300,7 @@ func (h *OshiPinHandler) GetGroupMembers(c *gin.Context) {
 func (h *OshiPinHandler) GetUserOshis(c *gin.Context) {
 	userID := c.MustGet("user_id").(int64)
 	rows, err := h.Pool.Query(c.Request.Context(), `
-		SELECT uo.id, uo.group_id, g.name, g.theme_color_hex,
+		SELECT uo.id, uo.group_id, g.name,
 		       uo.member_id, m.name, m.member_color_hex,
 		       TO_CHAR(uo.started_at, 'YYYY-MM-DD'), uo.is_primary,
 		       uo.locked_until, NOW() < uo.locked_until
@@ -323,18 +317,18 @@ func (h *OshiPinHandler) GetUserOshis(c *gin.Context) {
 	oshis := make([]gin.H, 0)
 	for rows.Next() {
 		var id, groupID int64
-		var groupName, groupColor, startedAt string
+		var groupName, startedAt string
 		var memberID *int64
 		var memberName, memberColor *string
 		var isPrimary, isLocked bool
 		var lockedUntil time.Time
-		if err := rows.Scan(&id, &groupID, &groupName, &groupColor, &memberID, &memberName, &memberColor, &startedAt, &isPrimary, &lockedUntil, &isLocked); err != nil {
+		if err := rows.Scan(&id, &groupID, &groupName, &memberID, &memberName, &memberColor, &startedAt, &isPrimary, &lockedUntil, &isLocked); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to read oshis"})
 			return
 		}
 		oshis = append(oshis, gin.H{
 			"id": id, "group_id": groupID, "group_name": groupName,
-			"group_theme_color_hex": groupColor, "member_id": memberID,
+			"member_id":   memberID,
 			"member_name": memberName, "member_color_hex": memberColor,
 			"started_at": startedAt, "is_primary": isPrimary,
 			"locked_until": lockedUntil.UTC().Format(time.RFC3339),
@@ -507,10 +501,10 @@ func (h *OshiPinHandler) GetGroupRankings(c *gin.Context) {
 	).Scan(&showFanCount)
 
 	rows, err := h.Pool.Query(context.Background(), `
-		SELECT g.id, g.name, g.theme_color_hex, COUNT(DISTINCT uo.user_id) AS fan_count
+		SELECT g.id, g.name, COUNT(DISTINCT uo.user_id) AS fan_count
 		FROM oshi_groups g
 		LEFT JOIN user_oshis uo ON g.id = uo.group_id
-		GROUP BY g.id, g.name, g.theme_color_hex
+		GROUP BY g.id, g.name
 		ORDER BY fan_count DESC, g.id ASC
 	`)
 	if err != nil {
@@ -523,16 +517,15 @@ func (h *OshiPinHandler) GetGroupRankings(c *gin.Context) {
 	type rankingRow struct {
 		id       int64
 		name     string
-		color    string
 		fanCount int64
 	}
 	rowData := make([]rankingRow, 0)
 	maxCount := int64(0)
 	for rows.Next() {
 		var id, fanCount int64
-		var name, color string
-		if err := rows.Scan(&id, &name, &color, &fanCount); err == nil {
-			rowData = append(rowData, rankingRow{id: id, name: name, color: color, fanCount: fanCount})
+		var name string
+		if err := rows.Scan(&id, &name, &fanCount); err == nil {
+			rowData = append(rowData, rankingRow{id: id, name: name, fanCount: fanCount})
 			if fanCount > maxCount {
 				maxCount = fanCount
 			}
@@ -542,17 +535,22 @@ func (h *OshiPinHandler) GetGroupRankings(c *gin.Context) {
 	if denominator == 0 {
 		denominator = 1
 	}
+	lastCount := int64(-1)
+	currentRank := 0
 	for i, row := range rowData {
+		if row.fanCount != lastCount {
+			currentRank = i + 1
+			lastCount = row.fanCount
+		}
 		ratio := 0.0
 		if maxCount != 0 {
 			ratio = float64(row.fanCount) / float64(maxCount)
 		}
 		item := gin.H{
-			"rank":            i + 1,
-			"group_id":        row.id,
-			"group_name":      row.name,
-			"theme_color_hex": row.color,
-			"ratio":           ratio,
+			"rank":       currentRank,
+			"group_id":   row.id,
+			"group_name": row.name,
+			"ratio":      ratio,
 		}
 		if showFanCount {
 			item["fan_count"] = row.fanCount
@@ -606,12 +604,22 @@ func (h *OshiPinHandler) GetPins(c *gin.Context) {
 				photos = []string{}
 			}
 			pins = append(pins, gin.H{
-				"id":          id,
-				"user_id":     ownerID,
-				"username":    username,
-				"place_name":  placeName,
-				"image_url":   func() string { if len(photos) > 0 { return photos[0] }; return "" }(),
-				"photo_url":   func() string { if len(photos) > 0 { return photos[0] }; return "" }(),
+				"id":         id,
+				"user_id":    ownerID,
+				"username":   username,
+				"place_name": placeName,
+				"image_url": func() string {
+					if len(photos) > 0 {
+						return photos[0]
+					}
+					return ""
+				}(),
+				"photo_url": func() string {
+					if len(photos) > 0 {
+						return photos[0]
+					}
+					return ""
+				}(),
 				"latitude":    lat,
 				"longitude":   lng,
 				"status":      status,
@@ -686,7 +694,7 @@ func (h *OshiPinHandler) UpdatePin(c *gin.Context) {
 
 func (h *OshiPinHandler) GetOfficialSpots(c *gin.Context) {
 	ctx := c.Request.Context()
-	query := `SELECT s.id, s.group_id, g.name, g.theme_color_hex, s.spot_type, s.title, COALESCE(s.description, ''), s.latitude, s.longitude, s.created_by
+	query := `SELECT s.id, s.group_id, g.name, s.spot_type, s.title, COALESCE(s.description, ''), s.latitude, s.longitude, s.created_by
 		FROM official_spots s JOIN oshi_groups g ON s.group_id = g.id`
 	var rows pgx.Rows
 	var err error
@@ -711,15 +719,15 @@ func (h *OshiPinHandler) GetOfficialSpots(c *gin.Context) {
 	result := make([]gin.H, 0)
 	for rows.Next() {
 		var id, groupID, createdBy int64
-		var groupName, themeColor, spotType, title, description string
+		var groupName, spotType, title, description string
 		var latitude, longitude float64
-		if err := rows.Scan(&id, &groupID, &groupName, &themeColor, &spotType, &title, &description, &latitude, &longitude, &createdBy); err != nil {
+		if err := rows.Scan(&id, &groupID, &groupName, &spotType, &title, &description, &latitude, &longitude, &createdBy); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to read official spots"})
 			return
 		}
 		result = append(result, gin.H{
 			"id": id, "group_id": groupID, "group_name": groupName,
-			"theme_color_hex": themeColor, "spot_type": spotType, "title": title,
+			"spot_type": spotType, "title": title,
 			"description": description, "latitude": latitude, "longitude": longitude,
 			"created_by": createdBy,
 		})

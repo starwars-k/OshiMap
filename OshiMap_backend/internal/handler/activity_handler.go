@@ -49,7 +49,7 @@ func (h *ActivityHandler) GetTodos(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid group_id"})
 			return
 		}
-		query = `SELECT t.id, t.group_id, g.name, g.theme_color_hex, t.title,
+		query = `SELECT t.id, t.group_id, g.name, t.title,
 			COALESCE(t.memo,t.description,''), COALESCE(t.priority,'MEDIUM'),
 			t.is_favorite, t.is_completed, TO_CHAR(t.due_date,'YYYY-MM-DD'), t.due_time
 			FROM oshi_todos t JOIN oshi_groups g ON t.group_id = g.id
@@ -57,7 +57,7 @@ func (h *ActivityHandler) GetTodos(c *gin.Context) {
 			ORDER BY t.is_completed ASC, t.due_date ASC NULLS LAST, t.id DESC`
 		args = []interface{}{userID, groupID}
 	} else {
-		query = `SELECT t.id, t.group_id, g.name, g.theme_color_hex, t.title,
+		query = `SELECT t.id, t.group_id, g.name, t.title,
 			COALESCE(t.memo,t.description,''), COALESCE(t.priority,'MEDIUM'),
 			t.is_favorite, t.is_completed, TO_CHAR(t.due_date,'YYYY-MM-DD'), t.due_time
 			FROM oshi_todos t JOIN oshi_groups g ON t.group_id = g.id
@@ -76,17 +76,17 @@ func (h *ActivityHandler) GetTodos(c *gin.Context) {
 	result := make([]gin.H, 0)
 	for dbRows.Next() {
 		var id, groupID int64
-		var groupName, theme, title, memo, priority string
+		var groupName, title, memo, priority string
 		var dueDate *string
 		var dueTime *string
 		var favorite, completed bool
-		if err := dbRows.Scan(&id, &groupID, &groupName, &theme, &title, &memo, &priority, &favorite, &completed, &dueDate, &dueTime); err != nil {
+		if err := dbRows.Scan(&id, &groupID, &groupName, &title, &memo, &priority, &favorite, &completed, &dueDate, &dueTime); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load todos"})
 			return
 		}
 		result = append(result, gin.H{
 			"id": id, "group_id": groupID, "group_name": groupName,
-			"group_theme_color_hex": theme, "title": title, "memo": memo,
+			"title": title, "memo": memo,
 			"description": memo, "priority": priority, "is_favorite": favorite,
 			"is_completed": completed, "due_date": dueDate, "due_time": dueTime,
 		})
@@ -424,7 +424,7 @@ func (h *ActivityHandler) DeleteTodo(c *gin.Context) {
 func (h *ActivityHandler) GetExpenses(c *gin.Context) {
 	userID := c.MustGet("user_id").(int64)
 	rows, err := h.Pool.Query(context.Background(),
-		`SELECT e.id, e.group_id, g.name, g.theme_color_hex, e.category, e.title, e.amount, TO_CHAR(e.spent_date, 'YYYY-MM-DD'), e.memo
+		`SELECT e.id, e.group_id, g.name, e.category, e.title, e.amount, TO_CHAR(e.spent_date, 'YYYY-MM-DD'), e.memo
 		 FROM oshi_expenses e JOIN oshi_groups g ON e.group_id = g.id
 		 WHERE e.user_id = $1 ORDER BY e.spent_date DESC, e.id DESC`, userID)
 	if err != nil {
@@ -436,16 +436,16 @@ func (h *ActivityHandler) GetExpenses(c *gin.Context) {
 	result := make([]gin.H, 0)
 	for rows.Next() {
 		var id, groupID int64
-		var groupName, theme, category, title, spentDate string
+		var groupName, category, title, spentDate string
 		var amount int
 		var memo *string
-		if err := rows.Scan(&id, &groupID, &groupName, &theme, &category, &title, &amount, &spentDate, &memo); err != nil {
+		if err := rows.Scan(&id, &groupID, &groupName, &category, &title, &amount, &spentDate, &memo); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load expenses"})
 			return
 		}
 		result = append(result, gin.H{
 			"id": id, "group_id": groupID, "group_name": groupName,
-			"group_theme_color_hex": theme, "category": category, "title": title,
+			"category": category, "title": title,
 			"amount": amount, "spent_date": spentDate, "memo": memo,
 		})
 	}

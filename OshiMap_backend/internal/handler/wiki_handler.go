@@ -105,8 +105,8 @@ func (h *WikiHandler) GetOshipedia(c *gin.Context) {
 		return
 	}
 	ctx := c.Request.Context()
-	var name, theme string
-	if err := h.DB.QueryRowContext(ctx, `SELECT name, theme_color_hex FROM oshi_groups WHERE id=$1`, groupID).Scan(&name, &theme); err != nil {
+	var name string
+	if err := h.DB.QueryRowContext(ctx, `SELECT name FROM oshi_groups WHERE id=$1`, groupID).Scan(&name); err != nil {
 		if err == sql.ErrNoRows {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Group not found"})
 			return
@@ -173,7 +173,7 @@ func (h *WikiHandler) GetOshipedia(c *gin.Context) {
 			}
 		}
 	}
-	c.JSON(http.StatusOK, gin.H{"group": gin.H{"id": groupID, "name": name, "theme_color_hex": theme}, "profile": profile, "members": members, "lives": lives, "spots": spots})
+	c.JSON(http.StatusOK, gin.H{"group": gin.H{"id": groupID, "name": name}, "profile": profile, "members": members, "lives": lives, "spots": spots})
 }
 
 func nullableInt(v sql.NullInt64) interface{} {

@@ -1,14 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
-import 'dart:math' as math;
 import 'dart:ui_web' as ui_web;
 
 import 'package:http/http.dart' as http;
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/widgets.dart';
 
 @JS('oshiGlobe')
 extension type OshiGlobe(JSObject _) implements JSObject {
@@ -40,6 +37,7 @@ class GlobeMapController {
     final clampedZoom = zoom.clamp(minZoom, maxZoom).toDouble();
     if (_viewId != null) oshiGlobe.flyTo(_viewId!, lat, lng, clampedZoom);
   }
+
   void jumpTo(double lat, double lng, {double zoom = 12.5}) {
     final clampedZoom = zoom.clamp(minZoom, maxZoom).toDouble();
     if (_viewId != null) oshiGlobe.jumpTo(_viewId!, lat, lng, clampedZoom);
@@ -70,7 +68,13 @@ class GlobeMapWidget extends StatefulWidget {
   final String themeColorHex;
   final bool interactive;
   final void Function(double lat, double lng) onMapTap;
-  final void Function(double lat, double lng, String featureName, String featureCategory)? onFeatureTap;
+  final void Function(
+    double lat,
+    double lng,
+    String featureName,
+    String featureCategory,
+  )?
+  onFeatureTap;
   final void Function(Map<String, dynamic> pin) onPinTap;
   final VoidCallback? onInteractionStart;
   final VoidCallback? onInteractionEnd;
@@ -115,15 +119,8 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
   late final int _instanceId = _nextInstanceId++;
   late final String _viewType = 'oshi-globe-$_instanceId';
   bool _registered = false;
-  bool _dragging = false;
-  double _pointerMovement = 0;
   Timer? _wheelTimer;
   Timer? _dragEndTimer;
-  int _pointerCount = 0;
-  final Map<int, Offset> _activePointers = {};
-  final Map<int, Offset> _pointerDownPositions = {};
-  double _pinchDistance = 0;
-  Offset _pinchMidpoint = Offset.zero;
   late double _centerLat = widget.initialLat;
   late double _centerLng = widget.initialLng;
   late double _zoom = _initialZoom;
@@ -145,16 +142,23 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
   void _register() {
     if (_registered) return;
     ui_web.platformViewRegistry.registerViewFactory(_viewType, (viewId) {
-      final mapClick = ((JSNumber lat, JSNumber lng, JSString featureName, JSString featureCategory) {
-        final dartLat = lat.toDartDouble;
-        final dartLng = lng.toDartDouble;
-        final name = featureName.toDart;
-        final category = featureCategory.toDart;
-        if (widget.interactive) {
-          widget.onFeatureTap?.call(dartLat, dartLng, name, category);
-        }
-        if (widget.interactive) widget.onMapTap(dartLat, dartLng);
-      }).toJS;
+      final mapClick =
+          ((
+                JSNumber lat,
+                JSNumber lng,
+                JSString featureName,
+                JSString featureCategory,
+              ) {
+                final dartLat = lat.toDartDouble;
+                final dartLng = lng.toDartDouble;
+                final name = featureName.toDart;
+                final category = featureCategory.toDart;
+                if (widget.interactive) {
+                  widget.onFeatureTap?.call(dartLat, dartLng, name, category);
+                }
+                if (widget.interactive) widget.onMapTap(dartLat, dartLng);
+              })
+              .toJS;
       final move = ((JSNumber lat, JSNumber lng, JSNumber zoom) {
         _centerLat = lat.toDartDouble;
         _centerLng = lng.toDartDouble;
@@ -350,77 +354,12 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
     }
   }
 
-  double _wrapLng(double lng) {
-    var wrapped = lng;
-    while (wrapped > 180.0) {
-      wrapped -= 360.0;
-    }
-    while (wrapped < -180.0) {
-      wrapped += 360.0;
-    }
-    return wrapped;
-  }
-
-  double _latFromMercatorY(double y, double worldPixels) {
-    final mercator = math.pi - (2.0 * math.pi * y / worldPixels);
-    final sinhMercator = (math.exp(mercator) - math.exp(-mercator)) / 2.0;
-    return (180.0 / math.pi) * math.atan(sinhMercator);
-  }
-
-  void _panByPixels(double dx, double dy) {
-    final worldPixels = 256.0 * math.pow(2.0, _zoom).toDouble();
-    final dLng = -(dx / worldPixels) * 360.0;
-    final mercatorY =
-        (0.5 -
-            math.log(
-                  (1.0 + math.sin(_centerLat * math.pi / 180.0)) /
-                      (1.0 - math.sin(_centerLat * math.pi / 180.0)),
-                ) /
-                (4.0 * math.pi)) *
-        worldPixels;
-    final nextLat = _latFromMercatorY(
-      mercatorY + dy,
-      worldPixels,
-    ).clamp(-85.0, 85.0).toDouble();
-    final nextLng = _wrapLng(_centerLng + dLng);
-
-    setState(() {
-      _centerLat = nextLat;
-      _centerLng = nextLng;
-    });
-    oshiGlobe.flyTo(_viewType, _centerLat, _centerLng, _zoom);
-  }
-
-  ({double lat, double lng}) _tapToLatLng(Offset localPosition) {
-    final renderObject = context.findRenderObject();
-    final size = renderObject is RenderBox ? renderObject.size : Size.zero;
-    final worldPixels = 256.0 * math.pow(2.0, _zoom).toDouble();
-    final centerX = ((_centerLng + 180.0) / 360.0) * worldPixels;
-    final centerLatSin = math.sin(_centerLat * math.pi / 180.0);
-    final centerY =
-        (0.5 -
-            math.log((1.0 + centerLatSin) / (1.0 - centerLatSin)) /
-                (4.0 * math.pi)) *
-        worldPixels;
-    final worldX = centerX + (localPosition.dx - size.width / 2.0);
-    var lng = (worldX / worldPixels * 360.0) - 180.0;
-    lng = _wrapLng(lng);
-    final worldY = centerY + (localPosition.dy - size.height / 2.0);
-    final lat = _latFromMercatorY(
-      worldY,
-      worldPixels,
-    ).clamp(-85.0, 85.0).toDouble();
-    return (lat: lat, lng: lng);
-  }
-
   @override
   Widget build(BuildContext context) {
     _register();
     final mapListener = IgnorePointer(
       ignoring: !widget.interactive,
-      child: HtmlElementView(
-        viewType: _viewType,
-      ),
+      child: HtmlElementView(viewType: _viewType),
     );
     if (tileUrl.isEmpty) {
       return mapListener;

@@ -74,6 +74,11 @@ func main() {
 		`ALTER TABLE oshi_groups ADD COLUMN IF NOT EXISTS summary TEXT;`,
 		`ALTER TABLE oshi_groups ADD COLUMN IF NOT EXISTS icon_url TEXT NOT NULL DEFAULT '';`,
 		`ALTER TABLE users ADD COLUMN IF NOT EXISTS countdown_lead_window VARCHAR(30) NOT NULL DEFAULT 'weeks';`,
+		`ALTER TABLE users ADD COLUMN IF NOT EXISTS app_theme_color VARCHAR(20) NOT NULL DEFAULT '#EC4899';`,
+		`ALTER TABLE oshi_groups DROP COLUMN IF EXISTS theme_color;`,
+		`DROP TABLE IF EXISTS wiki_revisions CASCADE;`,
+		`DROP TABLE IF EXISTS wiki_articles CASCADE;`,
+		`DROP TABLE IF EXISTS oshi_group_articles CASCADE;`,
 		`CREATE TABLE IF NOT EXISTS live_counters (
 			id SERIAL PRIMARY KEY,
 			user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -167,6 +172,7 @@ func main() {
 		{
 			protected.GET("/users/me", authHandler.GetMe)
 			protected.PUT("/auth/profile", authHandler.UpdateProfile)
+			protected.PUT("/auth/theme-color", authHandler.UpdateThemeColor)
 			protected.DELETE("/auth/me", authHandler.DeleteMe)
 			protected.DELETE("/auth/account", authHandler.DeleteMe)
 			protected.PUT("/users/me/username", authHandler.UpdateUsername)

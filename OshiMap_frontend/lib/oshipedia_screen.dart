@@ -125,17 +125,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     return 'ファンカラー';
   }
 
-  String _normalizeFanColor(String value) {
-    final upper = value.trim().toUpperCase();
-    if (upper.startsWith('#') && RegExp(r'^#[0-9A-F]{6}$').hasMatch(upper)) {
-      return _fanColorName(upper);
-    }
-    for (final preset in _fanColors) {
-      if (value == preset['name']) return preset['hex']!;
-    }
-    return value;
-  }
-
   String _nearestPresetHex(String value) {
     try {
       final color = _parseColor(value);
@@ -938,29 +927,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 children: [
                   TableRow(
                     children: [_cell('グループ名', label: true), _cell(groupName)],
-                  ),
-                  TableRow(
-                    children: [
-                      _cell('テーマカラー', label: true),
-                      Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 24,
-                              height: 24,
-                              decoration: BoxDecoration(
-                                color: _parseColor(
-                                  _text(group['theme_color_hex']),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(_text(group['theme_color_hex'])),
-                          ],
-                        ),
-                      ),
-                    ],
                   ),
                   TableRow(
                     children: [

@@ -98,7 +98,7 @@ func (h *AuthHandler) Signup(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{"token": token, "user_id": userID, "username": req.Username})
+	c.JSON(http.StatusCreated, gin.H{"token": token, "user_id": userID, "username": req.Username, "app_theme_color": "#EC4899"})
 }
 
 func (h *AuthHandler) Login(c *gin.Context) {
@@ -120,11 +120,11 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	}
 
 	var userID int64
-	var username, passwordHash string
+	var username, passwordHash, appThemeColor string
 	err := h.Pool.QueryRow(context.Background(),
-		`SELECT id, username, password_hash FROM users WHERE LOWER(email) = LOWER($1) OR LOWER(username) = LOWER($1)`,
+		`SELECT id, username, password_hash, COALESCE(app_theme_color, '#EC4899') FROM users WHERE LOWER(email) = LOWER($1) OR LOWER(username) = LOWER($1)`,
 		identifier,
-	).Scan(&userID, &username, &passwordHash)
+	).Scan(&userID, &username, &passwordHash, &appThemeColor)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid email or password"})
 		return
@@ -141,7 +141,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"token": token, "user_id": userID, "username": username})
+	c.JSON(http.StatusOK, gin.H{"token": token, "user_id": userID, "username": username, "app_theme_color": appThemeColor})
 }
 
 type ForgotPasswordRequest struct {
@@ -286,28 +286,55 @@ func (h *AuthHandler) ResetPassword(c *gin.Context) {
 func (h *AuthHandler) GetMe(c *gin.Context) {
 	userID := c.MustGet("user_id").(int64)
 
-	var username, email string
+	var username, email, appThemeColor string
 	var points, maxSlots int
 	var wallpaperURL *string
 	var homeLat, homeLng *float64
 	err := h.Pool.QueryRow(context.Background(),
-		`SELECT username, email, points, max_oshi_slots, wallpaper_url, home_latitude, home_longitude FROM users WHERE id = $1`, userID,
-	).Scan(&username, &email, &points, &maxSlots, &wallpaperURL, &homeLat, &homeLng)
+		`SELECT username, email, points, max_oshi_slots, wallpaper_url, home_latitude, home_longitude, COALESCE(app_theme_color, '#EC4899') FROM users WHERE id = $1`, userID,
+	).Scan(&username, &email, &points, &maxSlots, &wallpaperURL, &homeLat, &homeLng, &appThemeColor)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"id":             userID,
-		"username":       username,
-		"email":          email,
-		"points":         points,
-		"max_oshi_slots": maxSlots,
-		"wallpaper_url":  wallpaperURL,
-		"home_latitude":  homeLat,
-		"home_longitude": homeLng,
+		"id":              userID,
+		"username":        username,
+		"email":           email,
+		"points":          points,
+		"max_oshi_slots":  maxSlots,
+		"wallpaper_url":   wallpaperURL,
+		"home_latitude":   homeLat,
+		"home_longitude":  homeLng,
+		"app_theme_color": appThemeColor,
 	})
+}
+
+func (h *AuthHandler) UpdateThemeColor(c *gin.Context) {
+	var req struct {
+		AppThemeColor string `json:"app_theme_color"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request"})
+		return
+	}
+	color := strings.TrimSpace(req.AppThemeColor)
+	if len(color) != 7 || !strings.HasPrefix(color, "#") {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid app theme color"})
+		return
+	}
+	if _, err := hex.DecodeString(strings.TrimPrefix(color, "#")); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid app theme color"})
+		return
+	}
+	userID := c.MustGet("user_id").(int64)
+	if _, err := h.Pool.Exec(c.Request.Context(),
+		`UPDATE users SET app_theme_color=$1 WHERE id=$2`, strings.ToUpper(color), userID); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update app theme color"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"app_theme_color": strings.ToUpper(color)})
 }
 
 func (h *AuthHandler) DeleteMe(c *gin.Context) {

@@ -108,17 +108,12 @@ class ApiClient {
 
   Future<JsonMap> createRealOshiGroup({
     required String name,
-    required String themeColor,
     String? summary,
   }) async {
     final res = await http.post(
       Uri.parse('$baseUrl/oshi-groups'),
       headers: await _headers(auth: true),
-      body: jsonEncode({
-        'name': name,
-        'theme_color': themeColor,
-        'summary': summary ?? '',
-      }),
+      body: jsonEncode({'name': name, 'summary': summary ?? ''}),
     );
     final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
     if (res.statusCode == 200 || res.statusCode == 201) return data;
@@ -1057,6 +1052,15 @@ class ApiClient {
       body: jsonEncode({'countdown_lead_window': leadWindow}),
     );
     if (res.statusCode != 200) throw Exception('カウントダウン設定の更新に失敗しました');
+  }
+
+  Future<void> updateAppThemeColor(String appThemeColor) async {
+    final res = await http.put(
+      Uri.parse('$baseUrl/auth/theme-color'),
+      headers: await _headers(auth: true),
+      body: jsonEncode({'app_theme_color': appThemeColor}),
+    );
+    if (res.statusCode != 200) throw Exception('テーマカラーの更新に失敗しました');
   }
 
   Future<JsonMap> fetchOshipedia(int groupId) async {

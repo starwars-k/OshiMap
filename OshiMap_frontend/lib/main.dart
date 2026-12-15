@@ -73,10 +73,7 @@ class OshiGroupCarousel extends StatelessWidget {
               final id = (group['id'] as num).toInt();
               final name = group['name']?.toString() ?? '';
               final iconUrl = group['icon_url']?.toString() ?? '';
-              final color = group['theme_color_hex']?.toString();
-              final groupColor = color == null || color.isEmpty
-                  ? themeColor
-                  : hexToColor(color);
+              final groupColor = themeColor;
               final selected = id == activeGroupId;
               return GestureDetector(
                 onTap: () => onSelected(group),
@@ -233,7 +230,6 @@ class _OshiMapAppState extends State<OshiMapApp> {
     double lat,
     double lng, {
     String featureName = '',
-    String featureCategory = '',
   }) async {}
 
   BoxDecoration _unusedWallpaperDecoration() {
@@ -510,8 +506,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
         ..._userOshis.map((oshi) {
           final selected = _activeOshi?['id'] == oshi['id'];
           final color = hexToColor(
-            (oshi['member_color_hex'] ?? oshi['group_theme_color_hex'])
-                as String,
+            oshi['member_color_hex']?.toString() ?? '#EC4899',
           );
           final member = oshi['member_name'];
           return Card(
@@ -895,7 +890,6 @@ class _OshiMapAppState extends State<OshiMapApp> {
     final searchCtrl = TextEditingController();
     List<JsonMap> candidates = [];
     JsonMap? selected;
-    String color = '#FF69B4';
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -952,19 +946,6 @@ class _OshiMapAppState extends State<OshiMapApp> {
                           .toList(),
                     ),
                   ),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  initialValue: color,
-                  decoration: const InputDecoration(labelText: 'テーマカラー'),
-                  items: const [
-                    DropdownMenuItem(value: '#FF69B4', child: Text('ピンク')),
-                    DropdownMenuItem(value: '#3155D9', child: Text('ブルー')),
-                    DropdownMenuItem(value: '#00CBB3', child: Text('グリーン')),
-                    DropdownMenuItem(value: '#FF355E', child: Text('レッド')),
-                    DropdownMenuItem(value: '#FFD84D', child: Text('イエロー')),
-                  ],
-                  onChanged: (v) => setSheetState(() => color = v ?? color),
-                ),
                 const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
@@ -982,7 +963,6 @@ class _OshiMapAppState extends State<OshiMapApp> {
                             } else {
                               final created = await _api.createRealOshiGroup(
                                 name: candidate['name'].toString(),
-                                themeColor: color,
                                 summary: candidate['summary']?.toString(),
                               );
                               groupId = (created['id'] as num).toInt();
@@ -1017,10 +997,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
       ),
       ..._userOshis.map((oshi) {
         final selected = _activeOshi?['id'] == oshi['id'];
-        final colorHex =
-            oshi['member_color_hex']?.toString() ??
-            oshi['group_theme_color_hex']?.toString() ??
-            '#FF69B4';
+        final colorHex = oshi['member_color_hex']?.toString() ?? '#EC4899';
         final color = hexToColor(colorHex);
         return Card(
           color: selected ? color.withValues(alpha: 0.2) : null,
@@ -2156,6 +2133,7 @@ class MainHomeScreen extends StatefulWidget {
 }
 
 class _MainHomeScreenState extends State<MainHomeScreen> {
+  Timer? _pinActionSnackTimer;
   int _tabIndex = 1;
   List<dynamic> _groups = [];
   JsonMap? _selectedGroup;
@@ -2189,7 +2167,6 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   final TextEditingController _placeSearchController = TextEditingController();
   List<JsonMap> _placeSearchResults = [];
   bool _isSearchingPlace = false;
-  String? _reloadError;
   bool _isMapInteracting = false;
   bool _showMapTapInstruction = false;
   int _todoSegment = 0;
@@ -2631,6 +2608,12 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     _loadMapSearchHistory();
   }
 
+  @override
+  void dispose() {
+    _pinActionSnackTimer?.cancel();
+    super.dispose();
+  }
+
   Future<void> _loadMapSearchHistory() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
@@ -2703,6 +2686,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         _homeLat = (me['home_latitude'] as num?)?.toDouble();
         _homeLng = (me['home_longitude'] as num?)?.toDouble();
       });
+      final appTheme = me['app_theme_color']?.toString();
+      if (appTheme != null && appTheme.isNotEmpty) {
+        widget.onThemeColorChanged(hexToColor(appTheme));
+      }
       _homeAddress = await widget.api.getCachedHomeAddress();
       if (_homeLat != null &&
           _homeLng != null &&
@@ -2748,11 +2735,6 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       _selectedGroup = group;
       _pins = [];
     });
-    final color =
-        oshi?['member_color_hex'] ??
-        oshi?['group_theme_color_hex'] ??
-        group?['theme_color_hex'];
-    if (color != null) widget.onThemeColorChanged(hexToColor(color as String));
   }
 
   Future<void> _refreshOshis({int? activeId, Set<int>? previousIds}) async {
@@ -2783,6 +2765,27 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       setState(() {
         _pins = pins;
         _officialSpots = officialSpots;
+        rankings.sort((a, b) {
+          final ac = ((a['fan_count'] as num?)?.toInt());
+          final bc = ((b['fan_count'] as num?)?.toInt());
+          if (ac != null && bc != null) return bc.compareTo(ac);
+          final ar = ((a['ratio'] as num?)?.toDouble() ?? 0);
+          final br = ((b['ratio'] as num?)?.toDouble() ?? 0);
+          return br.compareTo(ar);
+        });
+        num lastValue = -1;
+        int rank = 0;
+        for (var i = 0; i < rankings.length; i++) {
+          final value =
+              (rankings[i]['fan_count'] as num?) ??
+              (rankings[i]['ratio'] as num?) ??
+              0;
+          if (value != lastValue) {
+            rank = i + 1;
+            lastValue = value;
+          }
+          rankings[i]['rank'] = rank;
+        }
         _rankings = rankings;
       });
     } catch (e) {
@@ -2873,9 +2876,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
 
   Future<void> _refreshAllData() async {
     if (!mounted) return;
-    setState(() {
-      _reloadError = null;
-    });
+    setState(() {});
     try {
       await _runDurationAwareAction(
         () =>
@@ -2883,10 +2884,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                 .then((_) => true),
       );
     } catch (e) {
-      if (mounted)
-        setState(
-          () => _reloadError = e.toString().replaceFirst('Exception: ', ''),
-        );
+      if (mounted) setState(() {});
     }
   }
 
@@ -3172,7 +3170,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   undo: () async {
                     await widget.api.updatePin(
                       pinId: (pin['id'] as num).toInt(),
-                      title: pin['place_name']?.toString() ??
+                      title:
+                          pin['place_name']?.toString() ??
                           pin['title']?.toString() ??
                           titleCtrl.text.trim(),
                       memo: pin['memo']?.toString() ?? '',
@@ -3743,6 +3742,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     required Future<void> Function() undo,
   }) {
     if (!mounted) return;
+    _pinActionSnackTimer?.cancel();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('「$title」を$actionしました'),
@@ -3755,6 +3755,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         ),
       ),
     );
+    _pinActionSnackTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    });
   }
 
   Future<void> _deletePinWithUndo(Map<String, dynamic> pin) async {
@@ -3764,18 +3767,25 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       await widget.api.deletePin((pin['id'] as num).toInt());
       await _loadPinsAndRankings();
       _showPinActionSnackBar(
-        title: pin['place_name']?.toString() ?? pin['title']?.toString() ?? '聖地',
+        title:
+            pin['place_name']?.toString() ?? pin['title']?.toString() ?? '聖地',
         action: '削除',
         undo: () async {
           await widget.api.createPin(
-            groupId: (copy['group_id'] as num?)?.toInt() ?? (_activeGroupId ?? 0),
-            placeName: copy['place_name']?.toString() ?? copy['title']?.toString() ?? '聖地',
+            groupId:
+                (copy['group_id'] as num?)?.toInt() ?? (_activeGroupId ?? 0),
+            placeName:
+                copy['place_name']?.toString() ??
+                copy['title']?.toString() ??
+                '聖地',
             lat: (copy['latitude'] as num).toDouble(),
             lng: (copy['longitude'] as num).toDouble(),
             status: copy['status']?.toString() ?? 'VISITED',
             memo: copy['memo']?.toString(),
             visibility: copy['visibility']?.toString() ?? 'PUBLIC',
-            photoUrls: (copy['photos'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+            photoUrls:
+                (copy['photos'] as List?)?.map((e) => e.toString()).toList() ??
+                const [],
           );
         },
       );
@@ -3943,7 +3953,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                     _showPinActionSnackBar(
                       title: pin['place_name']?.toString() ?? '聖地',
                       action: 'いいね',
-                      undo: () async => widget.api.toggleLike((pin['id'] as num).toInt()),
+                      undo: () async =>
+                          widget.api.toggleLike((pin['id'] as num).toInt()),
                     );
                   },
                   icon: const Icon(Icons.favorite),
@@ -4844,9 +4855,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                               : priority == 'LOW'
                               ? '低'
                               : '中';
-                          final colorHex =
-                              todo['group_theme_color_hex']?.toString() ??
-                              '#FF69B4';
+                          final colorHex = '#FF69B4';
                           final groupColor = hexToColor(colorHex);
                           return ListTile(
                             contentPadding: EdgeInsets.zero,
@@ -5162,7 +5171,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       ..._userOshis.map((oshi) {
         final selected = _activeOshi?['id'] == oshi['id'];
         final color = hexToColor(
-          (oshi['member_color_hex'] ?? oshi['group_theme_color_hex']) as String,
+          oshi['member_color_hex']?.toString() ?? '#FF69B4',
         );
         return Card(
           color: selected ? color.withValues(alpha: 0.2) : null,
@@ -5211,10 +5220,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       ),
       ..._userOshis.map((oshi) {
         final selected = _activeOshi?['id'] == oshi['id'];
-        final colorHex =
-            oshi['member_color_hex']?.toString() ??
-            oshi['group_theme_color_hex']?.toString() ??
-            '#FF69B4';
+        final colorHex = oshi['member_color_hex']?.toString() ?? '#FF69B4';
         final color = hexToColor(colorHex);
         return Card(
           color: selected ? color.withValues(alpha: 0.2) : null,
@@ -5301,11 +5307,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                         child: Text('${item['rank'] ?? (index + 1)}位'),
                       ),
                       const SizedBox(width: 12),
-                      CircleAvatar(
-                        backgroundColor: hexToColor(
-                          item['theme_color_hex'] as String,
-                        ),
-                      ),
+                      CircleAvatar(backgroundColor: widget.themeColor),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -5327,9 +5329,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                         widthFactor: ratio,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: hexToColor(
-                              item['theme_color_hex'] as String,
-                            ),
+                            color: widget.themeColor,
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ),
@@ -5650,7 +5650,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                         _showPinActionSnackBar(
                           title: pin['place_name']?.toString() ?? '聖地',
                           action: 'いいね',
-                          undo: () async => widget.api.toggleLike((pin['id'] as num).toInt()),
+                          undo: () async =>
+                              widget.api.toggleLike((pin['id'] as num).toInt()),
                         );
                       },
                       icon: Icon(
@@ -6048,11 +6049,59 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       children: [
         Card(
-          child: ListTile(
-            leading: const Icon(Icons.timer_outlined),
-            title: const Text('カウントダウン表示期間'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _showCountdownSettingDialogMain,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'アプリテーマカラー',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children:
+                      [
+                            '#EC4899',
+                            '#FF69B4',
+                            '#3155D9',
+                            '#00CBB3',
+                            '#FF355E',
+                            '#FFD84D',
+                          ]
+                          .map(
+                            (hex) => GestureDetector(
+                              onTap: () async {
+                                try {
+                                  await widget.api.updateAppThemeColor(hex);
+                                  widget.onThemeColorChanged(hexToColor(hex));
+                                  if (mounted) setState(() {});
+                                } catch (e) {
+                                  _showError(e);
+                                }
+                              },
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: hexToColor(hex),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: widget.themeColor == hexToColor(hex)
+                                        ? Colors.white
+                                        : Colors.transparent,
+                                    width: 3,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                ),
+              ],
+            ),
           ),
         ),
         Card(
@@ -6489,8 +6538,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                               padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
                               child: TextField(
                                 controller: _placeSearchController,
-                                onTap: () => setState(() => _showMapSearchHistory =
-                                    _mapSearchHistory.isNotEmpty),
+                                onTap: () => setState(
+                                  () => _showMapSearchHistory =
+                                      _mapSearchHistory.isNotEmpty,
+                                ),
                                 decoration: InputDecoration(
                                   isDense: true,
                                   hintText: '会場・駅・スポット名を検索',
@@ -6543,13 +6594,17 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                     dense: true,
                                     title: const Text(
                                       '検索履歴',
-                                      style: TextStyle(fontWeight: FontWeight.bold),
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                     trailing: TextButton(
                                       onPressed: () async {
                                         final prefs =
                                             await SharedPreferences.getInstance();
-                                        await prefs.remove('map_search_history');
+                                        await prefs.remove(
+                                          'map_search_history',
+                                        );
                                         setState(() {
                                           _mapSearchHistory = [];
                                           _showMapSearchHistory = false;
