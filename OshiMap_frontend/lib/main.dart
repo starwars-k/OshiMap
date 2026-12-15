@@ -1345,6 +1345,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
     return MaterialApp(
       title: '推しマップ',
       debugShowCheckedModeBanner: false,
+      themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
       theme: ThemeData(
         brightness: _isDarkMode ? Brightness.dark : Brightness.light,
         scaffoldBackgroundColor: _isDarkMode
@@ -2061,6 +2062,15 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   double? _lastLocationSheetLng;
   List<JsonMap> _liveCounters = [];
 
+  @override
+  void didUpdateWidget(covariant MainHomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isDarkMode != widget.isDarkMode &&
+        _isDarkMode != widget.isDarkMode) {
+      setState(() => _isDarkMode = widget.isDarkMode);
+    }
+  }
+
   Future<T?> _runDurationAwareAction<T>(
     Future<T> Function() action, {
     bool predictedLong = false,
@@ -2502,7 +2512,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     _loadMapSearchHistory();
     SharedPreferences.getInstance().then((prefs) {
       if (!mounted) return;
-      setState(() => _isDarkMode = prefs.getBool('oshi_dark_mode') ?? true);
+      setState(() => _isDarkMode = prefs.getBool('is_dark_mode') ?? true);
     });
   }
 
@@ -2955,8 +2965,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     final results = <JsonMap>[...localResults];
     for (final result in remoteResults) {
       final name = result['name']?.toString() ?? '';
-      if (name.isNotEmpty &&
-          !results.any((item) => item['name'] == name)) {
+      if (name.isNotEmpty && !results.any((item) => item['name'] == name)) {
         results.add(result);
       }
     }
@@ -4572,7 +4581,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
           colors: [Color(0xFF24212C), Color(0xFF15141A)],
         ),
       );
-    return const BoxDecoration();
+    return BoxDecoration(
+      color: _isDarkMode ? const Color(0xFF080B16) : const Color(0xFFFFFFFF),
+    );
   }
 
   Widget _groupedTodoCard(List<Widget> children) => Container(
@@ -5886,81 +5897,6 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  '壁紙・テーマ設定',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children:
-                      [
-                            '#EC4899',
-                            '#FF69B4',
-                            '#3155D9',
-                            '#00CBB3',
-                            '#FF355E',
-                            '#FFD84D',
-                          ]
-                          .map(
-                            (hex) => GestureDetector(
-                              onTap: () async {
-                                try {
-                                  await widget.api.updateAppThemeColor(hex);
-                                  widget.onThemeColorChanged(hexToColor(hex));
-                                  if (mounted) setState(() {});
-                                } catch (e) {
-                                  _showError(e);
-                                }
-                              },
-                              child: Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  color: hexToColor(hex),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: widget.themeColor == hexToColor(hex)
-                                        ? Colors.white
-                                        : Colors.transparent,
-                                    width: 3,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          )
-                          .toList(),
-                ),
-                const Divider(height: 24),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.wallpaper),
-                  title: const Text('壁紙変更'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: _showWallpaperDialog,
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary: const Icon(Icons.dark_mode),
-                  title: const Text('ダークモード'),
-                  value: _isDarkMode,
-                  onChanged: (value) async {
-                    setState(() => _isDarkMode = value);
-                    final prefs = await SharedPreferences.getInstance();
-                    await prefs.setBool('oshi_dark_mode', value);
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
                 Row(
                   children: [
                     const Expanded(
@@ -6112,6 +6048,82 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
             ),
           ),
         ),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  '壁紙・テーマ設定',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children:
+                      [
+                            '#EC4899',
+                            '#FF69B4',
+                            '#3155D9',
+                            '#00CBB3',
+                            '#FF355E',
+                            '#FFD84D',
+                          ]
+                          .map(
+                            (hex) => GestureDetector(
+                              onTap: () async {
+                                try {
+                                  await widget.api.updateAppThemeColor(hex);
+                                  widget.onThemeColorChanged(hexToColor(hex));
+                                  if (mounted) setState(() {});
+                                } catch (e) {
+                                  _showError(e);
+                                }
+                              },
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: hexToColor(hex),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: widget.themeColor == hexToColor(hex)
+                                        ? Colors.white
+                                        : Colors.transparent,
+                                    width: 3,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                ),
+                const Divider(height: 24),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.wallpaper),
+                  title: const Text('壁紙変更'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _showWallpaperDialog,
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.dark_mode),
+                  title: const Text('ダークモード'),
+                  value: _isDarkMode,
+                  onChanged: (value) async {
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setBool('is_dark_mode', value);
+                    widget.onDarkModeChanged(value);
+                    if (mounted) setState(() => _isDarkMode = value);
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
         ListTile(
           leading: const Icon(Icons.wallpaper),
           title: const Text('壁紙変更'),
@@ -6136,10 +6148,15 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                 context: context,
                 builder: (ctx) => AlertDialog(
                   scrollable: true,
-                  backgroundColor: _isDarkMode ? const Color(0xFF131B31) : Colors.white,
+                  backgroundColor: _isDarkMode
+                      ? const Color(0xFF131B31)
+                      : Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
-                    side: BorderSide(color: widget.themeColor.withValues(alpha: 0.6), width: 2),
+                    side: BorderSide(
+                      color: widget.themeColor.withValues(alpha: 0.6),
+                      width: 2,
+                    ),
                   ),
                   icon: CircleAvatar(
                     backgroundColor: widget.themeColor.withValues(alpha: 0.16),
@@ -6159,7 +6176,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                       child: const Text('キャンセル'),
                     ),
                     FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: widget.themeColor),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: widget.themeColor,
+                      ),
                       onPressed: () => Navigator.pop(ctx, true),
                       child: const Text('ログアウト'),
                     ),
@@ -6186,13 +6205,20 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   builder: (ctx, setDialogState) {
                     return AlertDialog(
                       scrollable: true,
-                      backgroundColor: _isDarkMode ? const Color(0xFF131B31) : Colors.white,
+                      backgroundColor: _isDarkMode
+                          ? const Color(0xFF131B31)
+                          : Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
-                        side: BorderSide(color: widget.themeColor.withValues(alpha: 0.6), width: 2),
+                        side: BorderSide(
+                          color: widget.themeColor.withValues(alpha: 0.6),
+                          width: 2,
+                        ),
                       ),
                       icon: CircleAvatar(
-                        backgroundColor: widget.themeColor.withValues(alpha: 0.16),
+                        backgroundColor: widget.themeColor.withValues(
+                          alpha: 0.16,
+                        ),
                         foregroundColor: widget.themeColor,
                         child: const Icon(Icons.delete_forever),
                       ),
@@ -6289,7 +6315,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
           nearestDate = date;
         }
       }
-      if (nearest == null || nearestDate == null) return const SizedBox.shrink();
+      if (nearest == null || nearestDate == null)
+        return const SizedBox.shrink();
       final remaining = nearestDate.difference(DateTime.now());
       final label = remaining.inDays > 0
           ? 'あと${remaining.inDays}日${remaining.inHours % 24}時間'
@@ -6309,16 +6336,24 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               onTap: () => _showLiveCounterDialogMain(counter: nearest),
               child: Text(
                 '🎫 ${nearest['title'] ?? ''} $label',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             const SizedBox(width: 4),
             GestureDetector(
               onTap: () async {
-                await widget.api.dismissLiveCounter((nearest!['id'] as num).toInt());
+                await widget.api.dismissLiveCounter(
+                  (nearest!['id'] as num).toInt(),
+                );
                 await _loadActivity();
               },
-              child: const Text('×', style: TextStyle(fontWeight: FontWeight.bold)),
+              child: const Text(
+                '×',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
           ],
         ),
@@ -6466,9 +6501,13 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                 controller: _placeSearchController,
                                 onTap: () => setState(() {
                                   _showMapSearchHistory =
-                                      _placeSearchController.text.trim().isEmpty &&
+                                      _placeSearchController.text
+                                          .trim()
+                                          .isEmpty &&
                                       _mapSearchHistory.isNotEmpty;
-                                  if (_placeSearchController.text.trim().isNotEmpty) {
+                                  if (_placeSearchController.text
+                                      .trim()
+                                      .isNotEmpty) {
                                     _placeSearchResults = [];
                                   }
                                 }),
@@ -6598,12 +6637,12 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                       ),
                                       onTap: () {
                                         _placeSearchController.text = item;
-                                      ++_searchRequestSeq;
-                                      _placeSearchDebounce?.cancel();
-                                      setState(() {
-                                        _showMapSearchHistory = false;
-                                        _placeSearchResults = [];
-                                      });
+                                        ++_searchRequestSeq;
+                                        _placeSearchDebounce?.cancel();
+                                        setState(() {
+                                          _showMapSearchHistory = false;
+                                          _placeSearchResults = [];
+                                        });
                                         _performPlaceSearch(item);
                                       },
                                     ),
@@ -6624,58 +6663,67 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                     dense: true,
                                     title: Text(
                                       '検索予想',
-                                      style: TextStyle(fontWeight: FontWeight.bold),
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
                                   Flexible(
                                     child: ListView(
-                                shrinkWrap: true,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                                children: _placeSearchResults
-                                    .map(
-                                      (result) => ListTile(
-                                        dense: true,
-                                        title: Text(result['name'].toString()),
-                                        subtitle: Text(
-                                          result['subtitle'].toString(),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        onTap: () {
-                                          FocusScope.of(context).unfocus();
-                                          ++_searchRequestSeq;
-                                          _placeSearchDebounce?.cancel();
-                                          GlobeMapController.recordAffinity(
-                                            'place',
-                                            result['name'].toString(),
-                                          );
-                                          _saveMapSearchHistory(
-                                            result['name'].toString(),
-                                          );
-                                          _placeSearchController.text =
-                                              result['name'].toString();
-                                          setState(() {
-                                            _placeSearchResults = [];
-                                            _showMapSearchHistory = false;
-                                          });
-                                          _mapManuallyDragged = true;
-                                          _globeController.jumpTo(
-                                            (result['lat'] as num).toDouble(),
-                                            (result['lng'] as num).toDouble(),
-                                            zoom: 14.5,
-                                          );
-                                          _showLocationInfoSheet(
-                                            (result['lat'] as num).toDouble(),
-                                            (result['lng'] as num).toDouble(),
-                                            featureName:
-                                                result['name'].toString(),
-                                          );
-                                        },
+                                      shrinkWrap: true,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
                                       ),
-                                    )
-                                    .toList(),
+                                      children: _placeSearchResults
+                                          .map(
+                                            (result) => ListTile(
+                                              dense: true,
+                                              title: Text(
+                                                result['name'].toString(),
+                                              ),
+                                              subtitle: Text(
+                                                result['subtitle'].toString(),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                              onTap: () {
+                                                FocusScope.of(context)
+                                                    .unfocus();
+                                                ++_searchRequestSeq;
+                                                _placeSearchDebounce?.cancel();
+                                                GlobeMapController.recordAffinity(
+                                                  'place',
+                                                  result['name'].toString(),
+                                                );
+                                                _saveMapSearchHistory(
+                                                  result['name'].toString(),
+                                                );
+                                                _placeSearchController.text =
+                                                    result['name'].toString();
+                                                setState(() {
+                                                  _placeSearchResults = [];
+                                                  _showMapSearchHistory = false;
+                                                });
+                                                _mapManuallyDragged = true;
+                                                _globeController.jumpTo(
+                                                  (result['lat'] as num)
+                                                      .toDouble(),
+                                                  (result['lng'] as num)
+                                                      .toDouble(),
+                                                  zoom: 14.5,
+                                                );
+                                                _showLocationInfoSheet(
+                                                  (result['lat'] as num)
+                                                      .toDouble(),
+                                                  (result['lng'] as num)
+                                                      .toDouble(),
+                                                  featureName: result['name']
+                                                      .toString(),
+                                                );
+                                              },
+                                            ),
+                                          )
+                                          .toList(),
                                     ),
                                   ),
                                 ],
@@ -6780,11 +6828,11 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                     featureName,
                                   );
                                   _showLocationInfoSheet(
-                                      lat,
-                                      lng,
-                                      featureName: featureName,
-                                      featureCategory: featureCategory,
-                                    );
+                                    lat,
+                                    lng,
+                                    featureName: featureName,
+                                    featureCategory: featureCategory,
+                                  );
                                 },
                             onMapInteract: () {
                               ++_searchRequestSeq;
@@ -6833,6 +6881,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                 OshipediaScreen(
                   api: widget.api,
                   themeColor: widget.themeColor,
+                  isDarkMode: _isDarkMode,
                   groupId: _activeGroupId,
                   onOpenSettings: () => setState(() => _tabIndex = 3),
                   onJumpToMapSpot: (lat, lng) {

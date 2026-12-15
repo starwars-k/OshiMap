@@ -9,6 +9,7 @@ typedef SpotsUpdated = Future<void> Function();
 class OshipediaScreen extends StatefulWidget {
   final ApiClient api;
   final Color themeColor;
+  final bool isDarkMode;
   final int? groupId;
   final MapSpotJump? onJumpToMapSpot;
   final SpotsUpdated? onSpotsUpdated;
@@ -18,6 +19,7 @@ class OshipediaScreen extends StatefulWidget {
     super.key,
     required this.api,
     required this.themeColor,
+    required this.isDarkMode,
     this.groupId,
     this.onJumpToMapSpot,
     this.onSpotsUpdated,
@@ -805,7 +807,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = widget.isDarkMode;
     final pageBackground = isDark
         ? const Color(0xFF080B16)
         : const Color(0xFFFFFFFF);
@@ -823,7 +825,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         : const Color(0xFF475569);
     if (widget.groupId == null) {
       return Scaffold(
-      resizeToAvoidBottomInset: true,
+        resizeToAvoidBottomInset: true,
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -855,7 +857,11 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     }
     if (_loading)
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if (_error != null) return Scaffold(resizeToAvoidBottomInset: true, body: Center(child: Text(_error!)));
+    if (_error != null)
+      return Scaffold(
+        resizeToAvoidBottomInset: true,
+        body: Center(child: Text(_error!)),
+      );
     final data = _data ?? <String, dynamic>{};
     final group = _map(data['group']);
     final profile = _map(data['profile']);
