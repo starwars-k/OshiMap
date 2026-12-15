@@ -375,32 +375,6 @@ func (h *ActivityHandler) DeleteLiveCounter(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
-func (h *ActivityHandler) UpdateCountdownSetting(c *gin.Context) {
-	var req struct {
-		LeadWindow string `json:"countdown_lead_window"`
-	}
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid setting"})
-		return
-	}
-	allowed := map[string]bool{"months": true, "weeks": true, "days": true, "hours": true}
-	if !allowed[req.LeadWindow] {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid lead window"})
-		return
-	}
-	userID := c.MustGet("user_id").(int64)
-	tag, err := h.Pool.Exec(context.Background(), `UPDATE users SET countdown_lead_window=$1 WHERE id=$2`, req.LeadWindow, userID)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update setting"})
-		return
-	}
-	if tag.RowsAffected() == 0 {
-		c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
-		return
-	}
-	c.JSON(http.StatusOK, gin.H{"countdown_lead_window": req.LeadWindow})
-}
-
 func (h *ActivityHandler) DeleteTodo(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {

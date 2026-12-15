@@ -344,7 +344,7 @@ class ApiClient {
       try {
         final res = await http.get(
           Uri.parse(
-            'https://nominatim.openstreetmap.org/search?q=${Uri.encodeComponent(query)}&format=json&limit=5&accept-language=ja&namedetails=1',
+            'https://nominatim.openstreetmap.org/search?q=${Uri.encodeComponent(query)}&format=json&limit=6&accept-language=ja&namedetails=1',
           ),
           headers: {'User-Agent': 'OshiMapApp/1.0'},
         );
@@ -1043,15 +1043,6 @@ class ApiClient {
       headers: await _headers(auth: true),
     );
     if (res.statusCode != 200) throw Exception('ライブカウンターの削除に失敗しました');
-  }
-
-  Future<void> updateCountdownSetting(String leadWindow) async {
-    final res = await http.put(
-      Uri.parse('$baseUrl/auth/countdown-setting'),
-      headers: await _headers(auth: true),
-      body: jsonEncode({'countdown_lead_window': leadWindow}),
-    );
-    if (res.statusCode != 200) throw Exception('カウントダウン設定の更新に失敗しました');
   }
 
   Future<void> updateAppThemeColor(String appThemeColor) async {

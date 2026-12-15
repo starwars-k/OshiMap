@@ -823,6 +823,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         : const Color(0xFF475569);
     if (widget.groupId == null) {
       return Scaffold(
+      resizeToAvoidBottomInset: true,
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -854,7 +855,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     }
     if (_loading)
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if (_error != null) return Scaffold(body: Center(child: Text(_error!)));
+    if (_error != null) return Scaffold(resizeToAvoidBottomInset: true, body: Center(child: Text(_error!)));
     final data = _data ?? <String, dynamic>{};
     final group = _map(data['group']);
     final profile = _map(data['profile']);
@@ -874,6 +875,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     _keys['3'] = k3;
     _keys['4'] = k4;
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       backgroundColor: pageBackground,
       body: RefreshIndicator(
         onRefresh: _load,

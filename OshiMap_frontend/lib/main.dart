@@ -1089,38 +1089,6 @@ class _OshiMapAppState extends State<OshiMapApp> {
     ),
   );
 
-  Future<void> _showCountdownSettingDialog() async {
-    final current = _me?['countdown_lead_window']?.toString() ?? 'weeks';
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        title: const Text('カウントダウン表示期間'),
-        children: [
-          for (final entry in const {
-            'months': '数ヶ月前',
-            'weeks': '数週間前',
-            'days': '数日前',
-            'hours': '数時間前',
-          }.entries)
-            SimpleDialogOption(
-              onPressed: () async {
-                await _api.updateCountdownSetting(entry.key);
-                if (_me != null) _me!['countdown_lead_window'] = entry.key;
-                if (ctx.mounted) Navigator.pop(ctx);
-                if (mounted) setState(() {});
-              },
-              child: Row(
-                children: [
-                  Expanded(child: Text(entry.value)),
-                  if (entry.key == current) const Icon(Icons.check),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _showLiveCounterDialog({JsonMap? counter}) async {
     var date =
         DateTime.tryParse(counter?['event_date']?.toString() ?? '') ??
@@ -1247,86 +1215,6 @@ class _OshiMapAppState extends State<OshiMapApp> {
     );
   }
 
-  void _showCountdownPopupIfNeeded() {
-    if (!mounted) return;
-    for (final counter in _liveCounters) {
-      if (counter['dismissed'] == true) continue;
-      final date = DateTime.tryParse(
-        '${counter['event_date']} ${counter['event_time']?.toString() ?? '00:00'}',
-      );
-      if (date == null || !date.isAfter(DateTime.now())) continue;
-      final lead = _me?['countdown_lead_window']?.toString() ?? 'weeks';
-      final duration = lead == 'months'
-          ? const Duration(days: 90)
-          : lead == 'weeks'
-          ? const Duration(days: 14)
-          : lead == 'days'
-          ? const Duration(days: 3)
-          : const Duration(hours: 24);
-      if (date.difference(DateTime.now()) > duration) continue;
-      final id = (counter['id'] as num).toInt();
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => StatefulBuilder(
-          builder: (ctx, setDialogState) {
-            Timer(const Duration(seconds: 1), () {
-              if (ctx.mounted) setDialogState(() {});
-            });
-            final remaining = date.difference(DateTime.now());
-            final safe = remaining.isNegative ? Duration.zero : remaining;
-            return AlertDialog(
-              title: Row(
-                children: [
-                  const Expanded(child: Text('ライブカウンター')),
-                  TextButton(
-                    onPressed: () async {
-                      await _api.dismissLiveCounter(id);
-                      if (ctx.mounted) Navigator.pop(ctx);
-                      await _loadActivity();
-                    },
-                    child: const Text('これ以降表示しない'),
-                  ),
-                ],
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    counter['title']?.toString() ?? '',
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    '${safe.inDays}日 ${safe.inHours % 24}時間 ${safe.inMinutes % 60}分 ${safe.inSeconds % 60}秒',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: _themeColor,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${counter['event_date']} ${counter['event_time'] ?? ''}',
-                  ),
-                  if (counter['location_name']?.toString().isNotEmpty == true)
-                    Text(counter['location_name'].toString()),
-                  if (counter['memo']?.toString().isNotEmpty == true)
-                    Text(counter['memo'].toString()),
-                ],
-              ),
-            );
-          },
-        ),
-      );
-      break;
-    }
-  }
-
   Widget _buildLiveCounterTab() => ListView(
     padding: const EdgeInsets.all(16),
     children: [
@@ -1337,11 +1225,6 @@ class _OshiMapAppState extends State<OshiMapApp> {
               'ライブカウンター',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-          ),
-          IconButton(
-            tooltip: 'カウントダウン表示期間',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: _showCountdownSettingDialog,
           ),
           FilledButton.icon(
             onPressed: _showLiveCounterDialog,
@@ -1437,11 +1320,6 @@ class _OshiMapAppState extends State<OshiMapApp> {
           leading: const Icon(Icons.lock),
           title: const Text('パスワード変更'),
           onTap: _showPasswordDialog,
-        ),
-        ListTile(
-          leading: const Icon(Icons.wallpaper),
-          title: const Text('壁紙変更'),
-          onTap: _showWallpaperDialog,
         ),
         const SizedBox(height: 24),
         SizedBox(
@@ -1767,6 +1645,7 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -2165,6 +2044,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   List<String> _mapSearchHistory = [];
   bool _showMapSearchHistory = false;
   final TextEditingController _placeSearchController = TextEditingController();
+  Timer? _placeSearchDebounce;
   List<JsonMap> _placeSearchResults = [];
   bool _isSearchingPlace = false;
   bool _isMapInteracting = false;
@@ -2173,6 +2053,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   String _todoSort = '期限日';
   bool _mapManuallyDragged = false;
   bool _isOpeningLocationSheet = false;
+  bool _isDarkMode = true;
   DateTime? _lastLocationSheetAt;
   double? _lastLocationSheetLat;
   double? _lastLocationSheetLng;
@@ -2354,7 +2235,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         _currentLat = pos.lat;
         _currentLng = pos.lng;
       });
-      _globeController.flyTo(pos.lat, pos.lng, zoom: 12.5);
+      _globeController.jumpTo(pos.lat, pos.lng, zoom: 15.0);
     } else {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -2606,10 +2487,15 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     _initData();
     _loadInitialCurrentLocation();
     _loadMapSearchHistory();
+    SharedPreferences.getInstance().then((prefs) {
+      if (!mounted) return;
+      setState(() => _isDarkMode = prefs.getBool('oshi_dark_mode') ?? true);
+    });
   }
 
   @override
   void dispose() {
+    _placeSearchDebounce?.cancel();
     _pinActionSnackTimer?.cancel();
     super.dispose();
   }
@@ -2793,70 +2679,6 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     }
   }
 
-  void _showCountdownPopupIfNeededMain() {
-    if (!mounted) return;
-    for (final counter in _liveCounters) {
-      if (counter['dismissed'] == true) continue;
-      final dateText = counter['event_date']?.toString() ?? '';
-      final timeText = counter['event_time']?.toString();
-      final date = DateTime.tryParse('$dateText ${timeText ?? '00:00'}');
-      if (date == null || !date.isAfter(DateTime.now())) continue;
-      final lead = _me?['countdown_lead_window']?.toString() ?? 'weeks';
-      final duration = lead == 'months'
-          ? const Duration(days: 90)
-          : lead == 'weeks'
-          ? const Duration(days: 14)
-          : lead == 'days'
-          ? const Duration(days: 3)
-          : const Duration(hours: 24);
-      if (date.difference(DateTime.now()) > duration) continue;
-      final id = (counter['id'] as num).toInt();
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          title: const Text('ライブカウンター'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                counter['title']?.toString() ?? '',
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text('$dateText ${timeText ?? ''}'),
-              if (counter['location_name']?.toString().isNotEmpty == true)
-                Text(counter['location_name'].toString()),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () async {
-                try {
-                  await widget.api.dismissLiveCounter(id);
-                  if (ctx.mounted) Navigator.of(ctx).pop();
-                  await _loadActivity();
-                } catch (e) {
-                  _showError(e);
-                }
-              },
-              child: const Text('これ以降表示しない'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('閉じる'),
-            ),
-          ],
-        ),
-      );
-      break;
-    }
-  }
-
   Future<void> _loadActivity() async {
     try {
       final todos = await widget.api.getTodos(groupId: _activeGroupId);
@@ -2868,7 +2690,6 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         _expenses = expenses;
         _liveCounters = counters;
       });
-      _showCountdownPopupIfNeededMain();
     } catch (e) {
       _showError(e);
     }
@@ -5931,42 +5752,6 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     );
   }
 
-  Future<void> _showCountdownSettingDialogMain() async {
-    const options = {
-      'months': '数ヶ月前',
-      'weeks': '数週間前',
-      'days': '数日前',
-      'hours': '数時間前',
-    };
-    final selected = await showDialog<String>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        title: const Text('カウントダウン表示期間'),
-        children: options.entries
-            .map(
-              (e) => SimpleDialogOption(
-                onPressed: () => Navigator.pop(ctx, e.key),
-                child: Text(e.value),
-              ),
-            )
-            .toList(),
-      ),
-    );
-    if (selected == null) return;
-    try {
-      await widget.api.updateCountdownSetting(selected);
-      setState(() {
-        _me ??= <String, dynamic>{};
-        _me!['countdown_lead_window'] = selected;
-      });
-      if (mounted)
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('カウントダウン表示期間を変更しました')));
-    } catch (e) {
-      _showError(e);
-    }
-  }
-
   Widget _buildLiveCounterTabMain() => ListView(
     padding: const EdgeInsets.all(16),
     children: [
@@ -5977,10 +5762,6 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               'ライブカウンター',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-          ),
-          IconButton(
-            onPressed: _showCountdownSettingDialogMain,
-            icon: const Icon(Icons.settings_outlined),
           ),
           FilledButton.icon(
             onPressed: () => _showLiveCounterDialogMain(),
@@ -6055,7 +5836,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'アプリテーマカラー',
+                  '壁紙・テーマ設定',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 12),
@@ -6099,6 +5880,25 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                             ),
                           )
                           .toList(),
+                ),
+                const Divider(height: 24),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.wallpaper),
+                  title: const Text('壁紙変更'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _showWallpaperDialog,
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.dark_mode),
+                  title: const Text('ダークモード'),
+                  value: _isDarkMode,
+                  onChanged: (value) async {
+                    setState(() => _isDarkMode = value);
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setBool('oshi_dark_mode', value);
+                  },
                 ),
               ],
             ),
@@ -6284,7 +6084,17 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               final confirmed = await showDialog<bool>(
                 context: context,
                 builder: (ctx) => AlertDialog(
-                  backgroundColor: const Color(0xFF131B31),
+                  scrollable: true,
+                  backgroundColor: _isDarkMode ? const Color(0xFF131B31) : Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side: BorderSide(color: widget.themeColor.withValues(alpha: 0.6), width: 2),
+                  ),
+                  icon: CircleAvatar(
+                    backgroundColor: widget.themeColor.withValues(alpha: 0.16),
+                    foregroundColor: widget.themeColor,
+                    child: const Icon(Icons.logout),
+                  ),
                   titleTextStyle: const TextStyle(
                     color: Color(0xFFF8FAFC),
                     fontSize: 20,
@@ -6298,6 +6108,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                       child: const Text('キャンセル'),
                     ),
                     FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: widget.themeColor),
                       onPressed: () => Navigator.pop(ctx, true),
                       child: const Text('ログアウト'),
                     ),
@@ -6323,7 +6134,17 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                 builder: (ctx) => StatefulBuilder(
                   builder: (ctx, setDialogState) {
                     return AlertDialog(
-                      backgroundColor: const Color(0xFF131B31),
+                      scrollable: true,
+                      backgroundColor: _isDarkMode ? const Color(0xFF131B31) : Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                        side: BorderSide(color: widget.themeColor.withValues(alpha: 0.6), width: 2),
+                      ),
+                      icon: CircleAvatar(
+                        backgroundColor: widget.themeColor.withValues(alpha: 0.16),
+                        foregroundColor: widget.themeColor,
+                        child: const Icon(Icons.delete_forever),
+                      ),
                       title: const Text('アカウント削除'),
                       content: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -6351,7 +6172,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                         ),
                         FilledButton(
                           style: FilledButton.styleFrom(
-                            backgroundColor: Colors.red,
+                            backgroundColor: widget.themeColor,
                           ),
                           onPressed: textCtrl.text == username
                               ? () => Navigator.pop(ctx, true)
@@ -6402,7 +6223,59 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         ? groupName
         : '$groupName ($memberName)';
 
+    Widget liveCountdownBadge() {
+      JsonMap? nearest;
+      DateTime? nearestDate;
+      for (final raw in _liveCounters) {
+        final counter = Map<String, dynamic>.from(raw as Map);
+        if (counter['dismissed'] == true) continue;
+        final date = DateTime.tryParse(
+          '${counter['event_date']} ${counter['event_time']?.toString() ?? '00:00'}',
+        );
+        if (date == null || !date.isAfter(DateTime.now())) continue;
+        if (nearestDate == null || date.isBefore(nearestDate)) {
+          nearest = counter;
+          nearestDate = date;
+        }
+      }
+      if (nearest == null || nearestDate == null) return const SizedBox.shrink();
+      final remaining = nearestDate.difference(DateTime.now());
+      final label = remaining.inDays > 0
+          ? 'あと${remaining.inDays}日${remaining.inHours % 24}時間'
+          : 'あと${remaining.inHours}時間${remaining.inMinutes % 60}分';
+      return Container(
+        margin: const EdgeInsets.only(left: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: widget.themeColor.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: widget.themeColor),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GestureDetector(
+              onTap: () => _showLiveCounterDialogMain(counter: nearest),
+              child: Text(
+                '🎫 ${nearest['title'] ?? ''} $label',
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+              ),
+            ),
+            const SizedBox(width: 4),
+            GestureDetector(
+              onTap: () async {
+                await widget.api.dismissLiveCounter((nearest!['id'] as num).toInt());
+                await _loadActivity();
+              },
+              child: const Text('×', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       appBar: AppBar(
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -6508,6 +6381,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                 ),
               ),
             ],
+            liveCountdownBadge(),
           ],
         ),
       ),
@@ -6571,7 +6445,21 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                     ],
                                   ),
                                 ),
-                                onChanged: (_) => setState(() {}),
+                                onChanged: (value) {
+                                  setState(() {});
+                                  _placeSearchDebounce?.cancel();
+                                  final query = value.trim();
+                                  if (query.isEmpty) {
+                                    setState(() => _placeSearchResults = []);
+                                    return;
+                                  }
+                                  if (query.length >= 1) {
+                                    _placeSearchDebounce = Timer(
+                                      const Duration(milliseconds: 250),
+                                      () => _performPlaceSearch(query),
+                                    );
+                                  }
+                                },
                                 onSubmitted: (value) {
                                   setState(() => _showMapSearchHistory = false);
                                   _performPlaceSearch(value);
@@ -6680,6 +6568,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                         ),
                                         onTap: () {
                                           FocusScope.of(context).unfocus();
+                                          GlobeMapController.recordAffinity(
+                                            'place',
+                                            result['name'].toString(),
+                                          );
                                           setState(
                                             () => _placeSearchResults = [],
                                           );
@@ -6788,13 +6680,18 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                             onMapTap: (lat, lng) =>
                                 _showLocationInfoSheet(lat, lng),
                             onFeatureTap:
-                                (lat, lng, featureName, featureCategory) =>
-                                    _showLocationInfoSheet(
+                                (lat, lng, featureName, featureCategory) {
+                                  GlobeMapController.recordAffinity(
+                                    featureCategory,
+                                    featureName,
+                                  );
+                                  _showLocationInfoSheet(
                                       lat,
                                       lng,
                                       featureName: featureName,
                                       featureCategory: featureCategory,
-                                    ),
+                                    );
+                                },
                             onPinTap: (pin) => _showPinDetail(pin),
                             onInteractionStart: () {
                               _mapManuallyDragged = true;

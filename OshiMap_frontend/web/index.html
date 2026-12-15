@@ -30,7 +30,7 @@
     screen, and it is up to the app to keep its own content out of the way,
     which is what `SafeArea` is for.
   -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -53,7 +53,29 @@
       const _maps = {};
       const _markers = {};
       const _fallbackStyleLoaded = {};
+      const makeBadge = (color, symbol) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 48; canvas.height = 48;
+        const ctx = canvas.getContext('2d');
+        ctx.beginPath(); ctx.arc(24, 24, 20, 0, Math.PI * 2);
+        ctx.fillStyle = color; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 20px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(symbol, 24, 25);
+        return canvas;
+      };
+      const recordAffinity = (category, area) => {
+        let data = {};
+        try { data = JSON.parse(localStorage.getItem('oshimap_viewed_affinity') || '{}'); } catch (_) {}
+        const key = String(category || area || '').trim();
+        if (!key) return;
+        data[key] = (Number(data[key]) || 0) + 1;
+        if (area) data[String(area).trim()] = (Number(data[String(area).trim()]) || 0) + 1;
+        localStorage.setItem('oshimap_viewed_affinity', JSON.stringify(data));
+      };
       return {
+        recordAffinity(category, area) { recordAffinity(category, area); },
         createElement(viewId, lat, lng, zoom, onMapClick, onPinClick, onMove) {
             const div = document.createElement('div');
             div.style.width = '100%';
@@ -73,7 +95,26 @@
               doubleClickZoom: true,
               style: 'https://tiles.openfreemap.org/styles/liberty'
             });
+            const registerBadgeIcons = () => {
+              const badges = {
+                'poi-restaurant':'#f97316','poi-hotel':'#2563eb','poi-museum':'#9333ea',
+                'poi-school':'#4f46e5','poi-building':'#64748b','poi-station':'#0ea5e9','poi-park':'#22c55e'
+              };
+              const symbols = {'poi-restaurant':'●','poi-hotel':'⌂','poi-museum':'◆','poi-school':'A','poi-building':'■','poi-station':'🚃','poi-park':'•'};
+              Object.keys(badges).forEach((id) => {
+                if (!map.hasImage(id)) map.addImage(id, makeBadge(badges[id], symbols[id]));
+              });
+            };
             const applyJapaneseLabels = () => {
+              registerBadgeIcons();
+              let affinity = {};
+              try { affinity = JSON.parse(localStorage.getItem('oshimap_viewed_affinity') || '{}'); } catch (_) {}
+              const weight = (props) => {
+                const text = [props.name, props.name_ja, props['name:ja'], props.category, props.class, props.type].filter(Boolean).join(' ').toLowerCase();
+                let score = 0;
+                Object.keys(affinity).forEach((key) => { if (text.includes(String(key).toLowerCase())) score += Number(affinity[key]) || 0; });
+                return 100 - score;
+              };
               (map.getStyle()?.layers || []).forEach((layer) => {
                 const id = String(layer.id || '').toLowerCase();
                 const sourceLayer = String(layer['source-layer'] || '').toLowerCase();
@@ -84,6 +125,10 @@
                   sourceLayer.includes('place') || sourceLayer.includes('poi') || sourceLayer.includes('attraction') ||
                   sourceLayer.includes('park') || sourceLayer.includes('stadium') || sourceLayer.includes('station');
                 if (layer.type === 'symbol') {
+                  map.setLayoutProperty(layer.id, 'text-allow-overlap', false);
+                  map.setLayoutProperty(layer.id, 'icon-allow-overlap', false);
+                  map.setLayoutProperty(layer.id, 'text-optional', true);
+                  map.setLayoutProperty(layer.id, 'text-padding', 6);
                   const layout = map.getLayoutProperty(layer.id, 'text-field');
                   if (layout !== undefined) {
                     map.setLayoutProperty(layer.id, 'text-field', [
@@ -104,8 +149,30 @@
                     if (typeof size === 'number') map.setPaintProperty(layer.id, 'text-size', Math.max(size, 14));
                     map.setPaintProperty(layer.id, 'text-halo-color', '#FFFFFF');
                     map.setPaintProperty(layer.id, 'text-halo-width', 1.8);
-                    map.setLayoutProperty(layer.id, 'text-allow-overlap', true);
+                    map.setLayoutProperty(layer.id, 'text-font', ['Noto Sans JP Bold', 'Open Sans Bold']);
+                    map.setLayoutProperty(layer.id, 'text-allow-overlap', false);
                     map.setLayoutProperty(layer.id, 'text-ignore-placement', false);
+                  }
+                  const poiText = id + ' ' + sourceLayer;
+                  const isPoi = /restaurant|cafe|hotel|museum|school|university|building|station|park|facility|poi/.test(poiText);
+                  if (isPoi) {
+                    map.setLayoutProperty(layer.id, 'icon-image', [
+                      'match',['coalesce',['get','amenity'],['get','tourism'],['get','aeroway'],['get','building'],['get','railway'],['get','leisure'],''],
+                      'restaurant','poi-restaurant','cafe','poi-restaurant','hotel','poi-hotel','museum','poi-museum',
+                      'school','poi-school','university','poi-school','building','poi-building','station','poi-station','halt','poi-station','park','poi-park','poi-building'
+                    ]);
+                    map.setLayoutProperty(layer.id, 'text-field', ['coalesce',['get','name:ja'],['get','name_ja'],['get','name']]);
+                    map.setLayoutProperty(layer.id, 'icon-text-fit', 'none');
+                    map.setLayoutProperty(layer.id, 'text-anchor', 'left');
+                    map.setLayoutProperty(layer.id, 'text-offset', [0.9, 0]);
+                    map.setLayoutProperty(layer.id, 'text-font', ['Noto Sans JP Bold', 'Open Sans Bold']);
+                    map.setPaintProperty(layer.id, 'text-halo-color', '#ffffff');
+                    map.setPaintProperty(layer.id, 'text-halo-width', 1.8);
+                    map.setLayoutProperty(layer.id, 'symbol-sort-key', [
+                      'case',
+                      ['match',['coalesce',['get','amenity'],['get','tourism'],['get','building'],['get','railway'],['get','leisure'],''], 'restaurant','cafe','hotel','museum','school','university','station','park', true],
+                      10, 100
+                    ]);
                   }
                 }
               });
@@ -146,6 +213,7 @@
                 }
                 const firstProps = (features[0].properties || {});
                 featureCategory = firstProps.class || firstProps.type || firstProps.category || features[0].layer?.id || '';
+                recordAffinity(featureCategory, featureName);
               }
               onMapClick(e.lngLat.lat, e.lngLat.lng, featureName, featureCategory);
             });

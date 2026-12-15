@@ -73,7 +73,6 @@ func main() {
 		`ALTER TABLE oshi_groups ADD COLUMN IF NOT EXISTS agency_category TEXT;`,
 		`ALTER TABLE oshi_groups ADD COLUMN IF NOT EXISTS summary TEXT;`,
 		`ALTER TABLE oshi_groups ADD COLUMN IF NOT EXISTS icon_url TEXT NOT NULL DEFAULT '';`,
-		`ALTER TABLE users ADD COLUMN IF NOT EXISTS countdown_lead_window VARCHAR(30) NOT NULL DEFAULT 'weeks';`,
 		`ALTER TABLE users ADD COLUMN IF NOT EXISTS app_theme_color VARCHAR(20) NOT NULL DEFAULT '#EC4899';`,
 		`ALTER TABLE oshi_groups DROP COLUMN IF EXISTS theme_color;`,
 		`DROP TABLE IF EXISTS wiki_revisions CASCADE;`,
@@ -217,7 +216,6 @@ func main() {
 			protected.PUT("/live-counters/:id", activityHandler.UpdateLiveCounter)
 			protected.PUT("/live-counters/:id/dismiss", activityHandler.DismissLiveCounter)
 			protected.DELETE("/live-counters/:id", activityHandler.DeleteLiveCounter)
-			protected.PUT("/auth/countdown-setting", activityHandler.UpdateCountdownSetting)
 		}
 
 		r.GET("/health", func(c *gin.Context) { c.JSON(200, gin.H{"status": "ok"}) })
