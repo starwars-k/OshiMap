@@ -610,6 +610,8 @@ func (h *OshiPinHandler) GetPins(c *gin.Context) {
 				"user_id":     ownerID,
 				"username":    username,
 				"place_name":  placeName,
+				"image_url":   func() string { if len(photos) > 0 { return photos[0] }; return "" }(),
+				"photo_url":   func() string { if len(photos) > 0 { return photos[0] }; return "" }(),
 				"latitude":    lat,
 				"longitude":   lng,
 				"status":      status,

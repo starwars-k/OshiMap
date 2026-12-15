@@ -819,7 +819,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final pageBackground = isDark
         ? const Color(0xFF080B16)
-        : const Color(0xFFF4F6FB);
+        : const Color(0xFFFFFFFF);
     final cardBackground = isDark
         ? const Color(0xFF11172B)
         : const Color(0xFFFFFFFF);

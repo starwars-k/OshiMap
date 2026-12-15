@@ -178,6 +178,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
   JsonMap? _me;
   JsonMap? _activeOshi;
   bool _isDarkMode = true;
+  bool _mapManuallyDragged = false;
   List<dynamic> _todos = [];
   List<dynamic> _expenses = [];
   List<dynamic> _groups = [];
@@ -262,7 +263,9 @@ class _OshiMapAppState extends State<OshiMapApp> {
           ),
         );
       default:
-        return const BoxDecoration();
+        return BoxDecoration(
+          color: !_isDarkMode ? Colors.white : const Color(0xFF080B16),
+        );
     }
   }
 
@@ -626,10 +629,26 @@ class _OshiMapAppState extends State<OshiMapApp> {
             title: const Text('パスワード変更'),
             onTap: _showPasswordDialog,
           ),
-          ListTile(
-            leading: const Icon(Icons.wallpaper),
-            title: const Text('壁紙変更'),
-            onTap: _showWallpaperDialog,
+          Card(
+            child: Column(
+              children: [
+                SwitchListTile(
+                  title: const Text('ダークモード'),
+                  value: _isDarkMode,
+                  onChanged: (value) async {
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setBool('is_dark_mode', value);
+                    setState(() => _isDarkMode = value);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.wallpaper),
+                  title: const Text('壁紙設定'),
+                  subtitle: const Text('壁紙を変更'),
+                  onTap: _showWallpaperDialog,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 24),
           SizedBox(
@@ -1372,7 +1391,8 @@ class _OshiMapAppState extends State<OshiMapApp> {
                 ? null
                 : () {
                     setState(() => _tabIndex = 1);
-                    _globeController.flyTo(lat, lng, zoom: 14);
+                    _mapManuallyDragged = true;
+                    _globeController.jumpTo(lat, lng, zoom: 14);
                     _showLocationInfoSheet(lat, lng, featureName: venue);
                   },
             trailing: Row(
@@ -2163,6 +2183,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   double? _currentLng;
   final GlobeMapController _globeController = GlobeMapController();
   bool _isModalOpen = false;
+  bool _isPinEditorOpen = false;
+  List<String> _mapSearchHistory = [];
+  bool _showMapSearchHistory = false;
   final TextEditingController _placeSearchController = TextEditingController();
   List<JsonMap> _placeSearchResults = [];
   bool _isSearchingPlace = false;
@@ -2368,6 +2391,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     String featureName = '',
     String featureCategory = '',
   }) async {
+    if (_isPinEditorOpen || _isModalOpen) return;
     final now = DateTime.now();
     if (_isOpeningLocationSheet ||
         (_lastLocationSheetLat != null &&
@@ -2382,7 +2406,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     _lastLocationSheetAt = now;
     _lastLocationSheetLat = lat;
     _lastLocationSheetLng = lng;
-    setState(() => _isModalOpen = true);
+    setState(() {
+      _isModalOpen = true;
+    });
     final nearby = _combinedMarkers.where((pin) {
       final pinLat = (pin['latitude'] as num?)?.toDouble();
       final pinLng = (pin['longitude'] as num?)?.toDouble();
@@ -2481,15 +2507,6 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  if (featureCategory.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Chip(
-                      label: Text(featureCategory),
-                      backgroundColor: widget.themeColor.withValues(
-                        alpha: 0.18,
-                      ),
-                    ),
-                  ],
                   if ((richInfo['photos'] as List<dynamic>? ?? const [])
                       .isNotEmpty) ...[
                     const SizedBox(height: 12),
@@ -2509,17 +2526,6 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                  if ((richInfo['categories'] as List<dynamic>? ?? const [])
-                      .isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      children: (richInfo['categories'] as List<dynamic>)
-                          .take(6)
-                          .map((e) => Chip(label: Text(e.toString())))
-                          .toList(),
                     ),
                   ],
                   const SizedBox(height: 12),
@@ -2622,6 +2628,30 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     super.initState();
     _initData();
     _loadInitialCurrentLocation();
+    _loadMapSearchHistory();
+  }
+
+  Future<void> _loadMapSearchHistory() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _mapSearchHistory =
+          prefs.getStringList('map_search_history')?.take(10).toList() ??
+          <String>[];
+    });
+  }
+
+  Future<void> _saveMapSearchHistory(String query) async {
+    final clean = query.trim();
+    if (clean.isEmpty) return;
+    setState(() {
+      _mapSearchHistory = [
+        clean,
+        ..._mapSearchHistory.where((item) => item != clean),
+      ].take(10).toList();
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('map_search_history', _mapSearchHistory);
   }
 
   Future<void> _loadInitialCurrentLocation() async {
@@ -2634,7 +2664,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         _currentLng = cachedLng;
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _globeController.flyTo(cachedLat, cachedLng, zoom: 13.5);
+        if (!_mapManuallyDragged) {
+          _globeController.jumpTo(cachedLat, cachedLng, zoom: 13.5);
+        }
       });
     }
     final pos = await GlobeMapController.getCurrentPosition();
@@ -2646,7 +2678,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     await prefs.setDouble('cached_current_lat', pos.lat);
     await prefs.setDouble('cached_current_lng', pos.lng);
     if (!_mapManuallyDragged) {
-      _globeController.flyTo(pos.lat, pos.lng, zoom: 14.5);
+      _globeController.jumpTo(pos.lat, pos.lng, zoom: 14.5);
     }
   }
 
@@ -2803,7 +2835,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               onPressed: () async {
                 try {
                   await widget.api.dismissLiveCounter(id);
-                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (ctx.mounted) Navigator.of(ctx).pop();
                   await _loadActivity();
                 } catch (e) {
                   _showError(e);
@@ -3013,7 +3045,12 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         },
       );
     } finally {
-      if (mounted) setState(() => _isModalOpen = false);
+      if (mounted) {
+        setState(() {
+          _isModalOpen = false;
+          _isPinEditorOpen = false;
+        });
+      }
     }
   }
 
@@ -3023,6 +3060,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       setState(() => _placeSearchResults = []);
       return;
     }
+    await _saveMapSearchHistory(query);
     setState(() => _isSearchingPlace = true);
     final results = <JsonMap>[];
     for (final spot in _officialSpots) {
@@ -3060,6 +3098,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   }
 
   Future<void> _showEditPinDialog(Map<String, dynamic> pin) async {
+    setState(() {
+      _isModalOpen = true;
+      _isPinEditorOpen = true;
+    });
     final titleCtrl = TextEditingController(
       text: pin['place_name']?.toString() ?? pin['title']?.toString(),
     );
@@ -3124,10 +3166,21 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                 );
                 if (ctx.mounted) Navigator.pop(ctx);
                 await _loadPinsAndRankings();
-                if (mounted)
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(const SnackBar(content: Text('聖地ピンを更新しました')));
+                _showPinActionSnackBar(
+                  title: titleCtrl.text.trim(),
+                  action: '編集',
+                  undo: () async {
+                    await widget.api.updatePin(
+                      pinId: (pin['id'] as num).toInt(),
+                      title: pin['place_name']?.toString() ??
+                          pin['title']?.toString() ??
+                          titleCtrl.text.trim(),
+                      memo: pin['memo']?.toString() ?? '',
+                      status: pin['status']?.toString() ?? 'VISITED',
+                      visibility: pin['visibility']?.toString() ?? 'PUBLIC',
+                    );
+                  },
+                );
               },
               child: const Text('保存'),
             ),
@@ -3135,6 +3188,12 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         ),
       ),
     );
+    if (mounted) {
+      setState(() {
+        _isPinEditorOpen = false;
+        _isModalOpen = false;
+      });
+    }
   }
 
   Future<void> _showOshiDialog({JsonMap? oshi}) async {
@@ -3386,7 +3445,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     String visibility = 'PUBLIC';
     List<({String name, Uint8List bytes})> selectedImages = [];
 
-    setState(() => _isModalOpen = true);
+    setState(() {
+      _isModalOpen = true;
+      _isPinEditorOpen = true;
+    });
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -3619,17 +3681,21 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                           visibility: visibility,
                           photoUrls: uploadedUrls,
                         );
-                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (ctx.mounted) Navigator.of(ctx).pop();
                         await _loadPinsAndRankings();
                         final me = await widget.api.getMe();
                         if (mounted) setState(() => _me = me);
                         if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                '聖地ピンを保存しました！（+${result['earned_points'] ?? (uploadedUrls.isNotEmpty ? 20 : 10)}pt 獲得）',
-                              ),
-                            ),
+                          final title = nameCtrl.text.trim();
+                          final createdId = (result['id'] as num?)?.toInt();
+                          _showPinActionSnackBar(
+                            title: title,
+                            action: '追加',
+                            undo: () async {
+                              if (createdId != null) {
+                                await widget.api.deletePin(createdId);
+                              }
+                            },
                           );
                         }
                       } catch (e) {
@@ -3649,6 +3715,73 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       ),
     );
     if (mounted) setState(() => _isModalOpen = false);
+  }
+
+  Future<bool> _confirmDeletePin() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('聖地ピンを削除しますか？'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('キャンセル'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('削除'),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
+  void _showPinActionSnackBar({
+    required String title,
+    required String action,
+    required Future<void> Function() undo,
+  }) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('「$title」を$actionしました'),
+        action: SnackBarAction(
+          label: 'キャンセル',
+          onPressed: () async {
+            await undo();
+            await _refreshAllData();
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deletePinWithUndo(Map<String, dynamic> pin) async {
+    if (!await _confirmDeletePin()) return;
+    final copy = Map<String, dynamic>.from(pin);
+    try {
+      await widget.api.deletePin((pin['id'] as num).toInt());
+      await _loadPinsAndRankings();
+      _showPinActionSnackBar(
+        title: pin['place_name']?.toString() ?? pin['title']?.toString() ?? '聖地',
+        action: '削除',
+        undo: () async {
+          await widget.api.createPin(
+            groupId: (copy['group_id'] as num?)?.toInt() ?? (_activeGroupId ?? 0),
+            placeName: copy['place_name']?.toString() ?? copy['title']?.toString() ?? '聖地',
+            lat: (copy['latitude'] as num).toDouble(),
+            lng: (copy['longitude'] as num).toDouble(),
+            status: copy['status']?.toString() ?? 'VISITED',
+            memo: copy['memo']?.toString(),
+            visibility: copy['visibility']?.toString() ?? 'PUBLIC',
+            photoUrls: (copy['photos'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+          );
+        },
+      );
+    } catch (e) {
+      _showError(e);
+    }
   }
 
   void _showPinDetail(Map<String, dynamic> pin) {
@@ -3736,12 +3869,17 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   backgroundColor: widget.themeColor.withValues(alpha: 0.2),
                 ),
                 const SizedBox(width: 8),
-                if (pin['visibility'] == 'PRIVATE')
-                  const Chip(
-                    label: Text('自身のみ'),
-                    backgroundColor: Color(0xFFE5E7EB),
+                Chip(
+                  label: Text(
+                    pin['visibility'] == 'PRIVATE' || pin['is_public'] == false
+                        ? '個人'
+                        : '全ユーザー',
                   ),
-                if (pin['visibility'] == 'PRIVATE') const SizedBox(width: 8),
+                  backgroundColor: pin['visibility'] == 'PRIVATE'
+                      ? const Color(0xFFE5E7EB)
+                      : const Color(0xFFDCFCE7),
+                ),
+                const SizedBox(width: 8),
                 Text(
                   'by ${pin['username']}',
                   style: const TextStyle(color: Colors.grey),
@@ -3749,6 +3887,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               ],
             ),
             const SizedBox(height: 8),
+            const Text('場所名', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
             Text(
               pin['place_name'],
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
@@ -3800,6 +3940,11 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                     await widget.api.toggleLike(pin['id']);
                     if (ctx.mounted) Navigator.pop(ctx);
                     await _loadPinsAndRankings();
+                    _showPinActionSnackBar(
+                      title: pin['place_name']?.toString() ?? '聖地',
+                      action: 'いいね',
+                      undo: () async => widget.api.toggleLike((pin['id'] as num).toInt()),
+                    );
                   },
                   icon: const Icon(Icons.favorite),
                   label: Text('いいね (${pin['likes_count']})'),
@@ -3827,17 +3972,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                         foregroundColor: Colors.red,
                       ),
                       icon: const Icon(Icons.delete_outline),
-                      label: const Text('このピンを削除'),
+                      label: const Text('削除'),
                       onPressed: () async {
-                        try {
-                          await widget.api.deletePin(
-                            (pin['id'] as num).toInt(),
-                          );
-                          if (ctx.mounted) Navigator.pop(ctx);
-                          await _loadPinsAndRankings();
-                        } catch (e) {
-                          _showError(e);
-                        }
+                        Navigator.pop(ctx);
+                        await _deletePinWithUndo(pin);
                       },
                     ),
                   ),
@@ -5449,6 +5587,13 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                           ? widget.themeColor.withValues(alpha: 0.2)
                           : Colors.amber.withValues(alpha: 0.25),
                     ),
+                    if (_currentUserId != null &&
+                        pin['user_id'] == _currentUserId)
+                      IconButton(
+                        tooltip: '削除',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => _deletePinWithUndo(pin),
+                      ),
                   ],
                 ),
                 Text(
@@ -5502,6 +5647,11 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                       onPressed: () async {
                         await widget.api.toggleLike((pin['id'] as num).toInt());
                         await _loadPinsAndRankings();
+                        _showPinActionSnackBar(
+                          title: pin['place_name']?.toString() ?? '聖地',
+                          action: 'いいね',
+                          undo: () async => widget.api.toggleLike((pin['id'] as num).toInt()),
+                        );
                       },
                       icon: Icon(
                         pin['is_liked'] == true
@@ -5520,7 +5670,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                     TextButton(
                       onPressed: () {
                         setState(() => _tabIndex = 1);
-                        _globeController.flyTo(
+                        _mapManuallyDragged = true;
+                        _globeController.jumpTo(
                           (pin['latitude'] as num).toDouble(),
                           (pin['longitude'] as num).toDouble(),
                           zoom: 14.5,
@@ -5896,13 +6047,6 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     child: ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       children: [
-        Card(
-          child: SwitchListTile(
-            title: const Text('ダークモード'),
-            value: widget.isDarkMode,
-            onChanged: widget.onDarkModeChanged,
-          ),
-        ),
         Card(
           child: ListTile(
             leading: const Icon(Icons.timer_outlined),
@@ -6323,7 +6467,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         bottom: false,
         child: Stack(
           children: [
-            if (_wallpaper.isNotEmpty)
+            if (_wallpaper == 'dark_stage')
               const Positioned.fill(
                 child: ColoredBox(color: Color(0x660F172A)),
               ),
@@ -6345,6 +6489,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                               padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
                               child: TextField(
                                 controller: _placeSearchController,
+                                onTap: () => setState(() => _showMapSearchHistory =
+                                    _mapSearchHistory.isNotEmpty),
                                 decoration: InputDecoration(
                                   isDense: true,
                                   hintText: '会場・駅・スポット名を検索',
@@ -6375,7 +6521,76 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                   ),
                                 ),
                                 onChanged: (_) => setState(() {}),
-                                onSubmitted: _performPlaceSearch,
+                                onSubmitted: (value) {
+                                  setState(() => _showMapSearchHistory = false);
+                                  _performPlaceSearch(value);
+                                },
+                              ),
+                            ),
+                          ),
+                        if (_showMapSearchHistory &&
+                            _mapSearchHistory.isNotEmpty)
+                          Container(
+                            constraints: const BoxConstraints(maxHeight: 220),
+                            margin: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Material(
+                              elevation: 3,
+                              borderRadius: BorderRadius.circular(8),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  ListTile(
+                                    dense: true,
+                                    title: const Text(
+                                      '検索履歴',
+                                      style: TextStyle(fontWeight: FontWeight.bold),
+                                    ),
+                                    trailing: TextButton(
+                                      onPressed: () async {
+                                        final prefs =
+                                            await SharedPreferences.getInstance();
+                                        await prefs.remove('map_search_history');
+                                        setState(() {
+                                          _mapSearchHistory = [];
+                                          _showMapSearchHistory = false;
+                                        });
+                                      },
+                                      child: const Text('すべて削除'),
+                                    ),
+                                  ),
+                                  ..._mapSearchHistory.map(
+                                    (item) => ListTile(
+                                      dense: true,
+                                      leading: const Icon(Icons.history),
+                                      title: Text(item),
+                                      trailing: IconButton(
+                                        tooltip: '履歴から削除',
+                                        icon: const Text('×'),
+                                        onPressed: () async {
+                                          final prefs =
+                                              await SharedPreferences.getInstance();
+                                          setState(() {
+                                            _mapSearchHistory =
+                                                _mapSearchHistory
+                                                    .where((e) => e != item)
+                                                    .toList();
+                                          });
+                                          await prefs.setStringList(
+                                            'map_search_history',
+                                            _mapSearchHistory,
+                                          );
+                                        },
+                                      ),
+                                      onTap: () {
+                                        _placeSearchController.text = item;
+                                        setState(
+                                          () => _showMapSearchHistory = false,
+                                        );
+                                        _performPlaceSearch(item);
+                                      },
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -6413,7 +6628,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                           setState(
                                             () => _placeSearchResults = [],
                                           );
-                                          _globeController.flyTo(
+                                          _mapManuallyDragged = true;
+                                          _globeController.jumpTo(
                                             (result['lat'] as num).toDouble(),
                                             (result['lng'] as num).toDouble(),
                                             zoom: 14.5,
@@ -6563,7 +6779,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   onOpenSettings: () => setState(() => _tabIndex = 3),
                   onJumpToMapSpot: (lat, lng) {
                     setState(() => _tabIndex = 1);
-                    _globeController.flyTo(lat, lng, zoom: 14);
+                    _mapManuallyDragged = true;
+                    _globeController.jumpTo(lat, lng, zoom: 14);
                   },
                   onSpotsUpdated: _loadPinsAndRankings,
                 ),

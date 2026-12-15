@@ -75,6 +75,14 @@
             });
             const applyJapaneseLabels = () => {
               (map.getStyle()?.layers || []).forEach((layer) => {
+                const id = String(layer.id || '').toLowerCase();
+                const sourceLayer = String(layer['source-layer'] || '').toLowerCase();
+                const isRoad = id.includes('road') || id.includes('highway') || id.includes('transportation_name') ||
+                  sourceLayer.includes('road') || sourceLayer.includes('highway') || sourceLayer.includes('transportation_name');
+                const isPlace = id.includes('place') || id.includes('poi') || id.includes('attraction') ||
+                  id.includes('park') || id.includes('stadium') || id.includes('station') ||
+                  sourceLayer.includes('place') || sourceLayer.includes('poi') || sourceLayer.includes('attraction') ||
+                  sourceLayer.includes('park') || sourceLayer.includes('stadium') || sourceLayer.includes('station');
                 if (layer.type === 'symbol') {
                   const layout = map.getLayoutProperty(layer.id, 'text-field');
                   if (layout !== undefined) {
@@ -84,6 +92,20 @@
                       ['get', 'name_ja'],
                       ['get', 'name']
                     ]);
+                  }
+                  if (isRoad) {
+                    map.setLayerMinZoom(layer.id, 15);
+                    const size = map.getPaintProperty(layer.id, 'text-size');
+                    if (typeof size === 'number') map.setPaintProperty(layer.id, 'text-size', Math.min(size, 11));
+                    map.setPaintProperty(layer.id, 'text-opacity', 0.42);
+                  }
+                  if (isPlace) {
+                    const size = map.getPaintProperty(layer.id, 'text-size');
+                    if (typeof size === 'number') map.setPaintProperty(layer.id, 'text-size', Math.max(size, 14));
+                    map.setPaintProperty(layer.id, 'text-halo-color', '#FFFFFF');
+                    map.setPaintProperty(layer.id, 'text-halo-width', 1.8);
+                    map.setLayoutProperty(layer.id, 'text-allow-overlap', true);
+                    map.setLayoutProperty(layer.id, 'text-ignore-placement', false);
                   }
                 }
               });
@@ -217,10 +239,15 @@
               } else {
                 const label = (pin.place_name || pin.title || '').toString();
                 const bg = pin.status === 'VISITED' ? themeColorHex : '#EC4899';
-                const symbol = pin.status === 'VISITED' ? '♥' : '📍';
+                const imageUrl = (pin.image_url || pin.photo_url || '').toString();
                 el.style.flexDirection = 'column';
-                el.innerHTML =
-                  '<div style="width:30px;height:30px;border-radius:50%;background:' + bg + ';border:3px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:13px;">' + symbol + '</div>' +
+                const frame =
+                  '<div style="width:32px;height:32px;border-radius:50%;background:' + bg + ';border:3px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:13px;overflow:hidden;">' +
+                  (imageUrl
+                    ? '<img src="' + imageUrl.replace(/"/g, '&quot;') + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">'
+                    : '📍') +
+                  '</div>';
+                el.innerHTML = frame +
                   (label
                     ? '<span style="margin-top:2px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,0.94);color:#1E293B;font-size:10px;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,0.25);">' +
                       label.replace(/</g, '&lt;') +
@@ -237,6 +264,9 @@
           },
         flyTo(viewId, lat, lng, zoom) {
           if (_maps[viewId]) _maps[viewId].map.flyTo({ center: [lng, lat], zoom: zoom, essential: true });
+        },
+        jumpTo(viewId, lat, lng, zoom) {
+          if (_maps[viewId]) _maps[viewId].map.jumpTo({ center: [lng, lat], zoom: zoom });
         },
         setPointerEvents(viewId, enabled) {
           if (_maps[viewId]) _maps[viewId].div.style.pointerEvents = enabled ? 'auto' : 'none';

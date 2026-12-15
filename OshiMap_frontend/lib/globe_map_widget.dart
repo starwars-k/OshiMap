@@ -23,6 +23,7 @@ extension type OshiGlobe(JSObject _) implements JSObject {
   );
   external void setPins(String viewId, String pinsJson, String themeColorHex);
   external void flyTo(String viewId, double lat, double lng, double zoom);
+  external void jumpTo(String viewId, double lat, double lng, double zoom);
   external void setPointerEvents(String viewId, bool enabled);
   external void getCurrentPosition(JSFunction onSuccess, JSFunction onError);
 }
@@ -38,6 +39,10 @@ class GlobeMapController {
   void flyTo(double lat, double lng, {double zoom = 12.5}) {
     final clampedZoom = zoom.clamp(minZoom, maxZoom).toDouble();
     if (_viewId != null) oshiGlobe.flyTo(_viewId!, lat, lng, clampedZoom);
+  }
+  void jumpTo(double lat, double lng, {double zoom = 12.5}) {
+    final clampedZoom = zoom.clamp(minZoom, maxZoom).toDouble();
+    if (_viewId != null) oshiGlobe.jumpTo(_viewId!, lat, lng, clampedZoom);
   }
 
   static Future<({double lat, double lng})?> getCurrentPosition() async {
