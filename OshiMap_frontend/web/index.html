@@ -57,12 +57,10 @@
         const canvas = document.createElement('canvas');
         canvas.width = 48; canvas.height = 48;
         const ctx = canvas.getContext('2d');
-        ctx.beginPath(); ctx.arc(24, 24, 20, 0, Math.PI * 2);
-        ctx.fillStyle = color; ctx.fill();
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.stroke();
-        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 20px sans-serif';
+        ctx.clearRect(0, 0, 48, 48);
+        ctx.fillStyle = '#1E293B'; ctx.font = 'bold 24px sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(symbol, 24, 25);
+        ctx.fillText(symbol, 24, 24);
         return canvas;
       };
       const recordAffinity = (category, area) => {
@@ -76,7 +74,7 @@
       };
       return {
         recordAffinity(category, area) { recordAffinity(category, area); },
-        createElement(viewId, lat, lng, zoom, onMapClick, onPinClick, onMove) {
+        createElement(viewId, lat, lng, zoom, onMapClick, onPinClick, onMove, onMapInteract) {
             const div = document.createElement('div');
             div.style.width = '100%';
             div.style.height = '100%';
@@ -94,6 +92,14 @@
               scrollZoom: true,
               doubleClickZoom: true,
               style: 'https://tiles.openfreemap.org/styles/liberty'
+            });
+            ['dragstart', 'touchstart', 'pointerdown', 'click'].forEach((eventName) => {
+              div.addEventListener(eventName, () => {
+                if (typeof onMapInteract === 'function') onMapInteract();
+              }, { passive: true });
+              map.on(eventName, () => {
+                if (typeof onMapInteract === 'function') onMapInteract();
+              });
             });
             const registerBadgeIcons = () => {
               const badges = {
@@ -197,13 +203,18 @@
                   Math.abs(map.__oshiLastClick.lat - e.lngLat.lat) < 0.00001 &&
                   Math.abs(map.__oshiLastClick.lng - e.lngLat.lng) < 0.00001) return;
               map.__oshiLastClick = { time: now, lat: e.lngLat.lat, lng: e.lngLat.lng };
-              const features = map.queryRenderedFeatures(e.point);
+              const hitBox = [
+                [e.point.x - 12, e.point.y - 12],
+                [e.point.x + 12, e.point.y + 12]
+              ];
+              const features = map.queryRenderedFeatures(hitBox);
               let featureName = '';
               let featureCategory = '';
               if (features && features.length) {
                 const feature = features.find((f) => {
                   const p = f.properties || {};
-                  return p['name:ja'] || p.name || p['name:en'];
+                  const name = p['name:ja'] || p.name_ja || p.name || p['name:en'];
+                  return name && !['lake','school','water','park','building'].includes(String(name).trim().toLowerCase());
                 });
                 if (feature) {
                   const props = feature.properties || {};

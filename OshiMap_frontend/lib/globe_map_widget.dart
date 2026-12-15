@@ -17,6 +17,7 @@ extension type OshiGlobe(JSObject _) implements JSObject {
     JSFunction onMapClick,
     JSFunction onPinClick,
     JSFunction onMove,
+    JSFunction onMapInteract,
   );
   external void setPins(String viewId, String pinsJson, String themeColorHex);
   external void flyTo(String viewId, double lat, double lng, double zoom);
@@ -82,6 +83,7 @@ class GlobeMapWidget extends StatefulWidget {
   final void Function(Map<String, dynamic> pin) onPinTap;
   final VoidCallback? onInteractionStart;
   final VoidCallback? onInteractionEnd;
+  final VoidCallback? onMapInteract;
 
   const GlobeMapWidget({
     super.key,
@@ -101,6 +103,7 @@ class GlobeMapWidget extends StatefulWidget {
     required this.onPinTap,
     this.onInteractionStart,
     this.onInteractionEnd,
+    this.onMapInteract,
   });
 
   @override
@@ -169,6 +172,9 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
         _zoom = zoom.toDartDouble;
         _scheduleOverpass();
       }).toJS;
+      final mapInteract = (() {
+        widget.onMapInteract?.call();
+      }).toJS;
       final pinClick = ((JSNumber id, JSBoolean isOfficial) {
         for (final item in widget.pins) {
           final pin = item as Map<String, dynamic>;
@@ -187,6 +193,7 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
         mapClick,
         pinClick,
         move,
+        mapInteract,
       );
       _syncPins();
       oshiGlobe.setPointerEvents(_viewType, widget.interactive);

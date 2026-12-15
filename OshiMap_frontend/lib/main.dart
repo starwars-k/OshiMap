@@ -2044,9 +2044,11 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   List<String> _mapSearchHistory = [];
   bool _showMapSearchHistory = false;
   final TextEditingController _placeSearchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
   Timer? _placeSearchDebounce;
   List<JsonMap> _placeSearchResults = [];
   bool _isSearchingPlace = false;
+  int _searchRequestSeq = 0;
   bool _isMapInteracting = false;
   bool _showMapTapInstruction = false;
   int _todoSegment = 0;
@@ -2322,11 +2324,11 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                           detailMap['name:ja']?.toString() ??
                           detailMap['name']?.toString() ??
                           detailMap['name:en']?.toString();
-                      if (!ApiClient.isGenericPlaceName(richName)) {
-                        return richName!;
-                      }
                       if (!ApiClient.isGenericPlaceName(featureName)) {
                         return featureName;
+                      }
+                      if (!ApiClient.isGenericPlaceName(richName)) {
+                        return richName!;
                       }
                       if (!ApiClient.isGenericPlaceName(reverseLabel)) {
                         return reverseLabel!;
@@ -2484,6 +2486,17 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   @override
   void initState() {
     super.initState();
+    _searchFocusNode.addListener(() {
+      if (mounted) {
+        setState(() {
+          _showMapSearchHistory =
+              _searchFocusNode.hasFocus &&
+              _placeSearchController.text.trim().isEmpty &&
+              _mapSearchHistory.isNotEmpty;
+          if (!_searchFocusNode.hasFocus) _placeSearchResults = [];
+        });
+      }
+    });
     _initData();
     _loadInitialCurrentLocation();
     _loadMapSearchHistory();
@@ -2496,6 +2509,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   @override
   void dispose() {
     _placeSearchDebounce?.cancel();
+    _placeSearchController.dispose();
+    _searchFocusNode.dispose();
     _pinActionSnackTimer?.cancel();
     super.dispose();
   }
@@ -2880,12 +2895,43 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       return;
     }
     await _saveMapSearchHistory(query);
-    setState(() => _isSearchingPlace = true);
-    final results = <JsonMap>[];
+    final seq = ++_searchRequestSeq;
+    final results = await widget.api.searchPlaces(query);
+    if (!mounted || seq != _searchRequestSeq) return;
+    if (results.isNotEmpty) {
+      final result = results.first;
+      final lat = (result['lat'] as num).toDouble();
+      final lng = (result['lng'] as num).toDouble();
+      final name = result['name']?.toString() ?? query;
+      _placeSearchController.text = name;
+      _placeSearchDebounce?.cancel();
+      setState(() {
+        _placeSearchResults = [];
+        _showMapSearchHistory = false;
+      });
+      _searchFocusNode.unfocus();
+      _mapManuallyDragged = true;
+      _globeController.jumpTo(lat, lng, zoom: 14.5);
+      await _showLocationInfoSheet(lat, lng, featureName: name);
+    }
+  }
+
+  Future<void> _predictPlaceSearch(String q) async {
+    final query = q.trim();
+    if (query.isEmpty) {
+      setState(() {
+        _placeSearchResults = [];
+        _showMapSearchHistory =
+            _searchFocusNode.hasFocus && _mapSearchHistory.isNotEmpty;
+      });
+      return;
+    }
+    final seq = ++_searchRequestSeq;
+    final localResults = <JsonMap>[];
     for (final spot in _officialSpots) {
       final title = spot['title']?.toString() ?? '';
       if (title.contains(query)) {
-        results.add({
+        localResults.add({
           'name': title,
           'subtitle': spot['description']?.toString() ?? '',
           'lat': (spot['latitude'] as num).toDouble(),
@@ -2896,7 +2942,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     for (final pin in _pins) {
       final title = pin['place_name']?.toString() ?? '';
       if (title.contains(query)) {
-        results.add({
+        localResults.add({
           'name': title,
           'subtitle': pin['memo']?.toString() ?? '',
           'lat': (pin['latitude'] as num).toDouble(),
@@ -2904,14 +2950,19 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         });
       }
     }
-    results.addAll(
-      await _runDurationAwareAction(() => widget.api.searchPlaces(query)) ?? [],
-    );
-    if (!mounted || _tabIndex != 1) {
-      return;
+    final remoteResults = await widget.api.searchPlaces(query);
+    if (!mounted || seq != _searchRequestSeq || _tabIndex != 1) return;
+    final results = <JsonMap>[...localResults];
+    for (final result in remoteResults) {
+      final name = result['name']?.toString() ?? '';
+      if (name.isNotEmpty &&
+          !results.any((item) => item['name'] == name)) {
+        results.add(result);
+      }
     }
     setState(() {
       _placeSearchResults = results;
+      _showMapSearchHistory = false;
       _isSearchingPlace = false;
     });
   }
@@ -6411,11 +6462,16 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
                               child: TextField(
+                                focusNode: _searchFocusNode,
                                 controller: _placeSearchController,
-                                onTap: () => setState(
-                                  () => _showMapSearchHistory =
-                                      _mapSearchHistory.isNotEmpty,
-                                ),
+                                onTap: () => setState(() {
+                                  _showMapSearchHistory =
+                                      _placeSearchController.text.trim().isEmpty &&
+                                      _mapSearchHistory.isNotEmpty;
+                                  if (_placeSearchController.text.trim().isNotEmpty) {
+                                    _placeSearchResults = [];
+                                  }
+                                }),
                                 decoration: InputDecoration(
                                   isDense: true,
                                   hintText: '会場・駅・スポット名を検索',
@@ -6431,9 +6487,14 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                           icon: const Icon(Icons.clear),
                                           onPressed: () {
                                             _placeSearchController.clear();
-                                            setState(
-                                              () => _placeSearchResults = [],
-                                            );
+                                            ++_searchRequestSeq;
+                                            _placeSearchDebounce?.cancel();
+                                            setState(() {
+                                              _placeSearchResults = [];
+                                              _showMapSearchHistory =
+                                                  _searchFocusNode.hasFocus &&
+                                                  _mapSearchHistory.isNotEmpty;
+                                            });
                                           },
                                         ),
                                       IconButton(
@@ -6446,19 +6507,30 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                   ),
                                 ),
                                 onChanged: (value) {
-                                  setState(() {});
                                   _placeSearchDebounce?.cancel();
+                                  ++_searchRequestSeq;
                                   final query = value.trim();
                                   if (query.isEmpty) {
-                                    setState(() => _placeSearchResults = []);
+                                    setState(() {
+                                      _placeSearchResults = [];
+                                      _showMapSearchHistory =
+                                          _searchFocusNode.hasFocus &&
+                                          _mapSearchHistory.isNotEmpty;
+                                    });
                                     return;
                                   }
-                                  if (query.length >= 1) {
-                                    _placeSearchDebounce = Timer(
-                                      const Duration(milliseconds: 250),
-                                      () => _performPlaceSearch(query),
-                                    );
-                                  }
+                                  setState(() {
+                                    _showMapSearchHistory = false;
+                                  });
+                                  final seq = _searchRequestSeq;
+                                  _placeSearchDebounce = Timer(
+                                    const Duration(milliseconds: 220),
+                                    () {
+                                      if (seq == _searchRequestSeq) {
+                                        _predictPlaceSearch(query);
+                                      }
+                                    },
+                                  );
                                 },
                                 onSubmitted: (value) {
                                   setState(() => _showMapSearchHistory = false);
@@ -6526,9 +6598,12 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                       ),
                                       onTap: () {
                                         _placeSearchController.text = item;
-                                        setState(
-                                          () => _showMapSearchHistory = false,
-                                        );
+                                      ++_searchRequestSeq;
+                                      _placeSearchDebounce?.cancel();
+                                      setState(() {
+                                        _showMapSearchHistory = false;
+                                        _placeSearchResults = [];
+                                      });
                                         _performPlaceSearch(item);
                                       },
                                     ),
@@ -6537,21 +6612,23 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                               ),
                             ),
                           ),
-                        if (_isSearchingPlace)
-                          const Padding(
-                            padding: EdgeInsets.all(4),
-                            child: SizedBox(
-                              height: 18,
-                              width: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          )
-                        else if (_placeSearchResults.isNotEmpty)
+                        if (_placeSearchResults.isNotEmpty)
                           Container(
                             constraints: const BoxConstraints(maxHeight: 180),
                             child: Material(
                               elevation: 2,
-                              child: ListView(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const ListTile(
+                                    dense: true,
+                                    title: Text(
+                                      '検索予想',
+                                      style: TextStyle(fontWeight: FontWeight.bold),
+                                    ),
+                                  ),
+                                  Flexible(
+                                    child: ListView(
                                 shrinkWrap: true,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 12,
@@ -6568,23 +6645,40 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                         ),
                                         onTap: () {
                                           FocusScope.of(context).unfocus();
+                                          ++_searchRequestSeq;
+                                          _placeSearchDebounce?.cancel();
                                           GlobeMapController.recordAffinity(
                                             'place',
                                             result['name'].toString(),
                                           );
-                                          setState(
-                                            () => _placeSearchResults = [],
+                                          _saveMapSearchHistory(
+                                            result['name'].toString(),
                                           );
+                                          _placeSearchController.text =
+                                              result['name'].toString();
+                                          setState(() {
+                                            _placeSearchResults = [];
+                                            _showMapSearchHistory = false;
+                                          });
                                           _mapManuallyDragged = true;
                                           _globeController.jumpTo(
                                             (result['lat'] as num).toDouble(),
                                             (result['lng'] as num).toDouble(),
                                             zoom: 14.5,
                                           );
+                                          _showLocationInfoSheet(
+                                            (result['lat'] as num).toDouble(),
+                                            (result['lng'] as num).toDouble(),
+                                            featureName:
+                                                result['name'].toString(),
+                                          );
                                         },
                                       ),
                                     )
                                     .toList(),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -6692,6 +6786,18 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                       featureCategory: featureCategory,
                                     );
                                 },
+                            onMapInteract: () {
+                              ++_searchRequestSeq;
+                              _placeSearchDebounce?.cancel();
+                              _searchFocusNode.unfocus();
+                              if (_showMapSearchHistory ||
+                                  _placeSearchResults.isNotEmpty) {
+                                setState(() {
+                                  _showMapSearchHistory = false;
+                                  _placeSearchResults = [];
+                                });
+                              }
+                            },
                             onPinTap: (pin) => _showPinDetail(pin),
                             onInteractionStart: () {
                               _mapManuallyDragged = true;
