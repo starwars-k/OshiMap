@@ -249,6 +249,10 @@ class _OshiMapAppState extends State<OshiMapApp> {
   String _wallpaper = 'default';
   int _oshiActivityTab = 0;
   int? _expenseFilterGroupId;
+  String _expensePeriodMode = 'all';
+  int _expenseFilterYear = DateTime.now().year;
+  int _expenseFilterMonth = DateTime.now().month;
+  DateTime _onboardingStartedAt = DateTime.now();
   JsonMap? _me;
   JsonMap? _activeOshi;
   bool _isDarkMode = true;
@@ -373,6 +377,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
         _tabIndex = 1;
         _oshiActivityTab = 0;
         _expenseFilterGroupId = null;
+        _onboardingStartedAt = DateTime.now();
         _wallpaper = 'default';
         _onboardingPhotoCache.clear();
         _onboardingPhotoRequests.clear();
@@ -517,10 +522,31 @@ class _OshiMapAppState extends State<OshiMapApp> {
       });
       return;
     }
-    final local = _onboardingInitialGroups.where((group) {
-      final name = group['name']?.toString().toLowerCase() ?? '';
-      return name.contains(query.toLowerCase());
-    }).toList();
+    String norm(String name) =>
+        name.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+    JsonMap preferPositiveId(JsonMap a, JsonMap b) =>
+        _positiveIdFromJsonMap(a) > 0
+        ? a
+        : (_positiveIdFromJsonMap(b) > 0 ? b : a);
+    List<JsonMap> dedupeFiltered(List<JsonMap> source) {
+      final normalizedQuery = norm(query);
+      final byName = <String, JsonMap>{};
+      for (final group in source) {
+        final name = group['name']?.toString() ?? '';
+        final normalizedName = norm(name);
+        if (!normalizedName.contains(normalizedQuery)) continue;
+        final existing = byName[normalizedName];
+        byName[normalizedName] = existing == null
+            ? group
+            : preferPositiveId(existing, group);
+      }
+      return byName.values.toList();
+    }
+
+    final local = dedupeFiltered([
+      ..._onboardingInitialGroups,
+      ..._groups.whereType<Map>().map((e) => Map<String, dynamic>.from(e)),
+    ]);
     setState(() => _onboardingDisplayedGroups = local);
     final requestSeq = ++_onboardingSearchRequestSeq;
     _onboardingSearchDebounce = Timer(
@@ -530,9 +556,10 @@ class _OshiMapAppState extends State<OshiMapApp> {
           final results = await _api.searchRealOshiGroups(query);
           if (!mounted || requestSeq != _onboardingSearchRequestSeq) return;
           setState(
-            () => _onboardingDisplayedGroups = _mergeOnboardingPresetGroups(
-              <JsonMap>[...local, ...results],
-            ),
+            () => _onboardingDisplayedGroups = dedupeFiltered(<JsonMap>[
+              ...local,
+              ...results,
+            ]),
           );
         } catch (_) {
           if (!mounted || requestSeq != _onboardingSearchRequestSeq) return;
@@ -735,9 +762,8 @@ class _OshiMapAppState extends State<OshiMapApp> {
         }
       }
 
-      final now = DateTime.now();
       final startedAt =
-          '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+          '${_onboardingStartedAt.year.toString().padLeft(4, '0')}-${_onboardingStartedAt.month.toString().padLeft(2, '0')}-${_onboardingStartedAt.day.toString().padLeft(2, '0')}';
 
       var fetchedOshis = (await _api.getUserOshis())
           .whereType<Map>()
@@ -1122,52 +1148,106 @@ class _OshiMapAppState extends State<OshiMapApp> {
                 20,
                 12 + MediaQuery.viewPaddingOf(context).bottom,
               ),
-              child: SizedBox(
-                height: 52,
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: selected == null || _isOnboardingSubmitting
-                      ? null
-                      : () => unawaited(
-                          _completeOnboarding().catchError((
-                            Object error,
-                            StackTrace stackTrace,
-                          ) {
-                            debugPrint(
-                              'Onboarding submit future error: $error\n$stackTrace',
-                            );
-                          }),
-                        ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: _themeColor,
-                    disabledBackgroundColor: _themeColor.withValues(
-                      alpha: 0.28,
-                    ),
-                    foregroundColor: Colors.white,
-                    disabledForegroundColor: _isDarkMode
-                        ? const Color(0xFF94A3B8)
-                        : Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  InkWell(
+                    onTap: () async {
+                      final date = await showDatePicker(
+                        context: context,
+                        initialDate: _onboardingStartedAt,
+                        firstDate: DateTime(1990),
+                        lastDate: DateTime.now(),
+                      );
+                      if (date != null && mounted) {
+                        setState(() => _onboardingStartedAt = date);
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: surface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: border),
+                      ),
+                      child: Row(
+                        children: [
+                          Text(
+                            '推し始めた日',
+                            style: TextStyle(
+                              color: primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '${_onboardingStartedAt.year.toString().padLeft(4, '0')}-${_onboardingStartedAt.month.toString().padLeft(2, '0')}-${_onboardingStartedAt.day.toString().padLeft(2, '0')}',
+                            style: TextStyle(color: secondary),
+                          ),
+                          const SizedBox(width: 8),
+                          Icon(
+                            Icons.calendar_today,
+                            size: 18,
+                            color: _themeColor,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  child: _isOnboardingSubmitting
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text(
-                          'このグループで始める',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                          ),
+                  SizedBox(
+                    height: 52,
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: selected == null || _isOnboardingSubmitting
+                          ? null
+                          : () => unawaited(
+                              _completeOnboarding().catchError((
+                                Object error,
+                                StackTrace stackTrace,
+                              ) {
+                                debugPrint(
+                                  'Onboarding submit future error: $error\n$stackTrace',
+                                );
+                              }),
+                            ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _themeColor,
+                        disabledBackgroundColor: _themeColor.withValues(
+                          alpha: 0.28,
                         ),
-                ),
+                        foregroundColor: Colors.white,
+                        disabledForegroundColor: _isDarkMode
+                            ? const Color(0xFF94A3B8)
+                            : Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: _isOnboardingSubmitting
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'このグループで始める',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -1309,7 +1389,13 @@ class _OshiMapAppState extends State<OshiMapApp> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('全推し合算 合計金額'),
+                Text(
+                  '全推し合算 合計金額${_expensePeriodMode == 'all'
+                      ? '（すべて）'
+                      : _expensePeriodMode == 'month'
+                      ? '（${_expenseFilterYear}年${_expenseFilterMonth}月）'
+                      : '（${_expenseFilterYear}年）'}',
+                ),
                 Text(
                   '¥$allTotal',
                   style: const TextStyle(
@@ -1354,6 +1440,18 @@ class _OshiMapAppState extends State<OshiMapApp> {
             ),
           ),
         ),
+        ActionChip(
+          avatar: const Icon(Icons.calendar_month, size: 18),
+          label: Text(
+            _expensePeriodMode == 'all'
+                ? '期間: すべて'
+                : _expensePeriodMode == 'month'
+                ? '期間: ${_expenseFilterYear}年${_expenseFilterMonth}月'
+                : '期間: ${_expenseFilterYear}年',
+          ),
+          onPressed: _showExpensePeriodPicker,
+        ),
+        const SizedBox(height: 8),
         DropdownButtonFormField<int?>(
           initialValue: _expenseFilterGroupId,
           decoration: const InputDecoration(labelText: '表示フィルター'),
@@ -1693,6 +1791,176 @@ class _OshiMapAppState extends State<OshiMapApp> {
       ),
     ],
   );
+
+  Future<void> _showExpensePeriodPicker() async {
+    var mode = _expensePeriodMode;
+    var year = _expenseFilterYear;
+    var month = _expenseFilterMonth;
+    final currentYear = DateTime.now().year;
+    final yearsWithData = _expenses
+        .map((e) {
+          final date = e['spent_date']?.toString() ?? '';
+          return date.length >= 4 ? int.tryParse(date.substring(0, 4)) : null;
+        })
+        .whereType<int>()
+        .toSet();
+    final years = <int>{currentYear, ...yearsWithData};
+    final yearValues =
+        years.where((value) => value >= 2020 && value <= currentYear).toList()
+          ..sort((a, b) => b.compareTo(a));
+    if (!yearValues.contains(year)) year = currentYear;
+    var yearIndex = yearValues.indexOf(year);
+    if (yearIndex < 0) yearIndex = 0;
+    var monthIndex = month - 1;
+
+    await showCupertinoModalPopup<void>(
+      context: context,
+      builder: (popupContext) => StatefulBuilder(
+        builder: (popupContext, setPickerState) {
+          final surface = _isDarkMode ? const Color(0xFF111827) : Colors.white;
+          final text = _isDarkMode ? Colors.white : const Color(0xFF0F172A);
+          return Container(
+            height: 390,
+            color: surface,
+            child: SafeArea(
+              top: false,
+              child: Column(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: _isDarkMode
+                              ? const Color(0xFF334155)
+                              : const Color(0xFFE2E8F0),
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        CupertinoButton(
+                          child: const Text('キャンセル'),
+                          onPressed: () => Navigator.pop(popupContext),
+                        ),
+                        Text(
+                          '期間フィルター',
+                          style: TextStyle(
+                            color: text,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        CupertinoButton(
+                          child: const Text('完了'),
+                          onPressed: () {
+                            setState(() {
+                              _expensePeriodMode = mode;
+                              _expenseFilterYear = year;
+                              _expenseFilterMonth = month;
+                            });
+                            Navigator.pop(popupContext);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: CupertinoSlidingSegmentedControl<String>(
+                      groupValue: mode,
+                      children: const {
+                        'all': Text('すべて'),
+                        'month': Text('月ごと'),
+                        'year': Text('年ごと'),
+                      },
+                      onValueChanged: (value) {
+                        if (value != null) {
+                          setPickerState(() => mode = value);
+                        }
+                      },
+                    ),
+                  ),
+                  Expanded(
+                    child: mode == 'all'
+                        ? Center(
+                            child: Text(
+                              '全期間の出費を表示します',
+                              style: TextStyle(color: text),
+                            ),
+                          )
+                        : mode == 'year'
+                        ? CupertinoPicker(
+                            itemExtent: 32,
+                            scrollController: FixedExtentScrollController(
+                              initialItem: yearIndex,
+                            ),
+                            onSelectedItemChanged: (index) {
+                              year = yearValues[index];
+                            },
+                            children: yearValues
+                                .map(
+                                  (value) => Center(
+                                    child: Text(
+                                      '${value}年',
+                                      style: TextStyle(color: text),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                          )
+                        : Row(
+                            children: [
+                              Expanded(
+                                child: CupertinoPicker(
+                                  itemExtent: 32,
+                                  scrollController: FixedExtentScrollController(
+                                    initialItem: yearIndex,
+                                  ),
+                                  onSelectedItemChanged: (index) =>
+                                      year = yearValues[index],
+                                  children: yearValues
+                                      .map(
+                                        (value) => Center(
+                                          child: Text(
+                                            '${value}年',
+                                            style: TextStyle(color: text),
+                                          ),
+                                        ),
+                                      )
+                                      .toList(),
+                                ),
+                              ),
+                              Expanded(
+                                child: CupertinoPicker(
+                                  itemExtent: 32,
+                                  scrollController: FixedExtentScrollController(
+                                    initialItem: monthIndex,
+                                  ),
+                                  onSelectedItemChanged: (index) =>
+                                      month = index + 1,
+                                  children: List.generate(
+                                    12,
+                                    (index) => Center(
+                                      child: Text(
+                                        '${index + 1}月',
+                                        style: TextStyle(color: text),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 
   Widget _buildExpenseTab() {
     final filtered = _expenseFilterGroupId == null
@@ -3097,6 +3365,13 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   List<dynamic> _todos = [];
   List<dynamic> _expenses = [];
   int? _expenseFilterGroupId;
+  String _expensePeriodMode = 'all';
+  int _expenseFilterYear = DateTime.now().year;
+  int _expenseFilterMonth = DateTime.now().month;
+  final ScrollController _rankingScrollController = ScrollController();
+  int? _oshipediaGroupId;
+  bool _pendingRankingScroll = true;
+  final Map<int, GlobalKey> _rankingItemKeys = {};
   bool _showRankingChart = true;
   bool _showRankingCount = false;
   double? _homeLat;
@@ -3583,6 +3858,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
 
   @override
   void dispose() {
+    _rankingScrollController.dispose();
     _placeSearchDebounce?.cancel();
     _placeSearchController.dispose();
     _searchFocusNode.dispose();
@@ -3754,6 +4030,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   }
 
   Future<void> _loadPinsAndRankings() async {
+    _pendingRankingScroll = true;
     final groupId = _activeGroupId;
     try {
       final results = await Future.wait<Object>([
@@ -4177,11 +4454,17 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
 
   Future<void> _showOshiDialog({JsonMap? oshi}) async {
     if (_groups.isEmpty) return;
-    int groupId = (oshi?['group_id'] ?? _groups.first['id']) as int;
-    int? memberId = oshi?['member_id'] as int?;
+    int groupId = (oshi?['group_id'] is num
+        ? (oshi!['group_id'] as num).toInt()
+        : (_groups.first['id'] as num).toInt());
+    int? memberId = oshi?['member_id'] is num
+        ? (oshi!['member_id'] as num).toInt()
+        : null;
     DateTime startedAt = oshi == null
         ? DateTime.now()
         : DateTime.parse(oshi['started_at'] as String);
+    String groupQuery = '';
+    final groupSearchCtrl = TextEditingController();
     List<dynamic> members;
     try {
       members = await widget.api.getGroupMembers(groupId);
@@ -4197,188 +4480,272 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text(oshi == null ? '新しい推しを追加' : '推しを編集'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                OshiGroupCarousel(
-                  groups: _groups,
-                  activeGroupId: groupId,
-                  themeColor: widget.themeColor,
-                  onSelected: (group) async {
-                    final value = (group['id'] as num).toInt();
-                    setDialogState(() {
-                      groupId = value;
-                      memberId = null;
-                      members = [];
-                      loading = true;
-                    });
-                    try {
-                      final fetched = await widget.api.getGroupMembers(value);
-                      if (!dialogContext.mounted || groupId != value) return;
+        builder: (dialogContext, setDialogState) {
+          String norm(String s) =>
+              s.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+          final filteredGroups = oshi != null
+              ? _groups
+              : (groupQuery.trim().isEmpty
+                    ? _groups
+                    : _groups.where((g) {
+                        final name = g['name']?.toString() ?? '';
+                        return norm(name).contains(norm(groupQuery));
+                      }).toList());
+          if (oshi == null &&
+              filteredGroups.isNotEmpty &&
+              !filteredGroups.any((g) => (g['id'] as num).toInt() == groupId)) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!dialogContext.mounted) return;
+              setDialogState(() {
+                groupId = (filteredGroups.first['id'] as num).toInt();
+                memberId = null;
+                members = [];
+                loading = true;
+              });
+              widget.api
+                  .getGroupMembers(groupId)
+                  .then((fetched) {
+                    if (dialogContext.mounted) {
                       setDialogState(() {
                         members = fetched;
                         loading = false;
                       });
-                    } catch (_) {
-                      if (dialogContext.mounted)
-                        setDialogState(() => loading = false);
                     }
-                  },
-                ),
-                const SizedBox(height: 8),
-                if (oshi == null)
+                  })
+                  .catchError((_) {
+                    if (dialogContext.mounted) {
+                      setDialogState(() => loading = false);
+                    }
+                  });
+            });
+          }
+          return AlertDialog(
+            title: Text(oshi == null ? '新しい推しを追加' : '推しを編集'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (oshi == null) ...[
+                    TextField(
+                      controller: groupSearchCtrl,
+                      onChanged: (value) =>
+                          setDialogState(() => groupQuery = value),
+                      decoration: InputDecoration(
+                        hintText: 'グループ名を検索...',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: groupQuery.isEmpty
+                            ? null
+                            : IconButton(
+                                icon: const Icon(Icons.clear),
+                                onPressed: () {
+                                  groupSearchCtrl.clear();
+                                  setDialogState(() => groupQuery = '');
+                                },
+                              ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  OshiGroupCarousel(
+                    groups: filteredGroups,
+                    activeGroupId: groupId,
+                    themeColor: widget.themeColor,
+                    onSelected: (group) async {
+                      final value = (group['id'] as num).toInt();
+                      setDialogState(() {
+                        groupId = value;
+                        memberId = null;
+                        members = [];
+                        loading = true;
+                      });
+                      try {
+                        final fetched = await widget.api.getGroupMembers(value);
+                        if (!dialogContext.mounted || groupId != value) return;
+                        setDialogState(() {
+                          members = fetched;
+                          loading = false;
+                        });
+                      } catch (_) {
+                        if (dialogContext.mounted)
+                          setDialogState(() => loading = false);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  if (oshi == null && filteredGroups.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 8),
+                      child: Text('該当するグループが見つかりません'),
+                    ),
+                  if (oshi == null)
+                    DropdownButtonFormField<int>(
+                      key: ValueKey('group-dd-${norm(groupQuery)}-$groupId'),
+                      initialValue: filteredGroups.isEmpty
+                          ? null
+                          : ((filteredGroups.any(
+                                  (g) => (g['id'] as num).toInt() == groupId,
+                                ))
+                                ? groupId
+                                : (filteredGroups.first['id'] as num).toInt()),
+                      decoration: const InputDecoration(labelText: 'グループ'),
+                      items: filteredGroups
+                          .map(
+                            (group) => DropdownMenuItem<int>(
+                              value: group['id'] as int,
+                              child: Text(group['name'] as String),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: saving
+                          ? null
+                          : (value) async {
+                              if (value == null || value == groupId) return;
+                              setDialogState(() {
+                                groupId = value;
+                                memberId = null;
+                                members = [];
+                                loading = true;
+                                membersFailed = false;
+                                error = null;
+                              });
+                              try {
+                                final fetched = await widget.api
+                                    .getGroupMembers(value);
+                                if (!dialogContext.mounted || groupId != value)
+                                  return;
+                                setDialogState(() {
+                                  members = fetched;
+                                  loading = false;
+                                });
+                              } catch (e) {
+                                if (!dialogContext.mounted || groupId != value)
+                                  return;
+                                setDialogState(() {
+                                  error = e.toString();
+                                  loading = false;
+                                  membersFailed = true;
+                                });
+                              }
+                            },
+                    ),
                   DropdownButtonFormField<int>(
-                    initialValue: groupId,
-                    decoration: const InputDecoration(labelText: 'グループ'),
-                    items: _groups
-                        .map(
-                          (group) => DropdownMenuItem<int>(
-                            value: group['id'] as int,
-                            child: Text(group['name'] as String),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: saving
+                    key: ValueKey('$groupId-$memberId'),
+                    initialValue: memberId,
+                    decoration: const InputDecoration(labelText: 'メンバー'),
+                    hint: const Text('箱推し（グループ全体）'),
+                    items: [
+                      const DropdownMenuItem<int>(
+                        value: null,
+                        child: Text('箱推し（グループ全体）'),
+                      ),
+                      ...members.map(
+                        (member) => DropdownMenuItem<int>(
+                          value: member['id'] as int,
+                          child: Text(member['name'] as String),
+                        ),
+                      ),
+                    ],
+                    onChanged: loading || saving
                         ? null
-                        : (value) async {
-                            if (value == null || value == groupId) return;
-                            setDialogState(() {
-                              groupId = value;
-                              memberId = null;
-                              members = [];
-                              loading = true;
-                              membersFailed = false;
-                              error = null;
-                            });
-                            try {
-                              final fetched = await widget.api.getGroupMembers(
-                                value,
-                              );
-                              if (!dialogContext.mounted || groupId != value)
-                                return;
-                              setDialogState(() {
-                                members = fetched;
-                                loading = false;
-                              });
-                            } catch (e) {
-                              if (!dialogContext.mounted || groupId != value)
-                                return;
-                              setDialogState(() {
-                                error = e.toString();
-                                loading = false;
-                                membersFailed = true;
-                              });
+                        : (value) {
+                            setDialogState(() => memberId = value);
+                          },
+                  ),
+                  ListTile(
+                    title: const Text('推し始めた日'),
+                    subtitle: Text(
+                      oshi == null
+                          ? startedAt.toIso8601String().split('T').first
+                          : '${startedAt.toIso8601String().split('T').first}（登録後は変更不可）',
+                    ),
+                    trailing: Icon(
+                      oshi == null ? Icons.calendar_today : Icons.lock_outline,
+                    ),
+                    onTap: saving || oshi != null
+                        ? null
+                        : () async {
+                            final date = await showDatePicker(
+                              context: dialogContext,
+                              initialDate: startedAt,
+                              firstDate: DateTime(1990),
+                              lastDate: DateTime.now(),
+                            );
+                            if (date != null && dialogContext.mounted) {
+                              setDialogState(() => startedAt = date);
                             }
                           },
                   ),
-                DropdownButtonFormField<int>(
-                  key: ValueKey('$groupId-$memberId'),
-                  initialValue: memberId,
-                  decoration: const InputDecoration(labelText: 'メンバー'),
-                  hint: const Text('箱推し（グループ全体）'),
-                  items: [
-                    const DropdownMenuItem<int>(
-                      value: null,
-                      child: Text('箱推し（グループ全体）'),
-                    ),
-                    ...members.map(
-                      (member) => DropdownMenuItem<int>(
-                        value: member['id'] as int,
-                        child: Text(member['name'] as String),
-                      ),
-                    ),
-                  ],
-                  onChanged: loading || saving
-                      ? null
-                      : (value) {
-                          setDialogState(() => memberId = value);
-                        },
-                ),
-                ListTile(
-                  title: const Text('推し始めた日'),
-                  subtitle: Text(startedAt.toIso8601String().split('T').first),
-                  trailing: const Icon(Icons.calendar_today),
-                  onTap: saving
-                      ? null
-                      : () async {
-                          final date = await showDatePicker(
-                            context: dialogContext,
-                            initialDate: startedAt,
-                            firstDate: DateTime(1900),
-                            lastDate: DateTime(2100),
-                          );
-                          if (date != null && dialogContext.mounted) {
-                            setDialogState(() => startedAt = date);
+                  if (loading) const CircularProgressIndicator(),
+                  if (error != null)
+                    Text(error!, style: const TextStyle(color: Colors.red)),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: saving ? null : () => Navigator.pop(dialogContext),
+                child: const Text('キャンセル'),
+              ),
+              FilledButton(
+                onPressed:
+                    loading ||
+                        saving ||
+                        membersFailed ||
+                        (oshi == null && filteredGroups.isEmpty)
+                    ? null
+                    : () async {
+                        setDialogState(() {
+                          saving = true;
+                          error = null;
+                        });
+                        try {
+                          final date = startedAt
+                              .toIso8601String()
+                              .split('T')
+                              .first;
+                          final previousIds = _userOshis
+                              .map((item) => item['id'] as int)
+                              .toSet();
+                          if (oshi == null) {
+                            await widget.api.addUserOshi(
+                              groupId,
+                              memberId: memberId,
+                              startedAt: date,
+                              isPrimary: _userOshis.isEmpty,
+                            );
+                          } else {
+                            await widget.api.updateUserOshi(
+                              oshi['id'] as int,
+                              memberId: memberId,
+                              startedAt: date,
+                              isPrimary: oshi['is_primary'] as bool,
+                            );
                           }
-                        },
-                ),
-                if (loading) const CircularProgressIndicator(),
-                if (error != null)
-                  Text(error!, style: const TextStyle(color: Colors.red)),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: saving ? null : () => Navigator.pop(dialogContext),
-              child: const Text('キャンセル'),
-            ),
-            FilledButton(
-              onPressed: loading || saving || membersFailed
-                  ? null
-                  : () async {
-                      setDialogState(() {
-                        saving = true;
-                        error = null;
-                      });
-                      try {
-                        final date = startedAt
-                            .toIso8601String()
-                            .split('T')
-                            .first;
-                        final previousIds = _userOshis
-                            .map((item) => item['id'] as int)
-                            .toSet();
-                        if (oshi == null) {
-                          await widget.api.addUserOshi(
-                            groupId,
-                            memberId: memberId,
-                            startedAt: date,
-                            isPrimary: _userOshis.isEmpty,
+                          if (dialogContext.mounted)
+                            Navigator.pop(dialogContext);
+                          await _refreshOshis(
+                            activeId: _activeOshi?['id'] as int?,
+                            previousIds: oshi == null ? previousIds : null,
                           );
-                        } else {
-                          await widget.api.updateUserOshi(
-                            oshi['id'] as int,
-                            memberId: memberId,
-                            startedAt: date,
-                            isPrimary: oshi['is_primary'] as bool,
-                          );
+                        } catch (e) {
+                          if (dialogContext.mounted) {
+                            setDialogState(() {
+                              saving = false;
+                              error = e.toString();
+                            });
+                          } else {
+                            _showError(e);
+                          }
                         }
-                        if (dialogContext.mounted) Navigator.pop(dialogContext);
-                        await _refreshOshis(
-                          activeId: _activeOshi?['id'] as int?,
-                          previousIds: oshi == null ? previousIds : null,
-                        );
-                      } catch (e) {
-                        if (dialogContext.mounted) {
-                          setDialogState(() {
-                            saving = false;
-                            error = e.toString();
-                          });
-                        } else {
-                          _showError(e);
-                        }
-                      }
-                    },
-              child: const Text('保存する'),
-            ),
-          ],
-        ),
+                      },
+                child: const Text('保存する'),
+              ),
+            ],
+          );
+        },
       ),
     );
+    groupSearchCtrl.dispose();
   }
 
   Future<void> _deleteOshi(JsonMap oshi) async {
@@ -6025,17 +6392,29 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   }
 
   Widget _buildExpenseTab() {
+    final periodFiltered = _expenses.where((e) {
+      final date = e['spent_date']?.toString() ?? '';
+      if (_expensePeriodMode == 'month') {
+        return date.startsWith(
+          '${_expenseFilterYear.toString().padLeft(4, '0')}-${_expenseFilterMonth.toString().padLeft(2, '0')}',
+        );
+      }
+      if (_expensePeriodMode == 'year') {
+        return date.startsWith(_expenseFilterYear.toString().padLeft(4, '0'));
+      }
+      return true;
+    }).toList();
     final filtered = _expenseFilterGroupId == null
-        ? _expenses
-        : _expenses
+        ? periodFiltered
+        : periodFiltered
               .where((e) => e['group_id'] == _expenseFilterGroupId)
               .toList();
-    final allTotal = _expenses.fold<int>(
+    final allTotal = periodFiltered.fold<int>(
       0,
       (sum, e) => sum + (e['amount'] as num).toInt(),
     );
     final totals = <int, int>{};
-    for (final e in _expenses)
+    for (final e in periodFiltered)
       totals[e['group_id'] as int] =
           (totals[e['group_id'] as int] ?? 0) + (e['amount'] as num).toInt();
     final categoryTotals = {for (final c in _expenseCategories) c: 0};
@@ -6297,77 +6676,194 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         ),
       );
     }
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        const Text(
-          '推しグループ対抗チャート',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 12),
-        ..._rankings.asMap().entries.map((entry) {
-          final index = entry.key;
-          final item = entry.value as JsonMap;
-          final ratio = ((item['ratio'] as num?)?.toDouble() ?? 0.0).clamp(
-            0.06,
-            1.0,
-          );
-          final showCount = _showRankingCount && item['fan_count'] != null;
-          return Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade200,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Text('${item['rank'] ?? (index + 1)}位'),
-                      ),
-                      const SizedBox(width: 12),
-                      CircleAvatar(backgroundColor: widget.themeColor),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          item['group_name'] as String,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                      if (showCount) Text('${item['fan_count']}人'),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      height: 16,
-                      color: Colors.grey.shade300,
-                      child: FractionallySizedBox(
-                        alignment: Alignment.centerLeft,
-                        widthFactor: ratio,
-                        child: Container(
+    final rankings = _rankings
+        .where((raw) {
+          final item = raw as JsonMap;
+          final fanCount = item['fan_count'];
+          return fanCount is! num || fanCount.toInt() > 0;
+        })
+        .cast<JsonMap>()
+        .toList();
+    final myGroupIds = _userOshis
+        .map((o) => (o['group_id'] as num?)?.toInt())
+        .whereType<int>()
+        .toSet();
+
+    final cards = <Widget>[
+      const Text(
+        '推しグループ対抗チャート',
+        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+      ),
+      const SizedBox(height: 12),
+    ];
+    for (var index = 0; index < rankings.length; index++) {
+      final item = rankings[index];
+      final groupId =
+          (item['group_id'] as num?)?.toInt() ?? (item['id'] as num?)?.toInt();
+      if (groupId == null) continue;
+      final key = _rankingItemKeys.putIfAbsent(groupId, GlobalKey.new);
+      final ratio = ((item['ratio'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.06,
+        1.0,
+      );
+      final owned = myGroupIds.contains(groupId);
+      final active = groupId == _activeGroupId;
+      final showCount = _showRankingCount && item['fan_count'] != null;
+      cards.add(
+        Container(
+          key: key,
+          margin: const EdgeInsets.only(bottom: 12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () {
+              setState(() {
+                _oshipediaGroupId = groupId;
+                _tabIndex = 2;
+              });
+            },
+            child: Card(
+              color: owned
+                  ? widget.themeColor.withValues(
+                      alpha: _isDarkMode ? 0.22 : 0.12,
+                    )
+                  : null,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: owned
+                    ? BorderSide(
+                        color: widget.themeColor,
+                        width: active ? 2.5 : 1.5,
+                      )
+                    : BorderSide.none,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
-                            color: widget.themeColor,
-                            borderRadius: BorderRadius.circular(8),
+                            color: _isDarkMode
+                                ? const Color(0xFF1E293B)
+                                : Colors.grey.shade200,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Text(
+                            '${item['rank'] ?? (index + 1)}位',
+                            style: TextStyle(
+                              color: _isDarkMode
+                                  ? Colors.white
+                                  : const Color(0xFF0F172A),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        CircleAvatar(backgroundColor: widget.themeColor),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  item['group_name'] as String,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                              if (owned) ...[
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: widget.themeColor,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    active ? '現在の推し' : '推し',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        if (showCount) Text('${item['fan_count']}人'),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        height: 16,
+                        color: Colors.grey.shade300,
+                        child: FractionallySizedBox(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: ratio,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: owned
+                                  ? widget.themeColor
+                                  : Colors.grey.shade500,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
+          ),
+        ),
+      );
+    }
+
+    if (_pendingRankingScroll) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _pendingRankingScroll = false;
+        int? targetId = _activeGroupId;
+        if (targetId == null || !_rankingItemKeys.containsKey(targetId)) {
+          targetId = myGroupIds.cast<int?>().firstWhere(
+            (id) => id != null && _rankingItemKeys.containsKey(id),
+            orElse: () => null,
           );
-        }),
-      ],
+        }
+        final context = targetId == null
+            ? null
+            : _rankingItemKeys[targetId]?.currentContext;
+        if (context != null) {
+          Scrollable.ensureVisible(
+            context,
+            alignment: 0.35,
+            duration: const Duration(milliseconds: 300),
+          );
+        }
+      });
+    }
+
+    return SingleChildScrollView(
+      controller: _rankingScrollController,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: cards,
+      ),
     );
   }
 
@@ -6791,8 +7287,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
             ),
           ],
           selected: {_oshiActivityTab},
-          onSelectionChanged: (values) =>
-              setState(() => _oshiActivityTab = values.first),
+          onSelectionChanged: (values) => setState(() {
+            _oshiActivityTab = values.first;
+            if (_oshiActivityTab == 3) _pendingRankingScroll = true;
+          }),
         ),
         Expanded(
           child: IndexedStack(
@@ -8083,7 +8581,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   api: widget.api,
                   themeColor: widget.themeColor,
                   isDarkMode: _isDarkMode,
-                  groupId: _activeGroupId,
+                  groupId: _oshipediaGroupId ?? _activeGroupId,
                   onOpenSettings: () => setState(() => _tabIndex = 3),
                   onJumpToMapSpot: (lat, lng) {
                     setState(() => _tabIndex = 1);

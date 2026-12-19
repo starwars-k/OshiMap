@@ -373,7 +373,8 @@ func (h *OshiPinHandler) GetUserOshis(c *gin.Context) {
 		SELECT uo.id, uo.group_id, g.name,
 		       uo.member_id, m.name, m.member_color_hex,
 		       TO_CHAR(uo.started_at, 'YYYY-MM-DD'), uo.is_primary,
-		       uo.locked_until, NOW() < uo.locked_until
+		       uo.locked_until, NOW() < uo.locked_until,
+		       uo.created_at, NOW() >= uo.created_at + INTERVAL '30 days'
 		FROM user_oshis uo
 		JOIN oshi_groups g ON uo.group_id = g.id
 		LEFT JOIN oshi_members m ON uo.member_id = m.id
@@ -390,9 +391,10 @@ func (h *OshiPinHandler) GetUserOshis(c *gin.Context) {
 		var groupName, startedAt string
 		var memberID *int64
 		var memberName, memberColor *string
-		var isPrimary, isLocked bool
+		var isPrimary, isLocked, canEditOshipedia bool
 		var lockedUntil time.Time
-		if err := rows.Scan(&id, &groupID, &groupName, &memberID, &memberName, &memberColor, &startedAt, &isPrimary, &lockedUntil, &isLocked); err != nil {
+		var createdAt time.Time
+		if err := rows.Scan(&id, &groupID, &groupName, &memberID, &memberName, &memberColor, &startedAt, &isPrimary, &lockedUntil, &isLocked, &createdAt, &canEditOshipedia); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to read oshis"})
 			return
 		}
@@ -401,8 +403,10 @@ func (h *OshiPinHandler) GetUserOshis(c *gin.Context) {
 			"member_id":   memberID,
 			"member_name": memberName, "member_color_hex": memberColor,
 			"started_at": startedAt, "is_primary": isPrimary,
-			"locked_until": lockedUntil.UTC().Format(time.RFC3339),
-			"is_locked":    isLocked,
+			"locked_until":       lockedUntil.UTC().Format(time.RFC3339),
+			"is_locked":          isLocked,
+			"created_at":         createdAt.UTC().Format(time.RFC3339),
+			"can_edit_oshipedia": canEditOshipedia,
 		})
 	}
 	if rows.Err() != nil {
@@ -471,7 +475,7 @@ func (h *OshiPinHandler) UpdateUserOshi(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid start date"})
 		return
 	}
-	tag, err := h.Pool.Exec(c.Request.Context(), `UPDATE user_oshis SET member_id = $1, started_at = $2, is_primary = $3 WHERE id = $4 AND user_id = $5`, req.MemberID, req.StartedAt, req.IsPrimary, oshiID, userID)
+	tag, err := h.Pool.Exec(c.Request.Context(), `UPDATE user_oshis SET member_id = $1, is_primary = $2 WHERE id = $3 AND user_id = $4`, req.MemberID, req.IsPrimary, oshiID, userID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update oshi"})
 		return
@@ -547,11 +551,21 @@ func (h *OshiPinHandler) AddUserOshi(c *gin.Context) {
 
 	startedAt := time.Now().Format("2006-01-02")
 	if req.StartedAt != "" {
+		parsedStartedAt, err := time.Parse("2006-01-02", req.StartedAt)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid start date"})
+			return
+		}
+		maxStartedAt := time.Now().UTC().Truncate(24 * time.Hour).Add(48 * time.Hour)
+		if parsedStartedAt.After(maxStartedAt) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "未来の日付は指定できません"})
+			return
+		}
 		startedAt = req.StartedAt
 	}
 
 	_, err = h.Pool.Exec(ctx,
-		`INSERT INTO user_oshis (user_id, group_id, member_id, started_at, is_primary) VALUES ($1, $2, $3, $4, $5)`,
+		`INSERT INTO user_oshis (user_id, group_id, member_id, started_at, is_primary, locked_until) VALUES ($1, $2, $3, $4, $5, NOW() + INTERVAL '30 days')`,
 		userID, req.GroupID, req.MemberID, startedAt, req.IsPrimary,
 	)
 	if err != nil {
@@ -575,6 +589,7 @@ func (h *OshiPinHandler) GetGroupRankings(c *gin.Context) {
 		FROM oshi_groups g
 		LEFT JOIN user_oshis uo ON g.id = uo.group_id
 		GROUP BY g.id, g.name
+		HAVING COUNT(DISTINCT uo.user_id) > 0
 		ORDER BY fan_count DESC, g.id ASC
 	`)
 	if err != nil {

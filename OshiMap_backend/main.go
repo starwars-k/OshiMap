@@ -48,7 +48,9 @@ func main() {
 	}
 	for _, statement := range []string{
 		`ALTER TABLE user_oshis ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();`,
-		`ALTER TABLE user_oshis ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '72 hours');`,
+		`ALTER TABLE user_oshis ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days');`,
+		`ALTER TABLE user_oshis ALTER COLUMN locked_until SET DEFAULT (NOW() + INTERVAL '30 days');`,
+		`UPDATE user_oshis SET locked_until = created_at + INTERVAL '30 days' WHERE locked_until < created_at + INTERVAL '30 days';`,
 		`ALTER TABLE oshi_todos ADD COLUMN IF NOT EXISTS memo TEXT NOT NULL DEFAULT '';`,
 		`ALTER TABLE oshi_todos ADD COLUMN IF NOT EXISTS priority VARCHAR(10) NOT NULL DEFAULT 'MEDIUM';`,
 		`ALTER TABLE oshi_todos ADD COLUMN IF NOT EXISTS is_favorite BOOLEAN NOT NULL DEFAULT FALSE;`,
