@@ -8582,6 +8582,11 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   themeColor: widget.themeColor,
                   isDarkMode: _isDarkMode,
                   groupId: _oshipediaGroupId ?? _activeGroupId,
+                  groups: _groups,
+                  userOshis: _userOshis,
+                  onSelectGroup: (groupId) {
+                    setState(() => _oshipediaGroupId = groupId);
+                  },
                   onOpenSettings: () => setState(() => _tabIndex = 3),
                   onJumpToMapSpot: (lat, lng) {
                     setState(() => _tabIndex = 1);

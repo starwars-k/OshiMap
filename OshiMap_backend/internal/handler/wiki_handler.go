@@ -2,9 +2,11 @@ package handler
 
 import (
 	"database/sql"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -97,6 +99,45 @@ func parseGroupID(c *gin.Context) (int64, bool) {
 		return 0, false
 	}
 	return id, true
+}
+
+func (h *WikiHandler) requireOshipediaEditAccess(c *gin.Context, groupID int64) bool {
+	userIDVal, exists := c.Get("user_id")
+	userID, ok := userIDVal.(int64)
+	if !exists || !ok || userID <= 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "認証が必要です"})
+		return false
+	}
+	var unlockAt time.Time
+	var canEdit bool
+	err := h.DB.QueryRowContext(c.Request.Context(),
+		`SELECT (created_at + INTERVAL '30 days'), NOW() >= (created_at + INTERVAL '30 days')
+		 FROM user_oshis
+		 WHERE user_id = $1 AND group_id = $2
+		 ORDER BY created_at ASC
+		 LIMIT 1`,
+		userID, groupID,
+	).Scan(&unlockAt, &canEdit)
+	if err == sql.ErrNoRows {
+		c.JSON(http.StatusForbidden, gin.H{"error": "このグループのOshipediaを編集するには、推し登録から30日以上経過している必要があります"})
+		return false
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to verify edit permission"})
+		return false
+	}
+	if !canEdit {
+		remaining := time.Until(unlockAt)
+		days := 1
+		if remaining > 0 {
+			days = int(remaining.Seconds()/86400) + 1
+		}
+		c.JSON(http.StatusForbidden, gin.H{
+			"error": fmt.Sprintf("Oshipediaの編集は推し登録から30日経過後に解放されます（あと%d日）", days),
+		})
+		return false
+	}
+	return true
 }
 
 func (h *WikiHandler) GetOshipedia(c *gin.Context) {
@@ -198,6 +239,9 @@ func (h *WikiHandler) UpdateProfile(c *gin.Context) {
 	if !ok {
 		return
 	}
+	if !h.requireOshipediaEditAccess(c, groupID) {
+		return
+	}
 	var req map[string]interface{}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -229,6 +273,9 @@ func (h *WikiHandler) UpdateMember(c *gin.Context) {
 func (h *WikiHandler) saveMember(c *gin.Context, id int64) {
 	groupID, ok := parseGroupID(c)
 	if !ok {
+		return
+	}
+	if !h.requireOshipediaEditAccess(c, groupID) {
 		return
 	}
 	var req map[string]interface{}
@@ -274,6 +321,9 @@ func (h *WikiHandler) DeleteMember(c *gin.Context) {
 	if !ok {
 		return
 	}
+	if !h.requireOshipediaEditAccess(c, groupID) {
+		return
+	}
 	id, err := strconv.ParseInt(c.Param("member_id"), 10, 64)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid member ID"})
@@ -291,6 +341,9 @@ func (h *WikiHandler) DeleteMember(c *gin.Context) {
 func (h *WikiHandler) saveLive(c *gin.Context, id int64) {
 	groupID, ok := parseGroupID(c)
 	if !ok {
+		return
+	}
+	if !h.requireOshipediaEditAccess(c, groupID) {
 		return
 	}
 	var req map[string]interface{}
@@ -336,6 +389,9 @@ func (h *WikiHandler) DeleteLive(c *gin.Context) {
 	if !ok {
 		return
 	}
+	if !h.requireOshipediaEditAccess(c, groupID) {
+		return
+	}
 	id, err := strconv.ParseInt(c.Param("live_id"), 10, 64)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid live ID"})
@@ -353,6 +409,9 @@ func (h *WikiHandler) DeleteLive(c *gin.Context) {
 func (h *WikiHandler) saveSpot(c *gin.Context, id int64) {
 	groupID, ok := parseGroupID(c)
 	if !ok {
+		return
+	}
+	if !h.requireOshipediaEditAccess(c, groupID) {
 		return
 	}
 	var req map[string]interface{}
@@ -452,6 +511,9 @@ func (h *WikiHandler) UpdateSpot(c *gin.Context) {
 func (h *WikiHandler) DeleteSpot(c *gin.Context) {
 	groupID, ok := parseGroupID(c)
 	if !ok {
+		return
+	}
+	if !h.requireOshipediaEditAccess(c, groupID) {
 		return
 	}
 	id, err := strconv.ParseInt(c.Param("spot_id"), 10, 64)

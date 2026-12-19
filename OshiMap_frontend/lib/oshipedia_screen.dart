@@ -11,6 +11,9 @@ class OshipediaScreen extends StatefulWidget {
   final Color themeColor;
   final bool isDarkMode;
   final int? groupId;
+  final List<dynamic> groups;
+  final List<dynamic> userOshis;
+  final ValueChanged<int>? onSelectGroup;
   final MapSpotJump? onJumpToMapSpot;
   final SpotsUpdated? onSpotsUpdated;
   final VoidCallback? onOpenSettings;
@@ -21,6 +24,9 @@ class OshipediaScreen extends StatefulWidget {
     required this.themeColor,
     required this.isDarkMode,
     this.groupId,
+    this.groups = const [],
+    this.userOshis = const [],
+    this.onSelectGroup,
     this.onJumpToMapSpot,
     this.onSpotsUpdated,
     this.onOpenSettings,
@@ -33,6 +39,9 @@ class OshipediaScreen extends StatefulWidget {
 class _OshipediaScreenState extends State<OshipediaScreen> {
   final ScrollController _scroll = ScrollController();
   final Map<String, GlobalKey> _keys = {};
+  int? _currentGroupId;
+  final TextEditingController _groupSearchCtrl = TextEditingController();
+  String _groupSearchQuery = '';
   JsonMap? _data;
   bool _loading = false;
   String? _error;
@@ -40,23 +49,28 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   @override
   void initState() {
     super.initState();
+    _currentGroupId = widget.groupId;
     _load();
   }
 
   @override
   void didUpdateWidget(OshipediaScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.groupId != widget.groupId) _load();
+    if (oldWidget.groupId != widget.groupId) {
+      _currentGroupId = widget.groupId;
+      _load();
+    }
   }
 
   @override
   void dispose() {
     _scroll.dispose();
+    _groupSearchCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
-    if (widget.groupId == null) {
+    if (_currentGroupId == null) {
       setState(() {
         _data = null;
         _loading = false;
@@ -69,7 +83,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       _error = null;
     });
     try {
-      final data = await widget.api.fetchOshipedia(widget.groupId!);
+      final data = await widget.api.fetchOshipedia(_currentGroupId!);
       if (!mounted) return;
       setState(() {
         _data = data;
@@ -89,6 +103,57 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   List<dynamic> _list(String key) =>
       (_data?[key] as List<dynamic>? ?? const []);
   String _text(dynamic v) => v?.toString() ?? '';
+  String _norm(String s) =>
+      s.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+
+  Map<String, dynamic>? _oshiEntryForGroup(int? groupId) {
+    if (groupId == null) return null;
+    final matches = <Map<String, dynamic>>[];
+    for (final entry in widget.userOshis) {
+      if (entry is Map) {
+        final map = Map<String, dynamic>.from(entry);
+        if ((map['group_id'] as num?)?.toInt() == groupId) matches.add(map);
+      }
+    }
+    if (matches.isEmpty) return null;
+    for (final entry in matches) {
+      if (entry['can_edit_oshipedia'] == true) return entry;
+    }
+    Map<String, dynamic>? earliest;
+    DateTime? earliestDate;
+    for (final entry in matches) {
+      final date = DateTime.tryParse(entry['created_at']?.toString() ?? '');
+      if (date != null &&
+          (earliestDate == null || date.isBefore(earliestDate))) {
+        earliestDate = date;
+        earliest = entry;
+      }
+    }
+    return earliest ?? matches.first;
+  }
+
+  bool get _canEditCurrentGroup =>
+      _oshiEntryForGroup(_currentGroupId)?['can_edit_oshipedia'] == true;
+
+  String get _editRestrictionMessage {
+    final entry = _oshiEntryForGroup(_currentGroupId);
+    if (entry == null) {
+      return '閲覧専用：このグループは推し未登録のため編集できません（推し登録から30日経過後に編集可能）';
+    }
+    final createdAt = DateTime.tryParse(entry['created_at']?.toString() ?? '');
+    if (createdAt != null) {
+      final diff = createdAt
+          .toUtc()
+          .add(const Duration(days: 30))
+          .difference(DateTime.now().toUtc());
+      if (diff.inSeconds > 0) {
+        final days = (diff.inSeconds / 86400).ceil();
+        return '閲覧専用：推し登録から30日経過後に編集できます（あと${days}日）';
+      }
+    }
+    return '閲覧専用：推し登録から30日経過後に編集できます';
+  }
+
   Color _parseColor(String hex) {
     try {
       return Color(
@@ -171,6 +236,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   );
 
   Future<void> _editProfile() async {
+    if (!_canEditCurrentGroup) return;
     final p = _map(_data?['profile']);
     final c = [
       for (final k in [
@@ -236,7 +302,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       ),
     );
     if (result == true) {
-      await widget.api.updateOshipediaProfile(widget.groupId!, {
+      await widget.api.updateOshipediaProfile(_currentGroupId!, {
         'lead_summary': c[0].text,
         'formed_year': c[1].text,
         'agency_label': c[2].text,
@@ -249,6 +315,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   }
 
   Future<void> _memberDialog([Map<String, dynamic>? member]) async {
+    if (!_canEditCurrentGroup) return;
     final tc = [
       for (final k in [
         'name',
@@ -328,7 +395,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 onPressed: () async {
                   Navigator.pop(ctx, false);
                   await widget.api.deleteOshipediaMember(
-                    widget.groupId!,
+                    _currentGroupId!,
                     (_text(member['id']).isEmpty
                         ? 0
                         : int.parse(_text(member['id']))),
@@ -359,10 +426,10 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         'display_order': member?['display_order'] ?? 0,
       };
       if (member == null) {
-        await widget.api.createOshipediaMember(widget.groupId!, payload);
+        await widget.api.createOshipediaMember(_currentGroupId!, payload);
       } else {
         await widget.api.updateOshipediaMember(
-          widget.groupId!,
+          _currentGroupId!,
           (member['id'] as num).toInt(),
           payload,
         );
@@ -507,6 +574,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   }
 
   Future<void> _liveDialog([Map<String, dynamic>? live]) async {
+    if (!_canEditCurrentGroup) return;
     final tc = [
       for (final k in ['title', 'event_date', 'venue', 'description'])
         TextEditingController(text: _text(live?[k])),
@@ -565,7 +633,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
               onPressed: () async {
                 Navigator.pop(ctx, false);
                 await widget.api.deleteOshipediaLive(
-                  widget.groupId!,
+                  _currentGroupId!,
                   (live['id'] as num).toInt(),
                 );
                 await _load();
@@ -592,10 +660,10 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         'sort_order': live?['sort_order'] ?? 0,
       };
       if (live == null) {
-        await widget.api.createOshipediaLive(widget.groupId!, payload);
+        await widget.api.createOshipediaLive(_currentGroupId!, payload);
       } else {
         await widget.api.updateOshipediaLive(
-          widget.groupId!,
+          _currentGroupId!,
           (live['id'] as num).toInt(),
           payload,
         );
@@ -605,6 +673,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   }
 
   Future<void> _spotDialog([Map<String, dynamic>? spot]) async {
+    if (!_canEditCurrentGroup) return;
     final tc = [
       for (final k in ['name', 'related_work', 'area_label', 'fan_note'])
         TextEditingController(text: _text(spot?[k])),
@@ -710,7 +779,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   Navigator.pop(ctx, false);
                   final id = (spot['id'] as num?)?.toInt();
                   if (id != null)
-                    await widget.api.deleteOshipediaSpot(widget.groupId!, id);
+                    await widget.api.deleteOshipediaSpot(_currentGroupId!, id);
                   await _load();
                   await widget.onSpotsUpdated?.call();
                 },
@@ -740,13 +809,127 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         'lng': lng,
       };
       if (spot == null) {
-        await widget.api.createOshipediaSpot(widget.groupId!, payload);
+        await widget.api.createOshipediaSpot(_currentGroupId!, payload);
       } else if (id != null) {
-        await widget.api.updateOshipediaSpot(widget.groupId!, id, payload);
+        await widget.api.updateOshipediaSpot(_currentGroupId!, id, payload);
       }
       await _load();
       await widget.onSpotsUpdated?.call();
     }
+  }
+
+  Widget _buildGroupSearchBar(
+    Color primaryText,
+    Color secondaryText,
+    Color cardBackground,
+    Color borderColor,
+  ) {
+    final matches = _groupSearchQuery.trim().isEmpty
+        ? <dynamic>[]
+        : widget.groups.where((group) {
+            if (group is! Map) return false;
+            final name = group['name']?.toString() ?? '';
+            final id = (group['id'] as num?)?.toInt();
+            return id != null && _norm(name).contains(_norm(_groupSearchQuery));
+          }).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: _groupSearchCtrl,
+          style: TextStyle(color: primaryText),
+          decoration: InputDecoration(
+            hintText: '他グループのOshipediaを検索...',
+            hintStyle: TextStyle(color: secondaryText),
+            prefixIcon: Icon(Icons.search, color: secondaryText),
+            filled: true,
+            fillColor: cardBackground,
+            enabledBorder: OutlineInputBorder(
+              borderSide: BorderSide(color: borderColor),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderSide: BorderSide(color: widget.themeColor, width: 2),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            suffixIcon: _groupSearchQuery.isNotEmpty
+                ? IconButton(
+                    tooltip: 'クリア',
+                    icon: const Icon(Icons.clear),
+                    onPressed: () {
+                      _groupSearchCtrl.clear();
+                      setState(() => _groupSearchQuery = '');
+                    },
+                  )
+                : null,
+          ),
+          onChanged: (value) => setState(() => _groupSearchQuery = value),
+        ),
+        if (_groupSearchQuery.trim().isNotEmpty) ...[
+          const SizedBox(height: 6),
+          if (matches.isEmpty)
+            Text('該当するグループが見つかりません', style: TextStyle(color: secondaryText))
+          else
+            Container(
+              constraints: const BoxConstraints(maxHeight: 240),
+              decoration: BoxDecoration(
+                color: cardBackground,
+                border: Border.all(color: borderColor),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: ListView(
+                shrinkWrap: true,
+                children: matches.map((group) {
+                  final map = Map<String, dynamic>.from(group as Map);
+                  final id = (map['id'] as num).toInt();
+                  final name = map['name']?.toString() ?? '';
+                  final entry = _oshiEntryForGroup(id);
+                  final canEdit = entry?['can_edit_oshipedia'] == true;
+                  final owned = entry != null;
+                  return ListTile(
+                    title: Text(name, style: TextStyle(color: primaryText)),
+                    trailing: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: canEdit
+                            ? widget.themeColor.withValues(alpha: 0.18)
+                            : cardBackground,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: canEdit ? widget.themeColor : borderColor,
+                        ),
+                      ),
+                      child: Text(
+                        canEdit
+                            ? '編集可'
+                            : owned
+                            ? '閲覧専用'
+                            : '未登録',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: canEdit ? widget.themeColor : secondaryText,
+                        ),
+                      ),
+                    ),
+                    onTap: () {
+                      setState(() {
+                        _currentGroupId = id;
+                        _groupSearchQuery = '';
+                        _groupSearchCtrl.clear();
+                      });
+                      widget.onSelectGroup?.call(id);
+                      _load();
+                    },
+                  );
+                }).toList(),
+              ),
+            ),
+        ],
+      ],
+    );
   }
 
   Widget _section(
@@ -823,7 +1006,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     final secondaryText = isDark
         ? const Color(0xFFCBD5E1)
         : const Color(0xFF475569);
-    if (widget.groupId == null) {
+    if (_currentGroupId == null) {
       return Scaffold(
         resizeToAvoidBottomInset: true,
         body: Center(
@@ -894,6 +1077,13 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
             96,
           ),
           children: [
+            _buildGroupSearchBar(
+              primaryText,
+              secondaryText,
+              cardBackground,
+              borderColor,
+            ),
+            const SizedBox(height: 10),
             Text(
               groupName,
               style: TextStyle(
@@ -908,6 +1098,22 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
               '出典: Oshipedia（推しペディア）',
               style: TextStyle(fontSize: 12, color: secondaryText),
             ),
+            if (!_canEditCurrentGroup) ...[
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: cardBackground,
+                  border: Border.all(color: borderColor),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  _editRestrictionMessage,
+                  style: TextStyle(color: secondaryText),
+                ),
+              ),
+            ],
             const SizedBox(height: 8),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
