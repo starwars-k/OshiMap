@@ -106,6 +106,20 @@ func main() {
 			log.Fatalf("Unable to ensure account schema: %v\n", err)
 		}
 	}
+	if _, err := sqlDB.ExecContext(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS idx_oshi_groups_name_lower ON oshi_groups (LOWER(name));`); err != nil {
+		var duplicateCount int
+		if duplicateErr := sqlDB.QueryRowContext(ctx, `
+			SELECT COUNT(*) FROM (
+				SELECT LOWER(name) FROM oshi_groups
+				WHERE name IS NOT NULL
+				GROUP BY LOWER(name)
+				HAVING COUNT(*) > 1
+			) duplicate_group_names;
+		`).Scan(&duplicateCount); duplicateErr != nil || duplicateCount == 0 {
+			log.Fatalf("Unable to ensure unique oshi group name index: %v\n", err)
+		}
+		log.Printf("Skipping unique oshi group name index because legacy duplicate names exist")
+	}
 	seedGroups := []struct {
 		name     string
 		category string
@@ -173,7 +187,7 @@ func main() {
 			);
 		`, group.name, group.category)
 		if err != nil {
-			log.Fatalf("Unable to seed oshi group %q: %v\n", group.name, err)
+			log.Printf("Unable to seed oshi group %q (skipping item): %v", group.name, err)
 		}
 	}
 	for _, group := range seedGroups {
@@ -182,14 +196,14 @@ func main() {
 				(group_id, lead_summary, formed_year, agency_label, fan_name, official_url, biography)
 			SELECT g.id,
 			       $2::text,
-			       '',
+			       ''::varchar(50),
 			       CASE
 			         WHEN $3::text = 'idol' THEN 'アイドル・アーティスト（所属事務所・レーベルは公式発表を参照）'
 			         WHEN $3::text = 'band' THEN 'バンド（所属事務所・レーベルは公式発表を参照）'
 			         ELSE 'アーティスト（所属事務所・レーベルは公式発表を参照）'
 			       END,
-			       '',
-			       '',
+			       ''::varchar(100),
+			       ''::text,
 			       $4::text
 			FROM oshi_groups g
 			WHERE LOWER(g.name) = LOWER($1::text)
@@ -203,7 +217,7 @@ func main() {
 			group.name+"の代表的な楽曲・作品は公式ディスコグラフィーや公演情報で確認できます。",
 		)
 		if err != nil {
-			log.Fatalf("Unable to seed Oshipedia profile %q: %v\n", group.name, err)
+			log.Printf("Unable to seed Oshipedia profile %q (skipping item): %v", group.name, err)
 		}
 	}
 	if _, err := sqlDB.ExecContext(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower ON users (LOWER(username));`); err != nil {
