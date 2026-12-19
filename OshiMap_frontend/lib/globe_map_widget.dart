@@ -179,10 +179,12 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
                 final dartLng = lng.toDartDouble;
                 final name = featureName.toDart;
                 final category = featureCategory.toDart;
-                if (widget.interactive) {
-                  widget.onFeatureTap?.call(dartLat, dartLng, name, category);
+                if (!widget.interactive) return;
+                if (widget.onFeatureTap != null) {
+                  widget.onFeatureTap!(dartLat, dartLng, name, category);
+                } else {
+                  widget.onMapTap(dartLat, dartLng);
                 }
-                if (widget.interactive) widget.onMapTap(dartLat, dartLng);
               })
               .toJS;
       final move = ((JSNumber lat, JSNumber lng, JSNumber zoom) {

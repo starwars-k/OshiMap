@@ -1517,7 +1517,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
           child: FilledButton.icon(
             onPressed: _showExpenseDialog,
             icon: const Icon(Icons.add),
-            label: const Text('+ 出費を記録'),
+            label: const Text('出費を記録'),
           ),
         ),
         ...filtered.map((expense) {
@@ -1999,7 +1999,9 @@ class _OshiMapAppState extends State<OshiMapApp> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('全推し合算 合計金額'),
+                Text(
+                  '全推し合算 合計金額${_expensePeriodMode == 'all' ? '（すべて）' : _expensePeriodMode == 'month' ? '（${_expenseFilterYear}年${_expenseFilterMonth}月）' : '（${_expenseFilterYear}年）'}',
+                ),
                 Text(
                   '¥$allTotal',
                   style: const TextStyle(
@@ -2032,6 +2034,20 @@ class _OshiMapAppState extends State<OshiMapApp> {
             ),
           ),
         ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: ActionChip(
+            avatar: const Icon(Icons.calendar_month, size: 18),
+            label: Text(_expensePeriodMode == 'all'
+                ? '期間: すべて'
+                : _expensePeriodMode == 'month'
+                    ? '期間: ${_expenseFilterYear}年${_expenseFilterMonth}月'
+                    : '期間: ${_expenseFilterYear}年'),
+            onPressed: _showExpensePeriodPicker,
+          ),
+        ),
+        const SizedBox(height: 8),
         DropdownButtonFormField<int?>(
           initialValue: _expenseFilterGroupId,
           decoration: const InputDecoration(labelText: '表示フィルター'),
@@ -2552,12 +2568,16 @@ class _OshiMapAppState extends State<OshiMapApp> {
           title: const Text('ユーザーネーム変更'),
           onTap: _showUsernameDialog,
         ),
-        ListTile(
-          leading: const Icon(Icons.lock),
-          title: const Text('パスワード変更'),
-          onTap: _showPasswordDialog,
+        const SizedBox(height: 20),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: _showPasswordDialog,
+            icon: const Icon(Icons.lock),
+            label: const Text('パスワード変更'),
+          ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 8),
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
@@ -3391,6 +3411,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   bool _isSearchingPlace = false;
   int _searchRequestSeq = 0;
   bool _isMapInteracting = false;
+  DateTime? _suppressMapTapUntil;
   bool _showMapTapInstruction = false;
   int _todoSegment = 0;
   String _todoSort = '期限日';
@@ -3401,6 +3422,16 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   double? _lastLocationSheetLat;
   double? _lastLocationSheetLng;
   List<JsonMap> _liveCounters = [];
+
+  void _suppressMapTaps([int milliseconds = 1200]) {
+    _suppressMapTapUntil = DateTime.now().add(
+      Duration(milliseconds: milliseconds),
+    );
+  }
+
+  bool get _isMapTapSuppressed =>
+      _suppressMapTapUntil != null &&
+      DateTime.now().isBefore(_suppressMapTapUntil!);
 
   @override
   void didUpdateWidget(covariant MainHomeScreen oldWidget) {
@@ -3578,6 +3609,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   }
 
   Future<void> _moveToCurrentLocation() async {
+    _suppressMapTaps(1500);
     final pos = await _runDurationAwareAction(
       GlobeMapController.getCurrentPosition,
     );
@@ -3587,7 +3619,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         _currentLat = pos.lat;
         _currentLng = pos.lng;
       });
+      _suppressMapTaps(1200);
       _globeController.jumpTo(pos.lat, pos.lng, zoom: 15.0);
+      _suppressMapTaps(800);
     } else {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -6715,11 +6749,50 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
           margin: const EdgeInsets.only(bottom: 12),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
-            onTap: () {
-              setState(() {
-                _oshipediaGroupId = groupId;
-                _tabIndex = 2;
-              });
+            onTap: () async {
+              final confirmed = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  backgroundColor: _isDarkMode
+                      ? const Color(0xFF131B31)
+                      : Colors.white,
+                  title: Text(
+                    'Oshipediaに移動しますか？',
+                    style: TextStyle(
+                      color: _isDarkMode
+                          ? const Color(0xFFF8FAFC)
+                          : const Color(0xFF0F172A),
+                    ),
+                  ),
+                  content: Text(
+                    '「${item['group_name'] ?? 'グループ'}」のOshipediaを開きます。',
+                    style: TextStyle(
+                      color: _isDarkMode
+                          ? const Color(0xFFCBD5E1)
+                          : const Color(0xFF475569),
+                    ),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: const Text('キャンセル'),
+                    ),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: widget.themeColor,
+                      ),
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: const Text('移動する'),
+                    ),
+                  ],
+                ),
+              );
+              if (confirmed == true && mounted) {
+                setState(() {
+                  _oshipediaGroupId = groupId;
+                  _tabIndex = 2;
+                });
+              }
             },
             child: Card(
               color: owned
@@ -8101,6 +8174,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   ? PopupMenuButton<JsonMap>(
                       tooltip: '表示する推しグループを切り替え',
                       onSelected: (oshi) async {
+                        setState(() => _oshipediaGroupId = null);
                         _selectOshi(oshi);
                         await _loadActivity();
                         await _loadPinsAndRankings();
@@ -8139,10 +8213,17 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                         ],
                       ),
                     )
-                  : Text(
-                      title,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                  : InkWell(
+                      onTap: () {
+                        if (_tabIndex == 2) {
+                          setState(() => _oshipediaGroupId = null);
+                        }
+                      },
+                      child: Text(
+                        title,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
                     ),
             ),
             if (daysCount != null) ...[
@@ -8518,10 +8599,13 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                             themeColorHex:
                                 '#${widget.themeColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}',
                             interactive: !_isModalOpen,
-                            onMapTap: (lat, lng) =>
-                                _showLocationInfoSheet(lat, lng),
+                            onMapTap: (lat, lng) {
+                              if (_isMapTapSuppressed) return;
+                              _showLocationInfoSheet(lat, lng);
+                            },
                             onFeatureTap:
                                 (lat, lng, featureName, featureCategory) {
+                                  if (_isMapTapSuppressed) return;
                                   GlobeMapController.recordAffinity(
                                     featureCategory,
                                     featureName,
@@ -8568,10 +8652,15 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                         child: AnimatedOpacity(
                           duration: const Duration(milliseconds: 180),
                           opacity: 1,
-                          child: FloatingActionButton.extended(
-                            onPressed: _moveToCurrentLocation,
-                            icon: const Icon(Icons.my_location),
-                            label: const Text('現在地'),
+                          child: Listener(
+                            behavior: HitTestBehavior.opaque,
+                            onPointerDown: (_) => _suppressMapTaps(1500),
+                            onPointerUp: (_) => _suppressMapTaps(900),
+                            child: FloatingActionButton.extended(
+                              onPressed: _moveToCurrentLocation,
+                              icon: const Icon(Icons.my_location),
+                              label: const Text('現在地'),
+                            ),
                           ),
                         ),
                       ),
@@ -8611,6 +8700,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   height: 64,
                   selectedIndex: _tabIndex,
                   onDestinationSelected: (idx) {
+                    if (idx == 2) {
+                      _oshipediaGroupId = null;
+                    }
                     if (idx == 0) {
                       _oshiActivityTab = 0;
                     }
@@ -8621,6 +8713,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                     }
                     setState(() => _tabIndex = idx);
                     _loadPinsAndRankings();
+                    _suppressMapTaps(800);
                     if (idx == 1) _moveToCurrentLocation();
                   },
                   destinations: const [
