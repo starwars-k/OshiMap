@@ -167,9 +167,9 @@ func main() {
 	for _, group := range seedGroups {
 		_, err := sqlDB.ExecContext(ctx, `
 			INSERT INTO oshi_groups (name, agency_category, summary, icon_url)
-			SELECT $1, $2, '', ''
+			SELECT $1::text, $2::text, '', ''
 			WHERE NOT EXISTS (
-				SELECT 1 FROM oshi_groups WHERE LOWER(name) = LOWER($1)
+				SELECT 1 FROM oshi_groups WHERE LOWER(name) = LOWER($1::text)
 			);
 		`, group.name, group.category)
 		if err != nil {
@@ -181,18 +181,18 @@ func main() {
 			INSERT INTO oshi_group_profiles
 				(group_id, lead_summary, formed_year, agency_label, fan_name, official_url, biography)
 			SELECT g.id,
-			       $2,
+			       $2::text,
 			       '',
 			       CASE
-			         WHEN $3 = 'idol' THEN 'アイドル・アーティスト（所属事務所・レーベルは公式発表を参照）'
-			         WHEN $3 = 'band' THEN 'バンド（所属事務所・レーベルは公式発表を参照）'
+			         WHEN $3::text = 'idol' THEN 'アイドル・アーティスト（所属事務所・レーベルは公式発表を参照）'
+			         WHEN $3::text = 'band' THEN 'バンド（所属事務所・レーベルは公式発表を参照）'
 			         ELSE 'アーティスト（所属事務所・レーベルは公式発表を参照）'
 			       END,
 			       '',
 			       '',
-			       $4
+			       $4::text
 			FROM oshi_groups g
-			WHERE LOWER(g.name) = LOWER($1)
+			WHERE LOWER(g.name) = LOWER($1::text)
 			  AND NOT EXISTS (
 			    SELECT 1 FROM oshi_group_profiles p WHERE p.group_id = g.id
 			  );
