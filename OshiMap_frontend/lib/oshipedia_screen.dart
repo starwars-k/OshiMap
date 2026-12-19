@@ -902,7 +902,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
           ),
           onChanged: (value) => setState(() => _groupSearchQuery = value),
         ),
-        if (_groupSearchFocusNode.hasFocus || _groupSearchQuery.trim().isNotEmpty) ...[
+        if (_groupSearchFocusNode.hasFocus ||
+            _groupSearchQuery.trim().isNotEmpty) ...[
           const SizedBox(height: 6),
           Material(
             elevation: 4,
@@ -910,7 +911,9 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
             borderRadius: BorderRadius.circular(10),
             child: Container(
               decoration: BoxDecoration(
-                border: Border.all(color: widget.themeColor.withValues(alpha: 0.5)),
+                border: Border.all(
+                  color: widget.themeColor.withValues(alpha: 0.5),
+                ),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Column(
@@ -918,7 +921,10 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     child: Text(
                       _groupSearchQuery.trim().isNotEmpty
                           ? '検索結果（${matches.length}件）'
@@ -939,67 +945,107 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                               style: TextStyle(color: secondaryText),
                             ),
                           )
-                        : ListView.separated(
-                            shrinkWrap: true,
-                            itemCount: matches.length,
-                            separatorBuilder: (_, __) => const Divider(height: 1),
-                            itemBuilder: (context, index) {
-                              final map = Map<String, dynamic>.from(matches[index] as Map);
-                              final id = (map['id'] is num)
-                                  ? (map['id'] as num).toInt()
-                                  : int.tryParse(map['id']?.toString() ?? '');
-                              if (id == null) return const SizedBox.shrink();
-                  final name = map['name']?.toString() ?? '';
-                  final entry = _oshiEntryForGroup(id);
-                  final canEdit = entry?['can_edit_oshipedia'] == true;
-                  final owned = entry != null;
-                  return ListTile(
-                    title: Text(name, style: TextStyle(color: primaryText)),
-                    trailing: Wrap(
-                      spacing: 4,
-                      children: [
-                        if (id == _currentGroupId)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: widget.themeColor),
+                        : Scrollbar(
+                            thumbVisibility: true,
+                            child: ListView.separated(
+                              primary: false,
+                              shrinkWrap: true,
+                              padding: EdgeInsets.zero,
+                              itemCount: matches.length,
+                              separatorBuilder: (_, __) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (context, index) {
+                                final map = Map<String, dynamic>.from(
+                                  matches[index] as Map,
+                                );
+                                final id = (map['id'] is num)
+                                    ? (map['id'] as num).toInt()
+                                    : int.tryParse(map['id']?.toString() ?? '');
+                                if (id == null) return const SizedBox.shrink();
+                                final name = map['name']?.toString() ?? '';
+                                final entry = _oshiEntryForGroup(id);
+                                final canEdit =
+                                    entry?['can_edit_oshipedia'] == true;
+                                final owned = entry != null;
+                                return ListTile(
+                                  title: Text(
+                                    name,
+                                    style: TextStyle(color: primaryText),
+                                  ),
+                                  trailing: Wrap(
+                                    spacing: 4,
+                                    children: [
+                                      if (id == _currentGroupId)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
+                                            border: Border.all(
+                                              color: widget.themeColor,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            '表示中',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: widget.themeColor,
+                                            ),
+                                          ),
+                                        ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: canEdit
+                                              ? widget.themeColor.withValues(
+                                                  alpha: 0.18,
+                                                )
+                                              : cardBackground,
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                          border: Border.all(
+                                            color: canEdit
+                                                ? widget.themeColor
+                                                : borderColor,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          canEdit
+                                              ? '編集可'
+                                              : owned
+                                              ? '閲覧専用'
+                                              : '未登録',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: canEdit
+                                                ? widget.themeColor
+                                                : secondaryText,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  onTap: () {
+                                    _groupSearchFocusNode.unfocus();
+                                    _groupSearchCtrl.clear();
+                                    setState(() {
+                                      _currentGroupId = id;
+                                      _groupSearchQuery = '';
+                                    });
+                                    widget.onSelectGroup?.call(id);
+                                    _load();
+                                  },
+                                );
+                              },
                             ),
-                            child: Text('表示中', style: TextStyle(fontSize: 11, color: widget.themeColor)),
-                          ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: canEdit
-                                ? widget.themeColor.withValues(alpha: 0.18)
-                                : cardBackground,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: canEdit ? widget.themeColor : borderColor,
-                            ),
-                          ),
-                          child: Text(
-                            canEdit ? '編集可' : owned ? '閲覧専用' : '未登録',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: canEdit ? widget.themeColor : secondaryText,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    onTap: () {
-                      _groupSearchFocusNode.unfocus();
-                      _groupSearchCtrl.clear();
-                      setState(() {
-                        _currentGroupId = id;
-                        _groupSearchQuery = '';
-                      });
-                      widget.onSelectGroup?.call(id);
-                      _load();
-                    },
-                  );
-                            },
                           ),
                   ),
                 ],

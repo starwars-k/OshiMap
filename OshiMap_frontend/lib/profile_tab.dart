@@ -6,6 +6,7 @@ import 'dart:js_interop';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+
 import 'api_client.dart';
 import 'main.dart' show hexToColor;
 
@@ -43,20 +44,21 @@ class _ProfileTabState extends State<ProfileTab> {
   Map<String, bool> _config = _defaultConfig();
   List<dynamic> _songs = [];
   List<dynamic> _lives = [];
+  List<dynamic> _songCandidates = [];
   String _bio = '';
   bool _loading = true;
 
   static Map<String, bool> _defaultConfig() => {
-        'show_username': true,
-        'show_groups': true,
-        'show_members': true,
-        'show_visited_count': true,
-        'show_want_count': true,
-        'show_live_count': true,
-        'show_oshi_days': true,
-        'show_favorite_songs': true,
-        'show_favorite_lives': true,
-      };
+    'show_username': true,
+    'show_groups': true,
+    'show_members': true,
+    'show_visited_count': true,
+    'show_want_count': true,
+    'show_live_count': true,
+    'show_oshi_days': true,
+    'show_favorite_songs': true,
+    'show_favorite_lives': true,
+  };
 
   @override
   void initState() {
@@ -81,16 +83,29 @@ class _ProfileTabState extends State<ProfileTab> {
           ? List<dynamic>.from(data['favorite_lives'] as List)
           : [];
       _bio = data['bio']?.toString() ?? '';
+      final candidateSongs = <dynamic>[];
+      final seen = <String>{};
+      for (final oshi in widget.userOshis) {
+        final groupName = oshi['group_name']?.toString() ?? '';
+        if (groupName.isEmpty) continue;
+        final results = await widget.api.searchMusic(groupName);
+        for (final raw in results) {
+          final song = Map<String, dynamic>.from(raw as Map);
+          final id = song['track_id']?.toString() ?? '';
+          if (id.isNotEmpty && seen.add(id)) candidateSongs.add(song);
+        }
+      }
+      _songCandidates = candidateSongs;
     } catch (_) {}
     if (mounted) setState(() => _loading = false);
   }
 
   JsonMap _payload() => {
-        'display_config': _config,
-        'favorite_songs': _songs,
-        'favorite_lives': _lives,
-        'bio': _bio,
-      };
+    'display_config': _config,
+    'favorite_songs': _songs,
+    'favorite_lives': _lives,
+    'bio': _bio,
+  };
 
   Future<void> _save() async {
     try {
@@ -105,39 +120,44 @@ class _ProfileTabState extends State<ProfileTab> {
             ? List<dynamic>.from(saved['favorite_lives'] as List)
             : _lives;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('プロフィールを保存しました')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('プロフィールを保存しました')));
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
   int get _visitedCount => widget.pins.where((raw) {
-        final pin = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
-        return pin['status']?.toString() == 'VISITED';
-      }).length;
+    final pin = raw is Map
+        ? Map<String, dynamic>.from(raw)
+        : <String, dynamic>{};
+    return pin['status']?.toString() == 'VISITED';
+  }).length;
 
   int get _wantCount => widget.pins.where((raw) {
-        final pin = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
-        return pin['status']?.toString() == 'WANT_TO_GO';
-      }).length;
+    final pin = raw is Map
+        ? Map<String, dynamic>.from(raw)
+        : <String, dynamic>{};
+    return pin['status']?.toString() == 'WANT_TO_GO';
+  }).length;
 
   int get _liveCount => widget.liveCounters.where((counter) {
-        final date = DateTime.tryParse(counter['event_date']?.toString() ?? '');
-        return date != null && !date.isAfter(DateTime.now());
-      }).length;
+    final date = DateTime.tryParse(counter['event_date']?.toString() ?? '');
+    return date != null && !date.isAfter(DateTime.now());
+  }).length;
 
   int get _oshiDays {
     DateTime? oldest;
     for (final oshi in widget.userOshis) {
       final date = DateTime.tryParse(oshi['started_at']?.toString() ?? '');
-      if (date != null && (oldest == null || date.isBefore(oldest))) oldest = date;
+      if (date != null && (oldest == null || date.isBefore(oldest)))
+        oldest = date;
     }
     return oldest == null ? 0 : DateTime.now().difference(oldest).inDays + 1;
   }
 
-  String get _profileUrl => 'https://starwars-k.github.io/OshiMap/?profile=${(widget.me?['id'] as num?)?.toInt() ?? 0}';
+  String get _profileUrl =>
+      'https://starwars-k.github.io/OshiMap/?profile=${(widget.me?['id'] as num?)?.toInt() ?? 0}';
 
   Future<Uint8List?> _capturePng() async {
     final boundary = _cardKey.currentContext?.findRenderObject();
@@ -149,7 +169,8 @@ class _ProfileTabState extends State<ProfileTab> {
 
   void _downloadPng(Uint8List bytes) {
     final base64 = base64Encode(bytes);
-    jsEval('''
+    jsEval(
+      '''
 (function(){
   var bytes=atob("$base64"); var arr=new Uint8Array(bytes.length);
   for(var i=0;i<bytes.length;i++) arr[i]=bytes.charCodeAt(i);
@@ -158,14 +179,17 @@ class _ProfileTabState extends State<ProfileTab> {
   a.href=url; a.download="oshimap-profile.png"; document.body.appendChild(a); a.click();
   setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1000);
 })()
-'''.toJS);
+'''
+          .toJS,
+    );
   }
 
   Future<void> _share() async {
     final bytes = await _capturePng();
     if (bytes == null) return;
     final base64 = base64Encode(bytes);
-    jsEval('''
+    jsEval(
+      '''
 (async function(){
   if(navigator.share){
     var bytes=atob("$base64"); var arr=new Uint8Array(bytes.length);
@@ -174,12 +198,13 @@ class _ProfileTabState extends State<ProfileTab> {
     try{await navigator.share({title:"OshiMap プロフィール",text:"OshiMap プロフィール",url:${jsonEncode(_profileUrl)},files:[file]});}catch(e){}
   }
 })()
-'''.toJS);
+'''
+          .toJS,
+    );
     await Clipboard.setData(ClipboardData(text: _profileUrl));
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('プロフィールリンクをコピーしました')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('プロフィールリンクをコピーしました')));
     }
   }
 
@@ -202,16 +227,28 @@ class _ProfileTabState extends State<ProfileTab> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => SafeArea(
           child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.viewInsetsOf(ctx).bottom),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              16 + MediaQuery.viewInsetsOf(ctx).bottom,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('レイアウト設定', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const Text(
+                  'レイアウト設定',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
                 for (final entry in labels.entries)
                   SwitchListTile(
                     title: Text(entry.value),
                     value: _config[entry.key] ?? true,
-                    onChanged: (value) => setSheetState(() => _config[entry.key] = value),
+                    onChanged: (value) {
+                      setSheetState(() => _config[entry.key] = value);
+                      setState(() {});
+                      _save();
+                    },
                   ),
                 TextField(
                   controller: bioController,
@@ -252,7 +289,9 @@ class _ProfileTabState extends State<ProfileTab> {
               children: [
                 TextField(
                   controller: queryController,
-                  decoration: const InputDecoration(suffixIcon: Icon(Icons.search)),
+                  decoration: const InputDecoration(
+                    suffixIcon: Icon(Icons.search),
+                  ),
                   onSubmitted: (q) async {
                     results = await widget.api.searchMusic(q);
                     setDialogState(() {});
@@ -260,39 +299,117 @@ class _ProfileTabState extends State<ProfileTab> {
                 ),
                 Expanded(
                   child: ListView(
-                    children: results.map((raw) {
-                      final song = Map<String, dynamic>.from(raw as Map);
-                      final id = song['track_id']?.toString() ?? '';
-                      final exists = _songs.any((raw) => Map<String, dynamic>.from(raw as Map)['track_id'].toString() == id);
-                      return ListTile(
-                        leading: song['artwork_url'] != null
-                            ? Image.network(song['artwork_url'].toString(), width: 48, height: 48)
-                            : null,
-                        title: Text(song['title']?.toString() ?? ''),
-                        subtitle: Text(song['artist']?.toString() ?? ''),
-                        trailing: IconButton(
-                          icon: Icon(exists ? Icons.remove_circle : Icons.add_circle),
-                          onPressed: () {
+                    children: [
+                      if (_songCandidates.isNotEmpty)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8, bottom: 4),
+                          child: Text(
+                            '推しグループの候補',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ..._songCandidates.map((raw) {
+                        final song = Map<String, dynamic>.from(raw as Map);
+                        final id = song['track_id']?.toString() ?? '';
+                        final exists = _songs.any(
+                          (item) =>
+                              Map<String, dynamic>.from(
+                                item as Map,
+                              )['track_id'].toString() ==
+                              id,
+                        );
+                        return CheckboxListTile(
+                          value: exists,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(song['title']?.toString() ?? ''),
+                          subtitle: Text(song['artist']?.toString() ?? ''),
+                          onChanged: (_) {
                             setState(() {
                               if (exists) {
-                                _songs.removeWhere((raw) => Map<String, dynamic>.from(raw as Map)['track_id'].toString() == id);
+                                _songs.removeWhere(
+                                  (item) =>
+                                      Map<String, dynamic>.from(
+                                        item as Map,
+                                      )['track_id'].toString() ==
+                                      id,
+                                );
                               } else if (_songs.length < 20) {
                                 _songs.add(song);
                               }
                             });
                             setDialogState(() {});
                           },
+                        );
+                      }),
+                      if (results.isNotEmpty)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8, bottom: 4),
+                          child: Text(
+                            '検索結果',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
                         ),
-                      );
-                    }).toList(),
+                      ...results.map((raw) {
+                        final song = Map<String, dynamic>.from(raw as Map);
+                        final id = song['track_id']?.toString() ?? '';
+                        final exists = _songs.any(
+                          (raw) =>
+                              Map<String, dynamic>.from(
+                                raw as Map,
+                              )['track_id'].toString() ==
+                              id,
+                        );
+                        return ListTile(
+                          leading: song['artwork_url'] != null
+                              ? Image.network(
+                                  song['artwork_url'].toString(),
+                                  width: 48,
+                                  height: 48,
+                                )
+                              : null,
+                          title: Text(song['title']?.toString() ?? ''),
+                          subtitle: Text(song['artist']?.toString() ?? ''),
+                          trailing: IconButton(
+                            icon: Icon(
+                              exists ? Icons.remove_circle : Icons.add_circle,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                if (exists) {
+                                  _songs.removeWhere(
+                                    (raw) =>
+                                        Map<String, dynamic>.from(
+                                          raw as Map,
+                                        )['track_id'].toString() ==
+                                        id,
+                                  );
+                                } else if (_songs.length < 20) {
+                                  _songs.add(song);
+                                }
+                              });
+                              setDialogState(() {});
+                            },
+                          ),
+                        );
+                      }).toList(),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('キャンセル')),
-            FilledButton(onPressed: () { Navigator.pop(ctx); _save(); }, child: const Text('保存')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('キャンセル'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _save();
+              },
+              child: const Text('保存'),
+            ),
           ],
         ),
       ),
@@ -320,24 +437,39 @@ class _ProfileTabState extends State<ProfileTab> {
                 Expanded(
                   flex: 2,
                   child: ListView(
-                    children: widget.groups.where((raw) {
-                      final group = Map<String, dynamic>.from(raw as Map);
-                      final name = group['name']?.toString() ?? '';
-                      return query.isEmpty || name.contains(query);
-                    }).map((raw) {
-                      final group = Map<String, dynamic>.from(raw as Map);
-                      final id = (group['id'] as num?)?.toInt();
-                      return ListTile(
-                        selected: selectedGroupId == id,
-                        title: Text(group['name']?.toString() ?? ''),
-                        onTap: id == null ? null : () async {
-                          selectedGroupId = id;
-                          final data = await widget.api.fetchOshipedia(id);
-                          lives = data['lives'] is List ? List<dynamic>.from(data['lives'] as List) : [];
-                          setDialogState(() {});
-                        },
-                      );
-                    }).toList(),
+                    children: widget.groups
+                        .where((raw) {
+                          final group = Map<String, dynamic>.from(raw as Map);
+                          final name = group['name']?.toString() ?? '';
+                          final id = (group['id'] as num?)?.toInt();
+                          final isOwnOshi = widget.userOshis.any(
+                            (oshi) => (oshi['group_id'] as num?)?.toInt() == id,
+                          );
+                          return isOwnOshi &&
+                              (query.isEmpty || name.contains(query));
+                        })
+                        .map((raw) {
+                          final group = Map<String, dynamic>.from(raw as Map);
+                          final id = (group['id'] as num?)?.toInt();
+                          return ListTile(
+                            selected: selectedGroupId == id,
+                            title: Text(group['name']?.toString() ?? ''),
+                            onTap: id == null
+                                ? null
+                                : () async {
+                                    selectedGroupId = id;
+                                    final data = await widget.api
+                                        .fetchOshipedia(id);
+                                    lives = data['lives'] is List
+                                        ? List<dynamic>.from(
+                                            data['lives'] as List,
+                                          )
+                                        : [];
+                                    setDialogState(() {});
+                                  },
+                          );
+                        })
+                        .toList(),
                   ),
                 ),
                 const Divider(),
@@ -346,28 +478,45 @@ class _ProfileTabState extends State<ProfileTab> {
                   child: ListView(
                     children: lives.map((raw) {
                       final live = Map<String, dynamic>.from(raw as Map);
-                      final key = '${live['id']}-${live['title']}-${live['event_date']}';
+                      final key =
+                          '${live['id']}-${live['title']}-${live['event_date']}';
                       final exists = _lives.any((raw) {
                         final item = Map<String, dynamic>.from(raw as Map);
-                        return '${item['id']}-${item['title']}-${item['event_date']}' == key;
+                        return '${item['id']}-${item['title']}-${item['event_date']}' ==
+                            key;
                       });
                       return ListTile(
                         title: Text(live['title']?.toString() ?? ''),
-                        subtitle: Text('${live['event_date'] ?? ''} ${live['venue'] ?? live['location_name'] ?? ''}'),
+                        subtitle: Text(
+                          '${live['event_date'] ?? ''} ${live['venue'] ?? live['location_name'] ?? ''}',
+                        ),
                         trailing: IconButton(
-                          icon: Icon(exists ? Icons.remove_circle : Icons.add_circle),
+                          icon: Icon(
+                            exists ? Icons.remove_circle : Icons.add_circle,
+                          ),
                           onPressed: () {
                             setState(() {
                               if (exists) {
                                 _lives.removeWhere((raw) {
-                                  final item = Map<String, dynamic>.from(raw as Map);
-                                  return '${item['id']}-${item['title']}-${item['event_date']}' == key;
+                                  final item = Map<String, dynamic>.from(
+                                    raw as Map,
+                                  );
+                                  return '${item['id']}-${item['title']}-${item['event_date']}' ==
+                                      key;
                                 });
                               } else if (_lives.length < 20) {
-                                live['group_name'] = widget.groups.firstWhere(
-                                  (raw) => (Map<String, dynamic>.from(raw as Map)['id'] as num?)?.toInt() == selectedGroupId,
-                                  orElse: () => <String, dynamic>{},
-                                )['name'] ?? '';
+                                live['group_name'] =
+                                    widget.groups.firstWhere(
+                                      (raw) =>
+                                          (Map<String, dynamic>.from(
+                                                    raw as Map,
+                                                  )['id']
+                                                  as num?)
+                                              ?.toInt() ==
+                                          selectedGroupId,
+                                      orElse: () => <String, dynamic>{},
+                                    )['name'] ??
+                                    '';
                                 _lives.add(live);
                               }
                             });
@@ -382,8 +531,17 @@ class _ProfileTabState extends State<ProfileTab> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('キャンセル')),
-            FilledButton(onPressed: () { Navigator.pop(ctx); _save(); }, child: const Text('保存')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('キャンセル'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _save();
+              },
+              child: const Text('保存'),
+            ),
           ],
         ),
       ),
@@ -395,7 +553,10 @@ class _ProfileTabState extends State<ProfileTab> {
         ? Map<String, dynamic>.from(public!['display_config'] as Map)
         : Map<String, dynamic>.from(_config);
     bool show(String key) => config[key] != true ? false : true;
-    final username = public?['username']?.toString() ?? widget.me?['username']?.toString() ?? '';
+    final username =
+        public?['username']?.toString() ??
+        widget.me?['username']?.toString() ??
+        '';
     final bio = public?['bio']?.toString() ?? _bio;
     final theme = readOnly && public?['theme_color'] != null
         ? hexToColor(public!['theme_color'].toString())
@@ -404,9 +565,15 @@ class _ProfileTabState extends State<ProfileTab> {
     final visited = public?['visited_count'] as num?;
     final wants = public?['want_count'] as num?;
     final liveCount = public?['live_count'] as num?;
-    final osis = public?['groups'] is List ? public!['groups'] as List : widget.userOshis;
-    final songs = public?['favorite_songs'] is List ? public!['favorite_songs'] as List : _songs;
-    final lives = public?['favorite_lives'] is List ? public!['favorite_lives'] as List : _lives;
+    final osis = public?['groups'] is List
+        ? public!['groups'] as List
+        : widget.userOshis;
+    final songs = public?['favorite_songs'] is List
+        ? public!['favorite_songs'] as List
+        : _songs;
+    final lives = public?['favorite_lives'] is List
+        ? public!['favorite_lives'] as List
+        : _lives;
     final isDark = readOnly ? true : widget.isDarkMode;
     return RepaintBoundary(
       key: readOnly ? null : _cardKey,
@@ -414,7 +581,9 @@ class _ProfileTabState extends State<ProfileTab> {
         constraints: const BoxConstraints(maxWidth: 620),
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          gradient: LinearGradient(colors: [theme, theme.withValues(alpha: 0.75)]),
+          gradient: LinearGradient(
+            colors: [theme, theme.withValues(alpha: 0.75)],
+          ),
           borderRadius: BorderRadius.circular(24),
         ),
         child: Container(
@@ -427,11 +596,64 @@ class _ProfileTabState extends State<ProfileTab> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (!readOnly)
+                Align(
+                  alignment: Alignment.topRight,
+                  child: Wrap(
+                    spacing: 2,
+                    children: [
+                      IconButton(
+                        tooltip: 'シェア',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: _share,
+                        icon: const Icon(Icons.share),
+                      ),
+                      IconButton(
+                        tooltip: 'PNG保存',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () async {
+                          final bytes = await _capturePng();
+                          if (bytes != null) _downloadPng(bytes);
+                        },
+                        icon: const Icon(Icons.download),
+                      ),
+                      IconButton(
+                        tooltip: 'リンクコピー',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () async {
+                          await Clipboard.setData(
+                            ClipboardData(text: _profileUrl),
+                          );
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('リンクをコピーしました')),
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.link),
+                      ),
+                    ],
+                  ),
+                ),
               if (show('show_username'))
-                Text(username, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: isDark ? Colors.white : const Color(0xFF0F172A))),
+                Text(
+                  username,
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  ),
+                ),
               if (bio.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Text(bio, style: TextStyle(color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569))),
+                Text(
+                  bio,
+                  style: TextStyle(
+                    color: isDark
+                        ? const Color(0xFFCBD5E1)
+                        : const Color(0xFF475569),
+                  ),
+                ),
               ],
               if (show('show_groups') || show('show_members')) ...[
                 const SizedBox(height: 14),
@@ -439,49 +661,102 @@ class _ProfileTabState extends State<ProfileTab> {
                   final oshi = Map<String, dynamic>.from(raw as Map);
                   final group = oshi['group_name']?.toString() ?? '';
                   final member = oshi['member_name']?.toString() ?? '';
-                  if (!show('show_groups') && !show('show_members')) return const SizedBox.shrink();
+                  if (!show('show_groups') && !show('show_members'))
+                    return const SizedBox.shrink();
                   final text = show('show_groups')
-                      ? (show('show_members') && member.isNotEmpty ? '$group / $member' : group)
+                      ? (show('show_members') && member.isNotEmpty
+                            ? '$group / $member'
+                            : group)
                       : member;
-                  return Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(text, style: TextStyle(color: isDark ? Colors.white : const Color(0xFF0F172A))));
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      text,
+                      style: TextStyle(
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                      ),
+                    ),
+                  );
                 }),
               ],
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  if (show('show_visited_count')) Chip(label: Text('訪問 ${visited?.toInt() ?? _visitedCount}')),
-                  if (show('show_want_count')) Chip(label: Text('行きたい ${wants?.toInt() ?? _wantCount}')),
-                  if (show('show_live_count')) Chip(label: Text('ライブ ${(liveCount?.toInt() ?? _liveCount)}')),
-                  if (show('show_oshi_days')) Chip(label: Text('推し歴 ${(oshiDays?.toInt() ?? _oshiDays)}日')),
+                  if (show('show_visited_count'))
+                    Chip(
+                      label: Text('訪問 ${visited?.toInt() ?? _visitedCount}'),
+                    ),
+                  if (show('show_want_count'))
+                    Chip(label: Text('行きたい ${wants?.toInt() ?? _wantCount}')),
+                  if (show('show_live_count'))
+                    Chip(
+                      label: Text('ライブ ${(liveCount?.toInt() ?? _liveCount)}'),
+                    ),
+                  if (show('show_oshi_days'))
+                    Chip(
+                      label: Text('推し歴 ${(oshiDays?.toInt() ?? _oshiDays)}日'),
+                    ),
                 ],
               ),
               if (show('show_favorite_songs') && songs.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text('好きな楽曲', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Colors.white : const Color(0xFF0F172A))),
+                Text(
+                  '好きな楽曲',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  ),
+                ),
                 const SizedBox(height: 6),
                 ...songs.take(20).map((raw) {
                   final song = Map<String, dynamic>.from(raw as Map);
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: song['artwork_url']?.toString().isNotEmpty == true
-                        ? Image.network(song['artwork_url'].toString(), width: 44, height: 44)
+                        ? Image.network(
+                            song['artwork_url'].toString(),
+                            width: 44,
+                            height: 44,
+                          )
                         : null,
-                    title: Text(song['title']?.toString() ?? '', style: TextStyle(color: isDark ? Colors.white : const Color(0xFF0F172A))),
-                    subtitle: Text(song['artist']?.toString() ?? '', style: TextStyle(color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569))),
+                    title: Text(
+                      song['title']?.toString() ?? '',
+                      style: TextStyle(
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                      ),
+                    ),
+                    subtitle: Text(
+                      song['artist']?.toString() ?? '',
+                      style: TextStyle(
+                        color: isDark
+                            ? const Color(0xFFCBD5E1)
+                            : const Color(0xFF475569),
+                      ),
+                    ),
                   );
                 }),
               ],
               if (show('show_favorite_lives') && lives.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text('好きなライブ', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Colors.white : const Color(0xFF0F172A))),
+                Text(
+                  '好きなライブ',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  ),
+                ),
                 const SizedBox(height: 6),
                 ...lives.take(20).map((raw) {
                   final live = Map<String, dynamic>.from(raw as Map);
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 6),
-                    child: Text('${live['group_name'] ?? ''} / ${live['title'] ?? ''}  ${live['event_date'] ?? ''} ${live['venue'] ?? live['location_name'] ?? ''}',
-                        style: TextStyle(color: isDark ? Colors.white : const Color(0xFF0F172A))),
+                    child: Text(
+                      '${live['group_name'] ?? ''} / ${live['title'] ?? ''}  ${live['event_date'] ?? ''} ${live['venue'] ?? live['location_name'] ?? ''}',
+                      style: TextStyle(
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                      ),
+                    ),
                   );
                 }),
               ],
@@ -507,14 +782,21 @@ class _ProfileTabState extends State<ProfileTab> {
               runSpacing: 8,
               alignment: WrapAlignment.center,
               children: [
-                OutlinedButton.icon(onPressed: _showLayoutSheet, icon: const Icon(Icons.tune), label: const Text('レイアウト設定')),
-                OutlinedButton.icon(onPressed: _showSongDialog, icon: const Icon(Icons.music_note), label: const Text('好きな楽曲を追加')),
-                OutlinedButton.icon(onPressed: _showLiveDialog, icon: const Icon(Icons.event), label: const Text('好きなライブを追加')),
-                FilledButton.icon(onPressed: _share, icon: const Icon(Icons.share), label: const Text('シェア')),
-                FilledButton.icon(onPressed: () async { final bytes = await _capturePng(); if (bytes != null) _downloadPng(bytes); }, icon: const Icon(Icons.download), label: const Text('画像保存')),
-                OutlinedButton(onPressed: () => jsEval('window.open(${jsonEncode('https://social-plugins.line.me/lineit/share?url=${Uri.encodeComponent(_profileUrl)}')},"_blank");'.toJS), child: const Text('LINE')),
-                OutlinedButton(onPressed: () => jsEval('window.open(${jsonEncode('https://twitter.com/intent/tweet?text=${Uri.encodeComponent('OshiMap プロフィール')}&url=${Uri.encodeComponent(_profileUrl)}')},"_blank");'.toJS), child: const Text('X')),
-                OutlinedButton(onPressed: () async { await Clipboard.setData(ClipboardData(text: _profileUrl)); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('リンクをコピーしました'))); }, child: const Text('リンクコピー')),
+                OutlinedButton.icon(
+                  onPressed: _showLayoutSheet,
+                  icon: const Icon(Icons.tune),
+                  label: const Text('レイアウト設定'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _showSongDialog,
+                  icon: const Icon(Icons.music_note),
+                  label: const Text('好きな楽曲を追加'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _showLiveDialog,
+                  icon: const Icon(Icons.event),
+                  label: const Text('好きなライブを追加'),
+                ),
               ],
             ),
           ],
@@ -528,7 +810,11 @@ class PublicProfileScreen extends StatefulWidget {
   final ApiClient api;
   final int userId;
 
-  const PublicProfileScreen({super.key, required this.api, required this.userId});
+  const PublicProfileScreen({
+    super.key,
+    required this.api,
+    required this.userId,
+  });
 
   @override
   State<PublicProfileScreen> createState() => _PublicProfileScreenState();
@@ -556,16 +842,23 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
   @override
   Widget build(BuildContext context) {
     if (_error.isNotEmpty) return Scaffold(body: Center(child: Text(_error)));
-    if (_data == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (_data == null)
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final theme = hexToColor(_data!['theme_color']?.toString() ?? '#EC4899');
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final config = _data!['display_config'] is Map
         ? Map<String, dynamic>.from(_data!['display_config'] as Map)
         : <String, dynamic>{};
     bool show(String key) => config[key] == true;
-    final groups = _data!['groups'] is List ? _data!['groups'] as List : <dynamic>[];
-    final songs = _data!['favorite_songs'] is List ? _data!['favorite_songs'] as List : <dynamic>[];
-    final lives = _data!['favorite_lives'] is List ? _data!['favorite_lives'] as List : <dynamic>[];
+    final groups = _data!['groups'] is List
+        ? _data!['groups'] as List
+        : <dynamic>[];
+    final songs = _data!['favorite_songs'] is List
+        ? _data!['favorite_songs'] as List
+        : <dynamic>[];
+    final lives = _data!['favorite_lives'] is List
+        ? _data!['favorite_lives'] as List
+        : <dynamic>[];
     return Scaffold(
       appBar: AppBar(title: const Text('OshiMap プロフィール')),
       body: SingleChildScrollView(
@@ -575,40 +868,74 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
             constraints: const BoxConstraints(maxWidth: 620),
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              gradient: LinearGradient(colors: [theme, theme.withValues(alpha: 0.75)]),
+              gradient: LinearGradient(
+                colors: [theme, theme.withValues(alpha: 0.75)],
+              ),
               borderRadius: BorderRadius.circular(24),
             ),
             child: Container(
               padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(color: isDark ? const Color(0xFF111827) : Colors.white, borderRadius: BorderRadius.circular(18)),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF111827) : Colors.white,
+                borderRadius: BorderRadius.circular(18),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (show('show_username')) Text(_data!['username']?.toString() ?? '', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                  if ((_data!['bio']?.toString() ?? '').isNotEmpty) Text(_data!['bio'].toString()),
+                  if (show('show_username'))
+                    Text(
+                      _data!['username']?.toString() ?? '',
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  if ((_data!['bio']?.toString() ?? '').isNotEmpty)
+                    Text(_data!['bio'].toString()),
                   if (show('show_groups') || show('show_members'))
                     ...groups.take(12).map((raw) {
                       final oshi = Map<String, dynamic>.from(raw as Map);
                       final member = oshi['member_name']?.toString() ?? '';
                       final group = oshi['group_name']?.toString() ?? '';
-                      final text = show('show_groups') ? (show('show_members') && member.isNotEmpty ? '$group / $member' : group) : member;
+                      final text = show('show_groups')
+                          ? (show('show_members') && member.isNotEmpty
+                                ? '$group / $member'
+                                : group)
+                          : member;
                       return Text(text);
                     }),
-                  Wrap(spacing: 8, children: [
-                    if (show('show_visited_count')) Chip(label: Text('訪問 ${_data!['visited_count'] ?? 0}')),
-                    if (show('show_want_count')) Chip(label: Text('行きたい ${_data!['want_count'] ?? 0}')),
-                    if (show('show_live_count')) Chip(label: Text('ライブ ${_data!['live_count'] ?? 0}')),
-                    if (show('show_oshi_days')) Chip(label: Text('推し歴 ${_data!['oshi_days'] ?? 0}日')),
-                  ]),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      if (show('show_visited_count'))
+                        Chip(label: Text('訪問 ${_data!['visited_count'] ?? 0}')),
+                      if (show('show_want_count'))
+                        Chip(label: Text('行きたい ${_data!['want_count'] ?? 0}')),
+                      if (show('show_live_count'))
+                        Chip(label: Text('ライブ ${_data!['live_count'] ?? 0}')),
+                      if (show('show_oshi_days'))
+                        Chip(label: Text('推し歴 ${_data!['oshi_days'] ?? 0}日')),
+                    ],
+                  ),
                   if (show('show_favorite_songs') && songs.isNotEmpty) ...[
                     const SizedBox(height: 12),
-                    const Text('好きな楽曲', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const Text(
+                      '好きな楽曲',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                     ...songs.map((raw) {
                       final song = Map<String, dynamic>.from(raw as Map);
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: song['artwork_url']?.toString().isNotEmpty == true ? Image.network(song['artwork_url'].toString(), width: 44, height: 44) : null,
+                        leading:
+                            song['artwork_url']?.toString().isNotEmpty == true
+                            ? Image.network(
+                                song['artwork_url'].toString(),
+                                width: 44,
+                                height: 44,
+                              )
+                            : null,
                         title: Text(song['title']?.toString() ?? ''),
                         subtitle: Text(song['artist']?.toString() ?? ''),
                       );
@@ -616,10 +943,15 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                   ],
                   if (show('show_favorite_lives') && lives.isNotEmpty) ...[
                     const SizedBox(height: 12),
-                    const Text('好きなライブ', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const Text(
+                      '好きなライブ',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                     ...lives.map((raw) {
                       final live = Map<String, dynamic>.from(raw as Map);
-                      return Text('${live['group_name'] ?? ''} / ${live['title'] ?? ''} ${live['event_date'] ?? ''} ${live['venue'] ?? live['location_name'] ?? ''}');
+                      return Text(
+                        '${live['group_name'] ?? ''} / ${live['title'] ?? ''} ${live['event_date'] ?? ''} ${live['venue'] ?? live['location_name'] ?? ''}',
+                      );
                     }),
                   ],
                 ],

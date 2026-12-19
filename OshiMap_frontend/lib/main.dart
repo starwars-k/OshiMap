@@ -249,7 +249,13 @@ class _OshiMapAppState extends State<OshiMapApp> {
   Color _themeColor = const Color(0xFFFF69B4); // デフォルト: M!LKピンク
   String _wallpaper = 'default';
   int _oshiActivityTab = 0;
-  Map<int, bool> _activityTabVisible = {0: true, 1: true, 2: true, 3: true, 4: true};
+  Map<int, bool> _activityTabVisible = {
+    0: true,
+    1: true,
+    2: true,
+    3: true,
+    4: true,
+  };
   int? _expenseFilterGroupId;
   String _expensePeriodMode = 'all';
   int _expenseFilterYear = DateTime.now().year;
@@ -1687,10 +1693,19 @@ class _OshiMapAppState extends State<OshiMapApp> {
             title: const Text('ユーザーネーム変更'),
             onTap: _showUsernameDialog,
           ),
-          ListTile(
-            leading: const Icon(Icons.lock),
-            title: const Text('パスワード変更'),
-            onTap: _showPasswordDialog,
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onPressed: _showPasswordDialog,
+              icon: const Icon(Icons.lock),
+              label: const Text('パスワード変更'),
+            ),
           ),
           Card(
             child: Column(
@@ -2002,7 +2017,11 @@ class _OshiMapAppState extends State<OshiMapApp> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '全推し合算 合計金額${_expensePeriodMode == 'all' ? '（すべて）' : _expensePeriodMode == 'month' ? '（${_expenseFilterYear}年${_expenseFilterMonth}月）' : '（${_expenseFilterYear}年）'}',
+                  '全推し合算 合計金額${_expensePeriodMode == 'all'
+                      ? '（すべて）'
+                      : _expensePeriodMode == 'month'
+                      ? '（${_expenseFilterYear}年${_expenseFilterMonth}月）'
+                      : '（${_expenseFilterYear}年）'}',
                 ),
                 Text(
                   '¥$allTotal',
@@ -2041,11 +2060,13 @@ class _OshiMapAppState extends State<OshiMapApp> {
           alignment: Alignment.centerLeft,
           child: ActionChip(
             avatar: const Icon(Icons.calendar_month, size: 18),
-            label: Text(_expensePeriodMode == 'all'
-                ? '期間: すべて'
-                : _expensePeriodMode == 'month'
-                    ? '期間: ${_expenseFilterYear}年${_expenseFilterMonth}月'
-                    : '期間: ${_expenseFilterYear}年'),
+            label: Text(
+              _expensePeriodMode == 'all'
+                  ? '期間: すべて'
+                  : _expensePeriodMode == 'month'
+                  ? '期間: ${_expenseFilterYear}年${_expenseFilterMonth}月'
+                  : '期間: ${_expenseFilterYear}年',
+            ),
             onPressed: _showExpensePeriodPicker,
           ),
         ),
@@ -2601,10 +2622,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
       return MaterialApp(
         title: 'OshiMap プロフィール',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          brightness: Brightness.light,
-        ),
+        theme: ThemeData(useMaterial3: true, brightness: Brightness.light),
         home: PublicProfileScreen(api: _api, userId: publicProfileId),
       );
     }
@@ -3355,6 +3373,130 @@ class _AuthScreenState extends State<AuthScreen> {
 // ==========================================
 // 2. メイン画面（マップ / ランキング / 推し設定）
 // ==========================================
+class PasswordChangePage extends StatefulWidget {
+  final ApiClient api;
+
+  const PasswordChangePage({super.key, required this.api});
+
+  @override
+  State<PasswordChangePage> createState() => _PasswordChangePageState();
+}
+
+class _PasswordChangePageState extends State<PasswordChangePage> {
+  final TextEditingController _currentController = TextEditingController();
+  final TextEditingController _newController = TextEditingController();
+  final TextEditingController _confirmController = TextEditingController();
+  bool _submitting = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _currentController.dispose();
+    _newController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final current = _currentController.text;
+    final newPassword = _newController.text;
+    final confirm = _confirmController.text;
+    if (current.isEmpty || newPassword.isEmpty || confirm.isEmpty) {
+      setState(() => _error = 'すべての項目を入力してください');
+      return;
+    }
+    if (newPassword != confirm) {
+      setState(() => _error = '新しいパスワードと確認用パスワードが一致しません');
+      return;
+    }
+    if (newPassword.length < 6) {
+      setState(() => _error = '新しいパスワードは6文字以上で入力してください');
+      return;
+    }
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      await widget.api.updatePassword(current, newPassword);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('パスワードを変更しました')));
+      Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.toString().replaceFirst('Exception: ', '');
+          _submitting = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('パスワード変更')),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'パスワード要件\n・6文字以上',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _currentController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: '現在のパスワード',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _newController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: '新しいパスワード',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _confirmController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: '新しいパスワード（確認）',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(_error!, style: const TextStyle(color: Colors.red)),
+              ],
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: _submitting ? null : _submit,
+                child: _submitting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('変更'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class MainHomeScreen extends StatefulWidget {
   final ApiClient api;
   final Color themeColor;
@@ -3398,7 +3540,13 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   String _mapFilter = 'ALL';
   String _wallpaper = 'default';
   int _oshiActivityTab = 0;
-  Map<int, bool> _activityTabVisible = {0: true, 1: true, 2: true, 3: true, 4: true};
+  Map<int, bool> _activityTabVisible = {
+    0: true,
+    1: true,
+    2: true,
+    3: true,
+    4: true,
+  };
   List<dynamic> _todos = [];
   List<dynamic> _expenses = [];
   int? _expenseFilterGroupId;
@@ -3418,6 +3566,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   double? _currentLng;
   final GlobeMapController _globeController = GlobeMapController();
   bool _isModalOpen = false;
+  bool _isSavingHome = false;
   bool _isPinEditorOpen = false;
   List<String> _mapSearchHistory = [];
   bool _showMapSearchHistory = false;
@@ -3985,18 +4134,26 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('タブ表示設定', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const Text(
+                  'タブ表示設定',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
                 for (final entry in labels.entries)
                   SwitchListTile(
                     title: Text(entry.value),
                     value: _activityTabVisible[entry.key] ?? true,
                     onChanged: (value) async {
-                      setSheetState(() => _activityTabVisible[entry.key] = value);
+                      setSheetState(
+                        () => _activityTabVisible[entry.key] = value,
+                      );
                       setState(() {});
                       final prefs = await SharedPreferences.getInstance();
                       await prefs.setStringList(
                         'activity_visible_tabs',
-                        _activityTabVisible.entries.where((item) => item.value).map((item) => '${item.key}').toList(),
+                        _activityTabVisible.entries
+                            .where((item) => item.value)
+                            .map((item) => '${item.key}')
+                            .toList(),
                       );
                       if (_oshiActivityTab != 5 &&
                           !(_activityTabVisible[_oshiActivityTab] ?? true)) {
@@ -5758,8 +5915,21 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   }
 
   Future<void> _showHomeLocationDialog() async {
-    double selectedLat = _homeLat ?? 35.6580;
-    double selectedLng = _homeLng ?? 139.7016;
+    double selectedLat = _currentLat ?? _homeLat ?? 35.6580;
+    double selectedLng = _currentLng ?? _homeLng ?? 139.7016;
+    if (_currentLat == null || _currentLng == null) {
+      final pos = await GlobeMapController.getCurrentPosition();
+      if (pos != null) {
+        selectedLat = pos.lat;
+        selectedLng = pos.lng;
+        if (mounted) {
+          setState(() {
+            _currentLat = pos.lat;
+            _currentLng = pos.lng;
+          });
+        }
+      }
+    }
     final searchController = TextEditingController();
     final mapController = GlobeMapController();
     List<JsonMap> searchResults = [];
@@ -5934,25 +6104,56 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                               child: const Text('キャンセル'),
                             ),
                             FilledButton(
-                              onPressed: () async {
-                                await widget.api.updateHomeLocation(
-                                  selectedLat,
-                                  selectedLng,
-                                );
-                                final address = await widget.api.reverseGeocode(
-                                  selectedLat,
-                                  selectedLng,
-                                );
-                                await widget.api.saveCachedHomeAddress(address);
-                                if (!mounted) return;
-                                setState(() {
-                                  _homeLat = selectedLat;
-                                  _homeLng = selectedLng;
-                                  _homeAddress = address;
-                                });
-                                if (ctx.mounted) Navigator.pop(ctx);
-                              },
-                              child: const Text('保存'),
+                              onPressed: _isSavingHome
+                                  ? null
+                                  : () async {
+                                      setState(() => _isSavingHome = true);
+                                      setDialogState(() {});
+                                      try {
+                                        await widget.api.updateHomeLocation(
+                                          selectedLat,
+                                          selectedLng,
+                                        );
+                                        final address = await widget.api
+                                            .reverseGeocode(
+                                              selectedLat,
+                                              selectedLng,
+                                            );
+                                        await widget.api.saveCachedHomeAddress(
+                                          address,
+                                        );
+                                        if (!mounted) return;
+                                        setState(() {
+                                          _homeLat = selectedLat;
+                                          _homeLng = selectedLng;
+                                          _homeAddress = address;
+                                          _isSavingHome = false;
+                                        });
+                                        if (ctx.mounted) Navigator.pop(ctx);
+                                      } catch (_) {
+                                        if (mounted) {
+                                          setState(() => _isSavingHome = false);
+                                        }
+                                      } finally {
+                                        if (ctx.mounted) setDialogState(() {});
+                                      }
+                                    },
+                              child: _isSavingHome
+                                  ? const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        ),
+                                        SizedBox(width: 8),
+                                        Text('情報設定中...'),
+                                      ],
+                                    )
+                                  : const Text('保存'),
                             ),
                           ],
                         ),
@@ -6064,49 +6265,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   }
 
   Future<void> _showPasswordDialog() async {
-    final currentCtrl = TextEditingController();
-    final newCtrl = TextEditingController();
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('パスワード変更'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: currentCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: '現在のパスワード'),
-            ),
-            TextField(
-              controller: newCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: '新しいパスワード'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('キャンセル'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              try {
-                await widget.api.updatePassword(currentCtrl.text, newCtrl.text);
-                if (ctx.mounted) Navigator.pop(ctx);
-                if (mounted)
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(const SnackBar(content: Text('パスワードを変更しました')));
-              } catch (e) {
-                if (mounted) _showError(e);
-              }
-            },
-            child: const Text('変更'),
-          ),
-        ],
-      ),
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => PasswordChangePage(api: widget.api)),
     );
   }
 
@@ -7380,7 +7541,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                         4: 'ライブカウンター',
                         5: 'プロフィール',
                       }.entries)
-                        if (entry.key == 5 || (_activityTabVisible[entry.key] ?? true))
+                        if (entry.key == 5 ||
+                            (_activityTabVisible[entry.key] ?? true))
                           Padding(
                             padding: const EdgeInsets.only(right: 6),
                             child: ChoiceChip(
@@ -7388,7 +7550,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                               selected: _oshiActivityTab == entry.key,
                               onSelected: (_) => setState(() {
                                 _oshiActivityTab = entry.key;
-                                if (entry.key == 3) _pendingRankingScroll = true;
+                                if (entry.key == 3)
+                                  _pendingRankingScroll = true;
                               }),
                             ),
                           ),
