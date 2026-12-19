@@ -236,11 +236,20 @@ class ApiClient {
   Future<JsonMap> createRealOshiGroup({
     required String name,
     String? summary,
+    String? iconUrl,
   }) async {
+    final cleanName = name.trim();
+    final cleanSummary = summary?.trim() ?? '';
+    final cleanIconUrl = iconUrl?.trim();
     final res = await http.post(
       Uri.parse('$baseUrl/oshi-groups'),
       headers: await _headers(auth: true),
-      body: jsonEncode({'name': name, 'summary': summary ?? ''}),
+      body: jsonEncode({
+        'name': cleanName,
+        'summary': cleanSummary,
+        if (cleanIconUrl != null && cleanIconUrl.isNotEmpty)
+          'icon_url': cleanIconUrl,
+      }),
     );
     JsonMap data = <String, dynamic>{};
     try {
@@ -248,6 +257,35 @@ class ApiClient {
       if (decoded is Map) data = Map<String, dynamic>.from(decoded);
     } catch (_) {}
     if (res.statusCode == 200 || res.statusCode == 201) return data;
+    if (res.statusCode == 409) {
+      final nestedData = data['data'] is Map
+          ? Map<String, dynamic>.from(data['data'] as Map)
+          : null;
+      final nestedGroup = data['group'] is Map
+          ? Map<String, dynamic>.from(data['group'] as Map)
+          : (nestedData?['group'] is Map
+                ? Map<String, dynamic>.from(nestedData!['group'] as Map)
+                : null);
+      if (nestedGroup != null) {
+        data = {...data, ...nestedGroup};
+      }
+      var existingId = 0;
+      for (final value in <Object?>[
+        data['id'],
+        data['group_id'],
+        nestedData?['id'],
+        nestedData?['group_id'],
+      ]) {
+        final parsed = value is num
+            ? value.toInt()
+            : int.tryParse(value?.toString().trim() ?? '');
+        if (parsed != null && parsed > 0) {
+          existingId = parsed;
+          break;
+        }
+      }
+      if (existingId > 0) return data;
+    }
     final message = data['error']?.toString().trim();
     final bodyText = utf8.decode(res.bodyBytes).trim();
     if (res.statusCode == 409 ||
@@ -426,15 +464,18 @@ class ApiClient {
     required String startedAt,
     bool isPrimary = true,
   }) async {
+    final payload = <String, dynamic>{
+      'group_id': groupId,
+      'started_at': startedAt,
+      'is_primary': isPrimary,
+    };
+    if (memberId != null && memberId > 0) {
+      payload['member_id'] = memberId;
+    }
     final res = await http.post(
-      Uri.parse('$baseUrl/users/me/oshis'),
+      Uri.parse('$baseUrl/user-oshis'),
       headers: await _headers(auth: true),
-      body: jsonEncode({
-        'group_id': groupId,
-        'member_id': memberId,
-        'started_at': startedAt,
-        'is_primary': isPrimary,
-      }),
+      body: jsonEncode(payload),
     );
     if (res.statusCode < 200 || res.statusCode >= 300) {
       JsonMap data = <String, dynamic>{};

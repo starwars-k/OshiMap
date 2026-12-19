@@ -674,6 +674,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
           final created = await _api.createRealOshiGroup(
             name: name,
             summary: selected['summary']?.toString(),
+            iconUrl: selected['icon_url']?.toString(),
           );
           groupId = _positiveIdFromJsonMap(created);
           if (groupId <= 0) {
