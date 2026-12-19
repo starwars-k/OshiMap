@@ -218,8 +218,19 @@ class ApiClient {
       headers: await _headers(),
     );
     if (res.statusCode != 200) return [];
-    final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
-    return (data['candidates'] as List<dynamic>? ?? []).cast<JsonMap>();
+    try {
+      final decoded = jsonDecode(utf8.decode(res.bodyBytes));
+      if (decoded is! Map) return [];
+      final data = Map<String, dynamic>.from(decoded);
+      final candidates = data['candidates'];
+      if (candidates is! List) return [];
+      return candidates
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    } catch (_) {
+      return [];
+    }
   }
 
   Future<JsonMap> createRealOshiGroup({
@@ -239,8 +250,14 @@ class ApiClient {
     if (res.statusCode == 200 || res.statusCode == 201) return data;
     final message = data['error']?.toString().trim();
     final bodyText = utf8.decode(res.bodyBytes).trim();
+    if (res.statusCode == 409 ||
+        message?.toLowerCase().contains('already') == true ||
+        message?.contains('登録済') == true ||
+        message?.contains('既に') == true) {
+      throw Exception('グループは既に存在します（409 Conflict）');
+    }
     throw Exception(
-      'HTTP ${res.statusCode}: ${message?.isNotEmpty == true ? message : (bodyText.isNotEmpty ? bodyText : 'グループの作成に失敗しました')}',
+      'グループの作成に失敗しました（HTTP ${res.statusCode}）: ${message?.isNotEmpty == true ? message : (bodyText.isNotEmpty ? bodyText : '不明なエラー')}',
     );
   }
 
@@ -382,15 +399,25 @@ class ApiClient {
 
   Future<List<dynamic>> getUserOshis() async {
     final uri = Uri.parse('$baseUrl/users/me/oshis');
-    final res = await _getWithRetry(
-      uri,
-      headers: await _headers(auth: true),
-      label: 'oshi_groups',
-    );
-    if (res.statusCode == 200) {
-      return _decodeJsonList(res, '推しグループ');
+    try {
+      final res = await _getWithRetry(
+        uri,
+        headers: await _headers(auth: true),
+        label: 'oshi_groups',
+      );
+      if (res.statusCode == 200) {
+        return _decodeJsonList(res, '推しグループ');
+      }
+      if (res.statusCode == 409) {
+        throw Exception('推しグループは既に登録されています（409 Conflict）');
+      }
+      throw Exception('推しグループの一覧を取得できませんでした（HTTP ${res.statusCode}）');
+    } on TimeoutException {
+      throw Exception('推しグループの一覧を取得できませんでした（通信がタイムアウトしました）');
+    } catch (error) {
+      if (error.toString().contains('推しグループ')) rethrow;
+      throw Exception('推しグループの一覧を取得できませんでした（ネットワークまたは応答形式エラー）');
     }
-    throw Exception('推しグループを読み込めませんでした（HTTP ${res.statusCode}）');
   }
 
   Future<void> addUserOshi(
@@ -417,8 +444,14 @@ class ApiClient {
       } catch (_) {}
       final message = data['error']?.toString().trim();
       final bodyText = utf8.decode(res.bodyBytes).trim();
+      if (res.statusCode == 409 ||
+          message?.toLowerCase().contains('already') == true ||
+          message?.contains('登録済') == true ||
+          message?.contains('既に') == true) {
+        throw Exception('この推しグループは既に登録されています（409 Conflict）');
+      }
       throw Exception(
-        'HTTP ${res.statusCode}: ${message?.isNotEmpty == true ? message : (bodyText.isNotEmpty ? bodyText : '推しグループの登録に失敗しました')}',
+        '推しグループの登録に失敗しました（HTTP ${res.statusCode}）: ${message?.isNotEmpty == true ? message : (bodyText.isNotEmpty ? bodyText : '不明なエラー')}',
       );
     }
   }

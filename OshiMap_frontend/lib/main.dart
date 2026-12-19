@@ -233,6 +233,8 @@ class _OshiMapAppState extends State<OshiMapApp> {
   final Map<String, String> _onboardingPhotoCache = {};
   final Set<String> _onboardingPhotoRequests = {};
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
+      GlobalKey<ScaffoldMessengerState>();
   final TextEditingController _onboardingSearchController =
       TextEditingController();
   Timer? _onboardingSearchDebounce;
@@ -580,18 +582,20 @@ class _OshiMapAppState extends State<OshiMapApp> {
     final candidates = <Object?>[
       data['id'],
       data['group_id'],
-      if (data['data'] is Map) (data['data'] as Map)['id'],
-      if (data['data'] is Map) (data['data'] as Map)['group_id'],
-      if (data['group'] is Map) (data['group'] as Map)['id'],
+      if (data['data'] is Map)
+        Map<String, dynamic>.from(data['data'] as Map)['id'],
+      if (data['data'] is Map)
+        Map<String, dynamic>.from(data['data'] as Map)['group_id'],
+      if (data['group'] is Map)
+        Map<String, dynamic>.from(data['group'] as Map)['id'],
       if (data['data'] is Map && (data['data'] as Map)['group'] is Map)
-        ((data['data'] as Map)['group'] as Map)['id'],
+        Map<String, dynamic>.from((data['data'] as Map)['group'] as Map)['id'],
     ];
     for (final value in candidates) {
-      if (value is num && value.toInt() > 0) return value.toInt();
-      if (value is String) {
-        final parsed = int.tryParse(value.trim());
-        if (parsed != null && parsed > 0) return parsed;
-      }
+      final parsed = value is num
+          ? value.toInt()
+          : int.tryParse(value?.toString().trim() ?? '');
+      if (parsed != null && parsed > 0) return parsed;
     }
     return 0;
   }
@@ -611,29 +615,28 @@ class _OshiMapAppState extends State<OshiMapApp> {
     if (_selectedOnboardingGroup == null) {
       const message = 'グループが選択されていません';
       debugPrint('Onboarding submission failed: $message');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(message)),
-        );
-      }
+      _scaffoldMessengerKey.currentState?.hideCurrentSnackBar();
+      _scaffoldMessengerKey.currentState?.showSnackBar(
+        const SnackBar(content: Text(message)),
+      );
       return;
     }
 
+    if (!mounted) return;
     setState(() => _isOnboardingSubmitting = true);
     try {
       final rawSelected = _selectedOnboardingGroup!;
       final name = rawSelected['name']?.toString().trim() ?? '';
       if (name.isEmpty) throw Exception('グループ名を取得できませんでした');
 
+      final selectedId = _positiveIdFromJsonMap(rawSelected);
       final selected = <String, dynamic>{
         'name': name,
         'summary': rawSelected['summary']?.toString().trim() ?? '',
         'icon_url': rawSelected['icon_url']?.toString(),
-        'id': _positiveIdFromJsonMap(rawSelected) > 0
-            ? _positiveIdFromJsonMap(rawSelected)
-            : null,
+        'id': selectedId > 0 ? selectedId : null,
       };
-      int groupId = (selected['id'] as num?)?.toInt() ?? 0;
+      int groupId = selectedId;
 
       if (groupId <= 0) {
         for (final group in _groups) {
@@ -699,9 +702,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
             }
           }
           if (groupId <= 0) {
-            throw Exception(
-              'グループは既に存在しますが、再取得した一覧からIDを取得できませんでした',
-            );
+            throw Exception('グループは既に存在しますが、再取得した一覧からIDを取得できませんでした');
           }
         }
       }
@@ -721,7 +722,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
               selected['id'] = existingId;
               selected['summary'] =
                   candidate['summary']?.toString().trim() ??
-                      selected['summary'];
+                  selected['summary'];
               selected['icon_url'] =
                   candidate['icon_url']?.toString() ?? selected['icon_url'];
               break;
@@ -740,7 +741,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
           .cast<JsonMap>()
           .toList();
       var alreadyRegistered = fetchedOshis.any(
-        (oshi) => (oshi['group_id'] as num?)?.toInt() == groupId,
+        (oshi) => _positiveIdFromJsonMap(oshi) == groupId,
       );
 
       if (!alreadyRegistered) {
@@ -768,7 +769,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
 
       JsonMap? activeOshiGroup;
       for (final oshi in fetchedOshis) {
-        if ((oshi['group_id'] as num?)?.toInt() == groupId) {
+        if (_positiveIdFromJsonMap(oshi) == groupId) {
           activeOshiGroup = oshi;
           break;
         }
@@ -781,23 +782,18 @@ class _OshiMapAppState extends State<OshiMapApp> {
       };
 
       fetchedOshis.removeWhere(
-        (oshi) => (oshi['group_id'] as num?)?.toInt() == groupId,
+        (oshi) => _positiveIdFromJsonMap(oshi) == groupId,
       );
       fetchedOshis.insert(0, activeOshiGroup);
 
       final me = await _api.getMe();
       if (!ApiClient.isValidUserData(me) && _me == null) {
-        throw Exception(
-          'ユーザー情報を読み込めませんでした（HTTP 401 またはセッション切れ）',
-        );
+        throw Exception('ユーザー情報を読み込めませんでした（HTTP 401 またはセッション切れ）');
       }
       final cacheMe = ApiClient.isValidUserData(me) ? me : _me;
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('cached_me', jsonEncode(cacheMe));
-      await prefs.setString(
-        'cached_user_oshis',
-        jsonEncode(fetchedOshis),
-      );
+      await prefs.setString('cached_user_oshis', jsonEncode(fetchedOshis));
       await prefs.setInt('active_oshi_group_id', groupId);
 
       if (!mounted) return;
@@ -809,8 +805,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
           if (!(_groups as List<dynamic>).any(
             (group) =>
                 group is Map &&
-                (group['id'] is num &&
-                    (group['id'] as num).toInt() == groupId),
+                (group['id'] is num && (group['id'] as num).toInt() == groupId),
           ))
             selected,
         ];
@@ -819,26 +814,25 @@ class _OshiMapAppState extends State<OshiMapApp> {
         _tabIndex = 1;
         _hasLoadedOshis = true;
       });
-    } catch (error) {
-      debugPrint('Onboarding submission exception: $error');
+    } catch (error, stackTrace) {
+      debugPrint('Onboarding submission exception: $error\n$stackTrace');
       if (!mounted) return;
       final message = error.toString().replaceFirst(
-            RegExp(r'^Exception:\\s*'),
-            '',
-          );
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 6),
-            content: Text(
-              '推しグループの設定に失敗しました: $message',
-            ),
-          ),
-        );
+        RegExp(r'^Exception:\\s*'),
+        '',
+      );
+      _scaffoldMessengerKey.currentState?.hideCurrentSnackBar();
+      _scaffoldMessengerKey.currentState?.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 6),
+          content: Text('推しグループの設定に失敗しました: $message'),
+        ),
+      );
     } finally {
-      if (mounted) setState(() => _isOnboardingSubmitting = false);
+      if (mounted) {
+        setState(() => _isOnboardingSubmitting = false);
+      }
     }
   }
 
@@ -1087,7 +1081,16 @@ class _OshiMapAppState extends State<OshiMapApp> {
                 child: FilledButton(
                   onPressed: selected == null || _isOnboardingSubmitting
                       ? null
-                      : _completeOnboarding,
+                      : () => unawaited(
+                          _completeOnboarding().catchError((
+                            Object error,
+                            StackTrace stackTrace,
+                          ) {
+                            debugPrint(
+                              'Onboarding submit future error: $error\n$stackTrace',
+                            );
+                          }),
+                        ),
                   style: FilledButton.styleFrom(
                     backgroundColor: _themeColor,
                     disabledBackgroundColor: _themeColor.withValues(
@@ -2261,6 +2264,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
       final foreground = _isDarkMode ? Colors.white : const Color(0xFF1E293B);
       return MaterialApp(
         navigatorKey: _navigatorKey,
+        scaffoldMessengerKey: _scaffoldMessengerKey,
         debugShowCheckedModeBanner: false,
         themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
         theme: ThemeData(
@@ -2332,6 +2336,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
 
     return MaterialApp(
       navigatorKey: _navigatorKey,
+      scaffoldMessengerKey: _scaffoldMessengerKey,
       title: '推しマップ',
       debugShowCheckedModeBanner: false,
       themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
