@@ -169,6 +169,15 @@ class _OshiMapAppState extends State<OshiMapApp> {
   final ApiClient _api = ApiClient();
   bool _isLoggedIn = false;
   bool _loading = true;
+  bool _hasLoadedOshis = false;
+  bool _isOnboardingSubmitting = false;
+  JsonMap? _selectedOnboardingGroup;
+  List<JsonMap> _onboardingInitialGroups = [];
+  List<JsonMap> _onboardingDisplayedGroups = [];
+  final TextEditingController _onboardingSearchController =
+      TextEditingController();
+  Timer? _onboardingSearchDebounce;
+  int _onboardingSearchRequestSeq = 0;
   bool _isForcingLogout = false;
   bool _bootstrapLoading = false;
   bool _bootstrapError = false;
@@ -237,6 +246,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
           _isLoggedIn = true;
           _me = me;
           _userOshis = oshis;
+          _hasLoadedOshis = false;
           _loading = me == null || oshis.isEmpty;
           _bootstrapLoading = me == null || oshis.isEmpty;
         });
@@ -285,6 +295,12 @@ class _OshiMapAppState extends State<OshiMapApp> {
         _todos = [];
         _userOshis = [];
         _liveCounters = [];
+        _hasLoadedOshis = false;
+        _isOnboardingSubmitting = false;
+        _selectedOnboardingGroup = null;
+        _onboardingInitialGroups = [];
+        _onboardingDisplayedGroups = [];
+        _onboardingSearchController.clear();
         _activeOshi = null;
         _maxOshiSlots = 0;
         _tabIndex = 1;
@@ -320,6 +336,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
       final results = await Future.wait<Object>([
         _api.getMe(),
         _api.getUserOshis(),
+        _api.getGroups(),
       ]);
       final me = results[0] as JsonMap;
       if (!ApiClient.isValidUserData(me)) {
@@ -329,6 +346,10 @@ class _OshiMapAppState extends State<OshiMapApp> {
         return;
       }
       final oshis = (results[1] as List<dynamic>)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+      final groups = (results[2] as List<dynamic>)
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
           .toList();
@@ -342,6 +363,10 @@ class _OshiMapAppState extends State<OshiMapApp> {
       setState(() {
         _me = me;
         _userOshis = oshis;
+        _groups = results[2] as List<dynamic>;
+        _onboardingInitialGroups = groups;
+        _onboardingDisplayedGroups = groups;
+        _hasLoadedOshis = true;
         _isLoggedIn = true;
         _loading = false;
       });
@@ -369,11 +394,449 @@ class _OshiMapAppState extends State<OshiMapApp> {
   @override
   void dispose() {
     _bootstrapTimer?.cancel();
+    _onboardingSearchDebounce?.cancel();
+    _onboardingSearchController.dispose();
     super.dispose();
   }
 
   void _updateThemeColor(Color color) {
     setState(() => _themeColor = color);
+  }
+
+  void _onOnboardingSearchChanged(String value) {
+    _onboardingSearchDebounce?.cancel();
+    final query = value.trim();
+    if (query.isEmpty) {
+      _onboardingSearchRequestSeq++;
+      setState(() {
+        _onboardingDisplayedGroups = List<JsonMap>.from(
+          _onboardingInitialGroups,
+        );
+      });
+      return;
+    }
+    final local = _onboardingInitialGroups.where((group) {
+      final name = group['name']?.toString().toLowerCase() ?? '';
+      return name.contains(query.toLowerCase());
+    }).toList();
+    setState(() => _onboardingDisplayedGroups = local);
+    final requestSeq = ++_onboardingSearchRequestSeq;
+    _onboardingSearchDebounce = Timer(const Duration(milliseconds: 250), () async {
+      try {
+        final results = await _api.searchRealOshiGroups(query);
+        if (!mounted || requestSeq != _onboardingSearchRequestSeq) return;
+        setState(() => _onboardingDisplayedGroups = results);
+      } catch (_) {
+        if (!mounted || requestSeq != _onboardingSearchRequestSeq) return;
+      }
+    });
+  }
+
+  Future<void> _showOnboardingLogoutDialog() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        backgroundColor:
+            _isDarkMode ? const Color(0xFF11172B) : const Color(0xFFFFFFFF),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+            color: _themeColor.withValues(alpha: 0.6),
+            width: 2,
+          ),
+        ),
+        icon: CircleAvatar(
+          backgroundColor: _themeColor.withValues(alpha: 0.16),
+          foregroundColor: _themeColor,
+          child: const Icon(Icons.logout),
+        ),
+        titleTextStyle: TextStyle(
+          color: _isDarkMode
+              ? const Color(0xFFF8FAFC)
+              : const Color(0xFF0F172A),
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+        ),
+        contentTextStyle: TextStyle(
+          color: _isDarkMode
+              ? const Color(0xFFCBD5E1)
+              : const Color(0xFF475569),
+        ),
+        title: const Text('ログアウトしますか？'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('キャンセル'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: _themeColor),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('ログアウト'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await _api.clearToken();
+      if (!mounted) return;
+      setState(() {
+        _isLoggedIn = false;
+        _hasLoadedOshis = false;
+        _me = null;
+        _userOshis = [];
+        _selectedOnboardingGroup = null;
+      });
+    }
+  }
+
+  Future<void> _completeOnboarding() async {
+    if (_isOnboardingSubmitting || _selectedOnboardingGroup == null) return;
+    setState(() => _isOnboardingSubmitting = true);
+    try {
+      final selected = _selectedOnboardingGroup!;
+      int groupId = (selected['id'] as num?)?.toInt() ?? 0;
+      if (groupId == 0) {
+        final created = await _api.createRealOshiGroup(
+          name: selected['name']?.toString() ?? '',
+          summary: selected['summary']?.toString(),
+        );
+        groupId = (created['id'] as num?)?.toInt() ?? 0;
+        if (groupId == 0) {
+          throw Exception('グループIDを取得できませんでした');
+        }
+        selected['id'] = groupId;
+      }
+      final today = DateTime.now();
+      final startedAt =
+          '${today.year.toString().padLeft(4, '0')}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+      await _api.addUserOshi(
+        groupId,
+        startedAt: startedAt,
+        isPrimary: true,
+      );
+      final oshis = (await _api.getUserOshis())
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .cast<JsonMap>()
+          .toList();
+      final me = await _api.getMe();
+      if (!ApiClient.isValidUserData(me)) {
+        await _forceReturnToLogin(
+          'ユーザー情報を読み込めなかったため、ログイン画面に戻りました。再度ログインしてください。',
+        );
+        return;
+      }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('cached_me', jsonEncode(me));
+      await prefs.setString('cached_user_oshis', jsonEncode(oshis));
+      await prefs.setInt(
+        'active_oshi_group_id',
+        oshis.isEmpty
+            ? 0
+            : ((oshis.first['group_id'] as num?)?.toInt() ?? groupId),
+      );
+      if (!mounted) return;
+      setState(() {
+        _me = me;
+        _userOshis = oshis;
+        _groups = <dynamic>[
+          ..._groups,
+          if (!(_groups as List<dynamic>).any(
+            (group) =>
+                (group as Map)['id'] == groupId,
+          ))
+            selected,
+        ];
+        _activeOshi = oshis.isEmpty ? null : oshis.first;
+        _selectedOnboardingGroup = null;
+        _tabIndex = 1;
+        _hasLoadedOshis = true;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '推しグループの設定に失敗しました。${error.toString().replaceFirst('Exception: ', '')}',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isOnboardingSubmitting = false);
+    }
+  }
+
+  Widget _buildOshiOnboardingScreen() {
+    final background = _isDarkMode
+        ? const Color(0xFF080B16)
+        : const Color(0xFFFFFFFF);
+    final surface =
+        _isDarkMode ? const Color(0xFF11172B) : const Color(0xFFFFFFFF);
+    final primary =
+        _isDarkMode ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A);
+    final secondary =
+        _isDarkMode ? const Color(0xFFCBD5E1) : const Color(0xFF475569);
+    final border =
+        _isDarkMode ? const Color(0xFF334155) : const Color(0xFFCBD5E1);
+    final selected = _selectedOnboardingGroup;
+
+    Widget photoItem(JsonMap group) {
+      final name = group['name']?.toString() ?? '';
+      final iconUrl = group['icon_url']?.toString() ?? '';
+      final isSelected = selected != null &&
+          ((selected['id'] != null && selected['id'] == group['id']) ||
+              (selected['name']?.toString() == name));
+      return GestureDetector(
+        onTap: () => setState(() => _selectedOnboardingGroup = group),
+        child: SizedBox(
+          width: 76,
+          height: 104,
+          child: Column(
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 76,
+                    height: 76,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: isSelected
+                          ? Border.all(color: _themeColor, width: 3)
+                          : Border.all(color: Colors.transparent, width: 3),
+                      boxShadow: isSelected
+                          ? [
+                              BoxShadow(
+                                color: _themeColor.withValues(alpha: 0.42),
+                                blurRadius: 14,
+                                spreadRadius: 1,
+                              ),
+                            ]
+                          : null,
+                    ),
+                    padding: const EdgeInsets.all(2),
+                    child: ClipOval(
+                      child: iconUrl.isNotEmpty
+                          ? Image.network(
+                              iconUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      _themeColor,
+                                      _themeColor.withValues(alpha: 0.55),
+                                    ],
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  name.isEmpty
+                                      ? '?'
+                                      : String.fromCharCode(name.runes.first),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    _themeColor,
+                                    _themeColor.withValues(alpha: 0.55),
+                                  ],
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                name.isEmpty ? '?' : String.fromCharCode(name.runes.first),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                    ),
+                  ),
+                  if (isSelected)
+                    Positioned(
+                      right: -2,
+                      top: 0,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: _themeColor,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: background, width: 2),
+                        ),
+                        child: const Icon(
+                          Icons.check,
+                          size: 14,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              SizedBox(
+                width: 76,
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: primary,
+                    fontSize: 12,
+                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      resizeToAvoidBottomInset: true,
+      backgroundColor: background,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 12, 0),
+              child: Row(
+                children: [
+                  const SizedBox(width: 8),
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: _showOnboardingLogoutDialog,
+                    icon: const Icon(Icons.logout, size: 17),
+                    label: const Text('ログアウト'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: secondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '推しグループを選ぼう',
+                    style: TextStyle(
+                      color: primary,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'まずは1つ選んで推しマップをはじめましょう',
+                    style: TextStyle(color: secondary, fontSize: 13),
+                  ),
+                  const SizedBox(height: 18),
+                  TextField(
+                    controller: _onboardingSearchController,
+                    onChanged: _onOnboardingSearchChanged,
+                    style: TextStyle(color: primary),
+                    decoration: InputDecoration(
+                      hintText: 'グループ名を検索...',
+                      hintStyle: TextStyle(color: secondary),
+                      filled: true,
+                      fillColor: surface,
+                      prefixIcon: Icon(Icons.search, color: secondary),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(28),
+                        borderSide: BorderSide(color: border),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(28),
+                        borderSide: BorderSide(color: _themeColor, width: 2),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                child: Center(
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 18,
+                    runSpacing: 12,
+                    children: _onboardingDisplayedGroups
+                        .map(photoItem)
+                        .toList(),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                10,
+                20,
+                12 + MediaQuery.viewPaddingOf(context).bottom,
+              ),
+              child: SizedBox(
+                height: 52,
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: selected == null || _isOnboardingSubmitting
+                      ? null
+                      : _completeOnboarding,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _themeColor,
+                    disabledBackgroundColor: _themeColor.withValues(alpha: 0.28),
+                    foregroundColor: Colors.white,
+                    disabledForegroundColor:
+                        _isDarkMode ? const Color(0xFF94A3B8) : Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: _isOnboardingSubmitting
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text(
+                          'このグループで始める',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   static const _expenseCategories = ['チケット', 'グッズ', '遠征・交通', 'カフェ・コラボ', 'その他'];
@@ -1704,22 +2167,31 @@ class _OshiMapAppState extends State<OshiMapApp> {
         ],
       ),
       home: _isLoggedIn && ApiClient.isValidUserData(_me)
-          ? MainHomeScreen(
-              api: _api,
-              themeColor: _themeColor,
-              isDarkMode: _isDarkMode,
-              onDarkModeChanged: (value) async {
-                final prefs = await SharedPreferences.getInstance();
-                await prefs.setBool('is_dark_mode', value);
-                setState(() => _isDarkMode = value);
-              },
-              onThemeColorChanged: _updateThemeColor,
-              onLogout: () async {
-                await _api.clearToken();
-                setState(() => _isLoggedIn = false);
-              },
-              onUserInfoUnavailable: _forceReturnToLogin,
-            )
+          ? (_hasLoadedOshis && _userOshis.isEmpty
+              ? _buildOshiOnboardingScreen()
+              : MainHomeScreen(
+                  api: _api,
+                  themeColor: _themeColor,
+                  isDarkMode: _isDarkMode,
+                  onDarkModeChanged: (value) async {
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setBool('is_dark_mode', value);
+                    setState(() => _isDarkMode = value);
+                  },
+                  onThemeColorChanged: _updateThemeColor,
+                  onLogout: () async {
+                    await _api.clearToken();
+                    setState(() => _isLoggedIn = false);
+                  },
+                  onUserInfoUnavailable: _forceReturnToLogin,
+                  onOshisChanged: (oshis) {
+                    if (!mounted) return;
+                    setState(() {
+                      _userOshis = oshis;
+                      _hasLoadedOshis = true;
+                    });
+                  },
+                ))
           : AuthScreen(api: _api, onAuthenticated: _bootstrapStartup),
     );
   }
@@ -2239,6 +2711,7 @@ class MainHomeScreen extends StatefulWidget {
   final ValueChanged<bool> onDarkModeChanged;
   final VoidCallback onLogout;
   final Future<void> Function(String message) onUserInfoUnavailable;
+  final ValueChanged<List<JsonMap>> onOshisChanged;
 
   const MainHomeScreen({
     super.key,
@@ -2249,6 +2722,7 @@ class MainHomeScreen extends StatefulWidget {
     required this.onDarkModeChanged,
     required this.onLogout,
     required this.onUserInfoUnavailable,
+    required this.onOshisChanged,
   });
 
   @override
@@ -2855,6 +3329,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         _homeLat = (me['home_latitude'] as num?)?.toDouble();
         _homeLng = (me['home_longitude'] as num?)?.toDouble();
       });
+      widget.onOshisChanged(oshis.cast<JsonMap>());
       final appTheme = me['app_theme_color']?.toString();
       if (appTheme != null && appTheme.isNotEmpty) {
         widget.onThemeColorChanged(hexToColor(appTheme));
@@ -2925,6 +3400,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       }
     }
     setState(() => _userOshis = oshis);
+    widget.onOshisChanged(oshis);
     _selectOshi(selected ?? (oshis.isEmpty ? null : oshis.first));
     await _loadPinsAndRankings();
   }
