@@ -174,6 +174,9 @@ class _OshiMapAppState extends State<OshiMapApp> {
   JsonMap? _selectedOnboardingGroup;
   List<JsonMap> _onboardingInitialGroups = [];
   List<JsonMap> _onboardingDisplayedGroups = [];
+  final Map<String, String> _onboardingPhotoCache = {};
+  final Set<String> _onboardingPhotoRequests = {};
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   final TextEditingController _onboardingSearchController =
       TextEditingController();
   Timer? _onboardingSearchDebounce;
@@ -283,6 +286,8 @@ class _OshiMapAppState extends State<OshiMapApp> {
     if (_isForcingLogout) return;
     _isForcingLogout = true;
     _bootstrapTimer?.cancel();
+    _onboardingSearchDebounce?.cancel();
+    _onboardingSearchRequestSeq++;
     try {
       await _api.clearAuthSessionCache();
       if (!mounted) return;
@@ -306,12 +311,13 @@ class _OshiMapAppState extends State<OshiMapApp> {
         _onboardingInitialGroups = [];
         _onboardingDisplayedGroups = [];
         _onboardingSearchController.clear();
-        _activeOshi = null;
         _maxOshiSlots = 0;
         _tabIndex = 1;
         _oshiActivityTab = 0;
         _expenseFilterGroupId = null;
         _wallpaper = 'default';
+        _onboardingPhotoCache.clear();
+        _onboardingPhotoRequests.clear();
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -429,30 +435,76 @@ class _OshiMapAppState extends State<OshiMapApp> {
     }).toList();
     setState(() => _onboardingDisplayedGroups = local);
     final requestSeq = ++_onboardingSearchRequestSeq;
-    _onboardingSearchDebounce = Timer(const Duration(milliseconds: 250), () async {
-      try {
-        final results = await _api.searchRealOshiGroups(query);
-        if (!mounted || requestSeq != _onboardingSearchRequestSeq) return;
-        setState(() => _onboardingDisplayedGroups = results);
-      } catch (_) {
-        if (!mounted || requestSeq != _onboardingSearchRequestSeq) return;
+    _onboardingSearchDebounce = Timer(
+      const Duration(milliseconds: 250),
+      () async {
+        try {
+          final results = await _api.searchRealOshiGroups(query);
+          if (!mounted || requestSeq != _onboardingSearchRequestSeq) return;
+          setState(() => _onboardingDisplayedGroups = results);
+        } catch (_) {
+          if (!mounted || requestSeq != _onboardingSearchRequestSeq) return;
+        }
+      },
+    );
+  }
+
+  Future<void> _resolveOnboardingGroupPhoto(JsonMap group) async {
+    final name = group['name']?.toString().trim() ?? '';
+    if (name.isEmpty) return;
+    final cacheKey = name.toLowerCase();
+    if (_onboardingPhotoCache.containsKey(cacheKey) ||
+        _onboardingPhotoRequests.contains(cacheKey)) {
+      return;
+    }
+    _onboardingPhotoRequests.add(cacheKey);
+    try {
+      final candidates = await _api.searchRealOshiGroups(name);
+      JsonMap? match;
+      for (final candidate in candidates) {
+        final candidateName =
+            candidate['name']?.toString().trim().toLowerCase() ?? '';
+        if (candidateName == cacheKey) {
+          match = candidate;
+          break;
+        }
       }
-    });
+      if (match == null) {
+        for (final candidate in candidates) {
+          final candidateName =
+              candidate['name']?.toString().trim().toLowerCase() ?? '';
+          if (candidateName.isNotEmpty &&
+              (candidateName.contains(cacheKey) ||
+                  cacheKey.contains(candidateName))) {
+            match = candidate;
+            break;
+          }
+        }
+      }
+      final rawUrl = match?['icon_url']?.toString();
+      final photoUrl = _api.resolveImageUrl(rawUrl);
+      if (!mounted || photoUrl.isEmpty) return;
+      group['icon_url'] = photoUrl;
+      _onboardingPhotoCache[cacheKey] = photoUrl;
+      setState(() {});
+    } catch (_) {
+    } finally {
+      _onboardingPhotoRequests.remove(cacheKey);
+    }
   }
 
   Future<void> _showOnboardingLogoutDialog() async {
+    final dialogContext = _navigatorKey.currentContext ?? context;
     final confirmed = await showDialog<bool>(
-      context: context,
+      context: dialogContext,
       builder: (ctx) => AlertDialog(
         scrollable: true,
-        backgroundColor:
-            _isDarkMode ? const Color(0xFF11172B) : const Color(0xFFFFFFFF),
+        backgroundColor: _isDarkMode
+            ? const Color(0xFF11172B)
+            : const Color(0xFFFFFFFF),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(
-            color: _themeColor.withValues(alpha: 0.6),
-            width: 2,
-          ),
+          side: BorderSide(color: _themeColor.withValues(alpha: 0.6), width: 2),
         ),
         icon: CircleAvatar(
           backgroundColor: _themeColor.withValues(alpha: 0.16),
@@ -486,16 +538,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
       ),
     );
     if (confirmed == true) {
-      await _api.clearToken();
-      if (!mounted) return;
-      setState(() {
-        _isLoggedIn = false;
-        _hasLoadedOshis = false;
-        _me = null;
-        _activeOshi = null;
-        _userOshis = [];
-        _selectedOnboardingGroup = null;
-      });
+      await _forceReturnToLogin('ログアウトしました');
     }
   }
 
@@ -519,11 +562,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
       final today = DateTime.now();
       final startedAt =
           '${today.year.toString().padLeft(4, '0')}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
-      await _api.addUserOshi(
-        groupId,
-        startedAt: startedAt,
-        isPrimary: true,
-      );
+      await _api.addUserOshi(groupId, startedAt: startedAt, isPrimary: true);
       final oshis = (await _api.getUserOshis())
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
@@ -552,8 +591,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
         _groups = <dynamic>[
           ..._groups,
           if (!(_groups as List<dynamic>).any(
-            (group) =>
-                (group as Map)['id'] == groupId,
+            (group) => (group as Map)['id'] == groupId,
           ))
             selected,
         ];
@@ -580,20 +618,32 @@ class _OshiMapAppState extends State<OshiMapApp> {
     final background = _isDarkMode
         ? const Color(0xFF080B16)
         : const Color(0xFFFFFFFF);
-    final surface =
-        _isDarkMode ? const Color(0xFF11172B) : const Color(0xFFFFFFFF);
-    final primary =
-        _isDarkMode ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A);
-    final secondary =
-        _isDarkMode ? const Color(0xFFCBD5E1) : const Color(0xFF475569);
-    final border =
-        _isDarkMode ? const Color(0xFF334155) : const Color(0xFFCBD5E1);
+    final surface = _isDarkMode
+        ? const Color(0xFF11172B)
+        : const Color(0xFFFFFFFF);
+    final primary = _isDarkMode
+        ? const Color(0xFFF8FAFC)
+        : const Color(0xFF0F172A);
+    final secondary = _isDarkMode
+        ? const Color(0xFFCBD5E1)
+        : const Color(0xFF475569);
+    final border = _isDarkMode
+        ? const Color(0xFF334155)
+        : const Color(0xFFCBD5E1);
     final selected = _selectedOnboardingGroup;
 
     Widget photoItem(JsonMap group) {
       final name = group['name']?.toString() ?? '';
-      final iconUrl = group['icon_url']?.toString() ?? '';
-      final isSelected = selected != null &&
+      final cacheKey = name.trim().toLowerCase();
+      var iconUrl =
+          _onboardingPhotoCache[cacheKey] ??
+          _api.resolveImageUrl(group['icon_url']?.toString());
+      if (iconUrl.isEmpty) {
+        iconUrl = '';
+        _resolveOnboardingGroupPhoto(group);
+      }
+      final isSelected =
+          selected != null &&
           ((selected['id'] != null && selected['id'] == group['id']) ||
               (selected['name']?.toString() == name));
       return GestureDetector(
@@ -629,6 +679,8 @@ class _OshiMapAppState extends State<OshiMapApp> {
                       child: iconUrl.isNotEmpty
                           ? Image.network(
                               iconUrl,
+                              width: 76,
+                              height: 76,
                               fit: BoxFit.cover,
                               errorBuilder: (_, __, ___) => Container(
                                 decoration: BoxDecoration(
@@ -663,7 +715,9 @@ class _OshiMapAppState extends State<OshiMapApp> {
                               ),
                               alignment: Alignment.center,
                               child: Text(
-                                name.isEmpty ? '?' : String.fromCharCode(name.runes.first),
+                                name.isEmpty
+                                    ? '?'
+                                    : String.fromCharCode(name.runes.first),
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 28,
@@ -733,6 +787,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
                     label: const Text('ログアウト'),
                     style: TextButton.styleFrom(
                       foregroundColor: secondary,
+                      minimumSize: const Size(48, 40),
                     ),
                   ),
                 ],
@@ -815,10 +870,13 @@ class _OshiMapAppState extends State<OshiMapApp> {
                       : _completeOnboarding,
                   style: FilledButton.styleFrom(
                     backgroundColor: _themeColor,
-                    disabledBackgroundColor: _themeColor.withValues(alpha: 0.28),
+                    disabledBackgroundColor: _themeColor.withValues(
+                      alpha: 0.28,
+                    ),
                     foregroundColor: Colors.white,
-                    disabledForegroundColor:
-                        _isDarkMode ? const Color(0xFF94A3B8) : Colors.white,
+                    disabledForegroundColor: _isDarkMode
+                        ? const Color(0xFF94A3B8)
+                        : Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),
@@ -1982,6 +2040,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
           : const Color(0xFFF4F6FB);
       final foreground = _isDarkMode ? Colors.white : const Color(0xFF1E293B);
       return MaterialApp(
+        navigatorKey: _navigatorKey,
         debugShowCheckedModeBanner: false,
         themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
         theme: ThemeData(
@@ -2052,6 +2111,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
     }
 
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       title: '推しマップ',
       debugShowCheckedModeBanner: false,
       themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
@@ -2178,37 +2238,37 @@ class _OshiMapAppState extends State<OshiMapApp> {
       home: !_isLoggedIn || !ApiClient.isValidUserData(_me)
           ? AuthScreen(api: _api, onAuthenticated: _bootstrapStartup)
           : (_hasLoadedOshis && _userOshis.isEmpty
-              ? _buildOshiOnboardingScreen()
-              : MainHomeScreen(
-                  api: _api,
-                  themeColor: _themeColor,
-                  isDarkMode: _isDarkMode,
-                  onDarkModeChanged: (value) async {
-                    final prefs = await SharedPreferences.getInstance();
-                    await prefs.setBool('is_dark_mode', value);
-                    setState(() => _isDarkMode = value);
-                  },
-                  onThemeColorChanged: _updateThemeColor,
-                  onLogout: () async {
-                    await _api.clearToken();
-                    setState(() {
-                      _isLoggedIn = false;
-                      _hasLoadedOshis = false;
-                      _me = null;
-                      _activeOshi = null;
-                      _userOshis = [];
-                    });
-                  },
-                  onUserInfoUnavailable: _forceReturnToLogin,
-                  onOshisChanged: (oshis) {
-                    if (!mounted) return;
-                    setState(() {
-                      _userOshis = oshis;
-                      _activeOshi = oshis.isEmpty ? null : _activeOshi;
-                      _hasLoadedOshis = true;
-                    });
-                  },
-                )),
+                ? _buildOshiOnboardingScreen()
+                : MainHomeScreen(
+                    api: _api,
+                    themeColor: _themeColor,
+                    isDarkMode: _isDarkMode,
+                    onDarkModeChanged: (value) async {
+                      final prefs = await SharedPreferences.getInstance();
+                      await prefs.setBool('is_dark_mode', value);
+                      setState(() => _isDarkMode = value);
+                    },
+                    onThemeColorChanged: _updateThemeColor,
+                    onLogout: () async {
+                      await _api.clearToken();
+                      setState(() {
+                        _isLoggedIn = false;
+                        _hasLoadedOshis = false;
+                        _me = null;
+                        _activeOshi = null;
+                        _userOshis = [];
+                      });
+                    },
+                    onUserInfoUnavailable: _forceReturnToLogin,
+                    onOshisChanged: (oshis) {
+                      if (!mounted) return;
+                      setState(() {
+                        _userOshis = oshis;
+                        _activeOshi = oshis.isEmpty ? null : _activeOshi;
+                        _hasLoadedOshis = true;
+                      });
+                    },
+                  )),
     );
   }
 }

@@ -114,6 +114,19 @@ class ApiClient {
     await prefs.remove('active_oshi_group_id');
   }
 
+  String resolveImageUrl(String? rawUrl) {
+    var url = rawUrl?.trim() ?? '';
+    if (url.isEmpty) return '';
+    if (url.startsWith('//')) url = 'https:$url';
+    if (url.startsWith('http://')) url = 'https://${url.substring(7)}';
+    if (url.startsWith('https://')) return url;
+    final uri = Uri.parse(baseUrl);
+    final origin =
+        '${uri.scheme}://${uri.host}${uri.hasPort ? ':${uri.port}' : ''}';
+    if (url.startsWith('/')) return '$origin$url';
+    return '$origin/$url';
+  }
+
   Future<void> warmupHealth() async {
     final origin = baseUrl.replaceFirst(RegExp(r'/api/v1$'), '');
     final uri = Uri.parse('$origin/health');
