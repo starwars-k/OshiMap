@@ -231,9 +231,16 @@ class ApiClient {
       headers: await _headers(auth: true),
       body: jsonEncode({'name': name, 'summary': summary ?? ''}),
     );
-    final data = jsonDecode(utf8.decode(res.bodyBytes)) as JsonMap;
+    JsonMap data = <String, dynamic>{};
+    try {
+      final decoded = jsonDecode(utf8.decode(res.bodyBytes));
+      if (decoded is Map) data = Map<String, dynamic>.from(decoded);
+    } catch (_) {}
     if (res.statusCode == 200 || res.statusCode == 201) return data;
-    throw Exception(data['error'] ?? 'グループの作成に失敗しました');
+    final message = data['error']?.toString().trim();
+    throw Exception(
+      'HTTP ${res.statusCode}: ${message?.isNotEmpty == true ? message : 'グループの作成に失敗しました'}',
+    );
   }
 
   Future<HeaderMap> _headers({bool auth = false}) async {
@@ -402,8 +409,15 @@ class ApiClient {
       }),
     );
     if (res.statusCode != 201) {
-      final data = jsonDecode(res.body) as JsonMap;
-      throw Exception(data['error'] ?? 'Failed to register oshi');
+      JsonMap data = <String, dynamic>{};
+      try {
+        final decoded = jsonDecode(utf8.decode(res.bodyBytes));
+        if (decoded is Map) data = Map<String, dynamic>.from(decoded);
+      } catch (_) {}
+      final message = data['error']?.toString().trim();
+      throw Exception(
+        'HTTP ${res.statusCode}: ${message?.isNotEmpty == true ? message : '推しグループの登録に失敗しました'}',
+      );
     }
   }
 

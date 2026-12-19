@@ -588,6 +588,10 @@ class _OshiMapAppState extends State<OshiMapApp> {
     ];
     for (final value in candidates) {
       if (value is num && value.toInt() > 0) return value.toInt();
+      if (value is String) {
+        final parsed = int.tryParse(value.trim());
+        if (parsed != null && parsed > 0) return parsed;
+      }
     }
     return 0;
   }
@@ -625,9 +629,8 @@ class _OshiMapAppState extends State<OshiMapApp> {
         'name': name,
         'summary': rawSelected['summary']?.toString().trim() ?? '',
         'icon_url': rawSelected['icon_url']?.toString(),
-        'id': (rawSelected['id'] is num &&
-                (rawSelected['id'] as num).toInt() > 0)
-            ? (rawSelected['id'] as num).toInt()
+        'id': _positiveIdFromJsonMap(rawSelected) > 0
+            ? _positiveIdFromJsonMap(rawSelected)
             : null,
       };
       int groupId = (selected['id'] as num?)?.toInt() ?? 0;
@@ -637,7 +640,9 @@ class _OshiMapAppState extends State<OshiMapApp> {
           if (group is Map &&
               group['name']?.toString().trim().toLowerCase() ==
                   name.toLowerCase()) {
-            final existingId = (group['id'] as num?)?.toInt() ?? 0;
+            final existingId = _positiveIdFromJsonMap(
+              Map<String, dynamic>.from(group),
+            );
             if (existingId > 0) {
               groupId = existingId;
               break;
@@ -646,6 +651,70 @@ class _OshiMapAppState extends State<OshiMapApp> {
         }
       }
       if (groupId <= 0) {
+        try {
+          final fetchedGroups = await _api.getGroups();
+          for (final group in fetchedGroups) {
+            if (group is Map &&
+                group['name']?.toString().trim().toLowerCase() ==
+                    name.toLowerCase()) {
+              final existingId = _positiveIdFromJsonMap(
+                Map<String, dynamic>.from(group),
+              );
+              if (existingId > 0) {
+                groupId = existingId;
+                break;
+              }
+            }
+          }
+        } catch (error) {
+          debugPrint('Onboarding group list fetch failed: $error');
+        }
+      }
+      if (groupId <= 0) {
+        try {
+          final created = await _api.createRealOshiGroup(
+            name: name,
+            summary: selected['summary']?.toString(),
+          );
+          groupId = _positiveIdFromJsonMap(created);
+          if (groupId <= 0) {
+            throw Exception('グループIDを取得できませんでした');
+          }
+          selected['id'] = groupId;
+        } catch (error) {
+          final isAlreadyExists =
+              _isRecoverableDuplicateOshi(error) ||
+              error.toString().toLowerCase().contains('already exists');
+          if (!isAlreadyExists) rethrow;
+
+          final fetchedGroups = await _api.getGroups();
+          for (final group in fetchedGroups) {
+            if (group is Map &&
+                group['name']?.toString().trim().toLowerCase() ==
+                    name.toLowerCase()) {
+              final existingId = _positiveIdFromJsonMap(
+                Map<String, dynamic>.from(group),
+              );
+              if (existingId > 0) {
+                groupId = existingId;
+                selected['id'] = existingId;
+                break;
+              }
+            }
+          }
+          if (groupId <= 0) {
+            throw Exception(
+              'グループは既に存在しますが、再取得した一覧からIDを取得できませんでした',
+            );
+          }
+        }
+      }
+      if (groupId <= 0) {
+        throw Exception('有効なグループIDを取得できませんでした');
+      }
+
+      if (selected['summary']?.toString().trim().isEmpty != false ||
+          selected['icon_url']?.toString().trim().isEmpty != false) {
         final backendCandidates = await _api.searchRealOshiGroups(name);
         for (final candidate in backendCandidates) {
           if (candidate['name']?.toString().trim().toLowerCase() ==
@@ -663,15 +732,6 @@ class _OshiMapAppState extends State<OshiMapApp> {
             }
           }
         }
-      }
-      if (groupId <= 0) {
-        final created = await _api.createRealOshiGroup(
-          name: name,
-          summary: selected['summary']?.toString(),
-        );
-        groupId = _positiveIdFromJsonMap(created);
-        if (groupId <= 0) throw Exception('グループIDを取得できませんでした');
-        selected['id'] = groupId;
       }
 
       final now = DateTime.now();
@@ -774,6 +834,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
+            behavior: SnackBarBehavior.floating,
             duration: const Duration(seconds: 6),
             content: Text(
               '推しグループの設定に失敗しました: $message',
