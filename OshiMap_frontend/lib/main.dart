@@ -166,6 +166,33 @@ class OshiMapApp extends StatefulWidget {
 }
 
 class _OshiMapAppState extends State<OshiMapApp> {
+  static const List<String> _onboardingPresetNames = [
+    'FRUITS ZIPPER',
+    'CANDY TUNE',
+    'SWEET STEADY',
+    'CUTIE STREET',
+    'Mrs. GREEN APPLE',
+    'RADWIMPS',
+    'SEKAI NO OWARI',
+    'Official髭男dism',
+    'King Gnu',
+    'back number',
+    'YOASOBI',
+    'BUMP OF CHICKEN',
+    'ONE OK ROCK',
+    '米津玄師',
+    'Ado',
+    'あいみょん',
+    'Vaundy',
+    '藤井風',
+    '優里',
+    '乃木坂46',
+    '櫻坂46',
+    '日向坂46',
+    'NiziU',
+    'Snow Man',
+  ];
+
   final ApiClient _api = ApiClient();
   bool _isLoggedIn = false;
   bool _loading = true;
@@ -373,13 +400,15 @@ class _OshiMapAppState extends State<OshiMapApp> {
       if (appTheme != null && appTheme.isNotEmpty)
         _updateThemeColor(hexToColor(appTheme));
       if (!mounted) return;
+      final mergedOnboardingGroups =
+          _mergeOnboardingPresetGroups(groups);
       setState(() {
         _me = me;
         _userOshis = oshis;
         _activeOshi = oshis.isEmpty ? null : oshis.first;
         _groups = results[2] as List<dynamic>;
-        _onboardingInitialGroups = groups;
-        _onboardingDisplayedGroups = groups;
+        _onboardingInitialGroups = mergedOnboardingGroups;
+        _onboardingDisplayedGroups = mergedOnboardingGroups;
         _hasLoadedOshis = true;
         _isLoggedIn = true;
         _loading = false;
@@ -417,6 +446,28 @@ class _OshiMapAppState extends State<OshiMapApp> {
     setState(() => _themeColor = color);
   }
 
+  List<JsonMap> _mergeOnboardingPresetGroups(List<JsonMap> groups) {
+    final merged = <JsonMap>[];
+    final names = <String>{};
+
+    for (final group in groups) {
+      final name = group['name']?.toString().trim() ?? '';
+      final key = name.toLowerCase();
+      if (name.isNotEmpty && names.add(key)) {
+        merged.add(group);
+      }
+    }
+
+    for (final presetName in _onboardingPresetNames) {
+      final key = presetName.toLowerCase();
+      if (!names.contains(key)) {
+        names.add(key);
+        merged.add(<String, dynamic>{'name': presetName, 'id': null});
+      }
+    }
+    return merged;
+  }
+
   void _onOnboardingSearchChanged(String value) {
     _onboardingSearchDebounce?.cancel();
     final query = value.trim();
@@ -441,7 +492,12 @@ class _OshiMapAppState extends State<OshiMapApp> {
         try {
           final results = await _api.searchRealOshiGroups(query);
           if (!mounted || requestSeq != _onboardingSearchRequestSeq) return;
-          setState(() => _onboardingDisplayedGroups = results);
+          setState(
+            () => _onboardingDisplayedGroups =
+                _mergeOnboardingPresetGroups(
+                  <JsonMap>[...local, ...results],
+                ),
+          );
         } catch (_) {
           if (!mounted || requestSeq != _onboardingSearchRequestSeq) return;
         }
@@ -490,55 +546,6 @@ class _OshiMapAppState extends State<OshiMapApp> {
     } catch (_) {
     } finally {
       _onboardingPhotoRequests.remove(cacheKey);
-    }
-  }
-
-  Future<void> _showOnboardingLogoutDialog() async {
-    final dialogContext = _navigatorKey.currentContext ?? context;
-    final confirmed = await showDialog<bool>(
-      context: dialogContext,
-      builder: (ctx) => AlertDialog(
-        scrollable: true,
-        backgroundColor: _isDarkMode
-            ? const Color(0xFF11172B)
-            : const Color(0xFFFFFFFF),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: _themeColor.withValues(alpha: 0.6), width: 2),
-        ),
-        icon: CircleAvatar(
-          backgroundColor: _themeColor.withValues(alpha: 0.16),
-          foregroundColor: _themeColor,
-          child: const Icon(Icons.logout),
-        ),
-        titleTextStyle: TextStyle(
-          color: _isDarkMode
-              ? const Color(0xFFF8FAFC)
-              : const Color(0xFF0F172A),
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
-        ),
-        contentTextStyle: TextStyle(
-          color: _isDarkMode
-              ? const Color(0xFFCBD5E1)
-              : const Color(0xFF475569),
-        ),
-        title: const Text('ログアウトしますか？'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('キャンセル'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: _themeColor),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('ログアウト'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) {
-      await _forceReturnToLogin('ログアウトしました');
     }
   }
 
@@ -775,24 +782,6 @@ class _OshiMapAppState extends State<OshiMapApp> {
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 12, 0),
-              child: Row(
-                children: [
-                  const SizedBox(width: 8),
-                  const Spacer(),
-                  TextButton.icon(
-                    onPressed: _showOnboardingLogoutDialog,
-                    icon: const Icon(Icons.logout, size: 17),
-                    label: const Text('ログアウト'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: secondary,
-                      minimumSize: const Size(48, 40),
-                    ),
-                  ),
-                ],
-              ),
-            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
               child: Column(
