@@ -576,20 +576,62 @@ class _OshiMapAppState extends State<OshiMapApp> {
     }
   }
 
+  int _positiveIdFromJsonMap(Map<String, dynamic> data) {
+    final candidates = <Object?>[
+      data['id'],
+      data['group_id'],
+      if (data['data'] is Map) (data['data'] as Map)['id'],
+      if (data['data'] is Map) (data['data'] as Map)['group_id'],
+      if (data['group'] is Map) (data['group'] as Map)['id'],
+      if (data['data'] is Map && (data['data'] as Map)['group'] is Map)
+        ((data['data'] as Map)['group'] as Map)['id'],
+    ];
+    for (final value in candidates) {
+      if (value is num && value.toInt() > 0) return value.toInt();
+    }
+    return 0;
+  }
+
+  bool _isRecoverableDuplicateOshi(Object error) {
+    final message = error.toString().toLowerCase();
+    return message.contains('409') ||
+        message.contains('conflict') ||
+        message.contains('duplicate') ||
+        message.contains('already') ||
+        message.contains('既に') ||
+        message.contains('登録済');
+  }
+
   Future<void> _completeOnboarding() async {
-    if (_isOnboardingSubmitting || _selectedOnboardingGroup == null) return;
+    if (_isOnboardingSubmitting) return;
+    if (_selectedOnboardingGroup == null) {
+      const message = 'グループが選択されていません';
+      debugPrint('Onboarding submission failed: $message');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text(message)),
+        );
+      }
+      return;
+    }
+
     setState(() => _isOnboardingSubmitting = true);
     try {
       final rawSelected = _selectedOnboardingGroup!;
       final name = rawSelected['name']?.toString().trim() ?? '';
       if (name.isEmpty) throw Exception('グループ名を取得できませんでした');
+
       final selected = <String, dynamic>{
         'name': name,
         'summary': rawSelected['summary']?.toString().trim() ?? '',
         'icon_url': rawSelected['icon_url']?.toString(),
-        'id': (rawSelected['id'] as num?)?.toInt(),
+        'id': (rawSelected['id'] is num &&
+                (rawSelected['id'] as num).toInt() > 0)
+            ? (rawSelected['id'] as num).toInt()
+            : null,
       };
       int groupId = (selected['id'] as num?)?.toInt() ?? 0;
+
       if (groupId <= 0) {
         for (final group in _groups) {
           if (group is Map &&
@@ -604,66 +646,140 @@ class _OshiMapAppState extends State<OshiMapApp> {
         }
       }
       if (groupId <= 0) {
+        final backendCandidates = await _api.searchRealOshiGroups(name);
+        for (final candidate in backendCandidates) {
+          if (candidate['name']?.toString().trim().toLowerCase() ==
+              name.toLowerCase()) {
+            final existingId = _positiveIdFromJsonMap(candidate);
+            if (existingId > 0) {
+              groupId = existingId;
+              selected['id'] = existingId;
+              selected['summary'] =
+                  candidate['summary']?.toString().trim() ??
+                      selected['summary'];
+              selected['icon_url'] =
+                  candidate['icon_url']?.toString() ?? selected['icon_url'];
+              break;
+            }
+          }
+        }
+      }
+      if (groupId <= 0) {
         final created = await _api.createRealOshiGroup(
           name: name,
           summary: selected['summary']?.toString(),
         );
-        groupId = (created['id'] as num?)?.toInt() ?? 0;
-        if (groupId <= 0) {
-          throw Exception('グループIDを取得できませんでした');
-        }
+        groupId = _positiveIdFromJsonMap(created);
+        if (groupId <= 0) throw Exception('グループIDを取得できませんでした');
         selected['id'] = groupId;
       }
-      final today = DateTime.now();
+
+      final now = DateTime.now();
       final startedAt =
-          '${today.year.toString().padLeft(4, '0')}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
-      await _api.addUserOshi(groupId, startedAt: startedAt, isPrimary: true);
-      final oshis = (await _api.getUserOshis())
+          '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+
+      var fetchedOshis = (await _api.getUserOshis())
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
           .cast<JsonMap>()
           .toList();
-      final me = await _api.getMe();
-      if (!ApiClient.isValidUserData(me)) {
-        await _forceReturnToLogin(
-          'ユーザー情報を読み込めなかったため、ログイン画面に戻りました。再度ログインしてください。',
-        );
-        return;
-      }
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('cached_me', jsonEncode(me));
-      await prefs.setString('cached_user_oshis', jsonEncode(oshis));
-      await prefs.setInt(
-        'active_oshi_group_id',
-        oshis.isEmpty
-            ? 0
-            : ((oshis.first['group_id'] as num?)?.toInt() ?? groupId),
+      var alreadyRegistered = fetchedOshis.any(
+        (oshi) => (oshi['group_id'] as num?)?.toInt() == groupId,
       );
+
+      if (!alreadyRegistered) {
+        try {
+          await _api.addUserOshi(
+            groupId,
+            startedAt: startedAt,
+            isPrimary: true,
+          );
+        } catch (error) {
+          if (_isRecoverableDuplicateOshi(error)) {
+            alreadyRegistered = true;
+          } else {
+            rethrow;
+          }
+        }
+      }
+
+      final refreshed = (await _api.getUserOshis())
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .cast<JsonMap>()
+          .toList();
+      if (refreshed.isNotEmpty) fetchedOshis = refreshed;
+
+      JsonMap? activeOshiGroup;
+      for (final oshi in fetchedOshis) {
+        if ((oshi['group_id'] as num?)?.toInt() == groupId) {
+          activeOshiGroup = oshi;
+          break;
+        }
+      }
+      activeOshiGroup ??= <String, dynamic>{
+        'group_id': groupId,
+        'group_name': name,
+        'started_at': startedAt,
+        'is_primary': true,
+      };
+
+      fetchedOshis.removeWhere(
+        (oshi) => (oshi['group_id'] as num?)?.toInt() == groupId,
+      );
+      fetchedOshis.insert(0, activeOshiGroup);
+
+      final me = await _api.getMe();
+      if (!ApiClient.isValidUserData(me) && _me == null) {
+        throw Exception(
+          'ユーザー情報を読み込めませんでした（HTTP 401 またはセッション切れ）',
+        );
+      }
+      final cacheMe = ApiClient.isValidUserData(me) ? me : _me;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('cached_me', jsonEncode(cacheMe));
+      await prefs.setString(
+        'cached_user_oshis',
+        jsonEncode(fetchedOshis),
+      );
+      await prefs.setInt('active_oshi_group_id', groupId);
+
       if (!mounted) return;
       setState(() {
-        _me = me;
-        _userOshis = oshis;
+        if (cacheMe != null) _me = cacheMe;
+        _userOshis = fetchedOshis;
         _groups = <dynamic>[
           ..._groups,
           if (!(_groups as List<dynamic>).any(
-            (group) => (group as Map)['id'] == groupId,
+            (group) =>
+                group is Map &&
+                (group['id'] is num &&
+                    (group['id'] as num).toInt() == groupId),
           ))
             selected,
         ];
-        _activeOshi = oshis.isEmpty ? null : oshis.first;
+        _activeOshi = activeOshiGroup;
         _selectedOnboardingGroup = null;
         _tabIndex = 1;
         _hasLoadedOshis = true;
       });
     } catch (error) {
+      debugPrint('Onboarding submission exception: $error');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '推しグループの設定に失敗しました。${error.toString().replaceFirst('Exception: ', '')}',
+      final message = error.toString().replaceFirst(
+            RegExp(r'^Exception:\\s*'),
+            '',
+          );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 6),
+            content: Text(
+              '推しグループの設定に失敗しました: $message',
+            ),
           ),
-        ),
-      );
+        );
     } finally {
       if (mounted) setState(() => _isOnboardingSubmitting = false);
     }
