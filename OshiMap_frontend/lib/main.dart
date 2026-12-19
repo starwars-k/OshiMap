@@ -169,6 +169,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
   final ApiClient _api = ApiClient();
   bool _isLoggedIn = false;
   bool _loading = true;
+  bool _isForcingLogout = false;
   bool _bootstrapLoading = false;
   bool _bootstrapError = false;
   String _bootstrapErrorMessage = '';
@@ -213,14 +214,21 @@ class _OshiMapAppState extends State<OshiMapApp> {
       if (cachedMe != null) {
         try {
           final decoded = jsonDecode(cachedMe);
-          if (decoded is Map) me = Map<String, dynamic>.from(decoded);
+          if (decoded is Map) {
+            final candidate = Map<String, dynamic>.from(decoded);
+            if (ApiClient.isValidUserData(candidate)) me = candidate;
+          }
         } catch (_) {}
       }
+      if (me == null) await prefs.remove('cached_me');
       if (cachedOshis != null) {
         try {
           final decoded = jsonDecode(cachedOshis);
           if (decoded is List) {
-            oshis = decoded.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+            oshis = decoded
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList();
           }
         } catch (_) {}
       }
@@ -229,13 +237,17 @@ class _OshiMapAppState extends State<OshiMapApp> {
           _isLoggedIn = true;
           _me = me;
           _userOshis = oshis;
-          _loading = oshis.isEmpty;
-          _bootstrapLoading = oshis.isEmpty;
+          _loading = me == null || oshis.isEmpty;
+          _bootstrapLoading = me == null || oshis.isEmpty;
         });
       }
       await _bootstrapStartup();
     } else {
-      if (mounted) setState(() { _isLoggedIn = false; _loading = false; });
+      if (mounted)
+        setState(() {
+          _isLoggedIn = false;
+          _loading = false;
+        });
     }
   }
 
@@ -252,6 +264,56 @@ class _OshiMapAppState extends State<OshiMapApp> {
     });
   }
 
+  Future<void> _forceReturnToLogin(String message) async {
+    if (_isForcingLogout) return;
+    _isForcingLogout = true;
+    _bootstrapTimer?.cancel();
+    try {
+      await _api.clearAuthSessionCache();
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _bootstrapLoading = false;
+        _bootstrapError = false;
+        _bootstrapErrorMessage = '';
+        _warmServerStatus = false;
+        _isLoggedIn = false;
+        _me = null;
+        _activeOshi = null;
+        _groups = [];
+        _expenses = [];
+        _todos = [];
+        _userOshis = [];
+        _liveCounters = [];
+        _activeOshi = null;
+        _maxOshiSlots = 0;
+        _tabIndex = 1;
+        _oshiActivityTab = 0;
+        _expenseFilterGroupId = null;
+        _wallpaper = 'default';
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        messenger?.clearSnackBars();
+        messenger?.showSnackBar(SnackBar(content: Text(message)));
+        _isForcingLogout = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _bootstrapLoading = false;
+          _isLoggedIn = false;
+          _me = null;
+          _userOshis = [];
+          _groups = [];
+        });
+      }
+      _isForcingLogout = false;
+    }
+  }
+
   Future<void> _bootstrapStartup() async {
     _startBootstrapOverlay();
     try {
@@ -260,12 +322,22 @@ class _OshiMapAppState extends State<OshiMapApp> {
         _api.getUserOshis(),
       ]);
       final me = results[0] as JsonMap;
-      final oshis = (results[1] as List<dynamic>).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      if (!ApiClient.isValidUserData(me)) {
+        await _forceReturnToLogin(
+          'ユーザー情報を読み込めなかったため、ログイン画面に戻りました。再度ログインしてください。',
+        );
+        return;
+      }
+      final oshis = (results[1] as List<dynamic>)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('cached_me', jsonEncode(me));
       await prefs.setString('cached_user_oshis', jsonEncode(oshis));
       final appTheme = me['app_theme_color']?.toString();
-      if (appTheme != null && appTheme.isNotEmpty) _updateThemeColor(hexToColor(appTheme));
+      if (appTheme != null && appTheme.isNotEmpty)
+        _updateThemeColor(hexToColor(appTheme));
       if (!mounted) return;
       setState(() {
         _me = me;
@@ -273,33 +345,15 @@ class _OshiMapAppState extends State<OshiMapApp> {
         _isLoggedIn = true;
         _loading = false;
       });
-      await prefs.setInt('active_oshi_group_id', oshis.isEmpty ? 0 : ((oshis.first['group_id'] as num?)?.toInt() ?? 0));
+      await prefs.setInt(
+        'active_oshi_group_id',
+        oshis.isEmpty ? 0 : ((oshis.first['group_id'] as num?)?.toInt() ?? 0),
+      );
       if (!mounted) return;
       setState(() => _bootstrapLoading = false);
       _bootstrapTimer?.cancel();
     } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _bootstrapLoading = false;
-        _bootstrapError = true;
-        _bootstrapErrorMessage = error.toString().replaceFirst('Exception: ', '');
-      });
-      _bootstrapTimer?.cancel();
-      _warmServerStatus = false;
-      final message = _bootstrapErrorMessage;
-      if (message.contains('有効期限') || message.contains('401')) {
-        await _api.clearToken();
-        await SharedPreferences.getInstance().then((p) async {
-          await p.remove('cached_me');
-          await p.remove('cached_user_oshis');
-          await p.remove('active_oshi_group_id');
-        });
-        if (mounted) setState(() {
-          _isLoggedIn = false;
-          _loading = false;
-          _bootstrapLoading = false;
-        });
-      }
+      await _forceReturnToLogin('ユーザー情報を読み込めなかったため、ログイン画面に戻りました。再度ログインしてください。');
     } finally {
       _bootstrapTimer?.cancel();
       if (mounted) {
@@ -1451,7 +1505,9 @@ class _OshiMapAppState extends State<OshiMapApp> {
   @override
   Widget build(BuildContext context) {
     if (_loading || _bootstrapLoading) {
-      final background = _isDarkMode ? const Color(0xFF080B16) : const Color(0xFFF4F6FB);
+      final background = _isDarkMode
+          ? const Color(0xFF080B16)
+          : const Color(0xFFF4F6FB);
       final foreground = _isDarkMode ? Colors.white : const Color(0xFF1E293B);
       return MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -1459,8 +1515,13 @@ class _OshiMapAppState extends State<OshiMapApp> {
         theme: ThemeData(
           brightness: _isDarkMode ? Brightness.dark : Brightness.light,
           scaffoldBackgroundColor: background,
-          colorScheme: ColorScheme.fromSeed(seedColor: _themeColor, brightness: _isDarkMode ? Brightness.dark : Brightness.light),
-          progressIndicatorTheme: ProgressIndicatorThemeData(color: _themeColor),
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: _themeColor,
+            brightness: _isDarkMode ? Brightness.dark : Brightness.light,
+          ),
+          progressIndicatorTheme: ProgressIndicatorThemeData(
+            color: _themeColor,
+          ),
         ),
         home: Scaffold(
           backgroundColor: background,
@@ -1471,14 +1532,26 @@ class _OshiMapAppState extends State<OshiMapApp> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.cloud_off_outlined, size: 48, color: _themeColor),
+                        Icon(
+                          Icons.cloud_off_outlined,
+                          size: 48,
+                          color: _themeColor,
+                        ),
                         const SizedBox(height: 16),
-                        Text(_bootstrapErrorMessage.isEmpty ? '読み込みに失敗しました' : _bootstrapErrorMessage,
-                            textAlign: TextAlign.center, style: TextStyle(color: foreground)),
+                        Text(
+                          _bootstrapErrorMessage.isEmpty
+                              ? '読み込みに失敗しました'
+                              : _bootstrapErrorMessage,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: foreground),
+                        ),
                         const SizedBox(height: 20),
                         ElevatedButton(
                           onPressed: () => _bootstrapStartup(),
-                          style: ElevatedButton.styleFrom(backgroundColor: _themeColor, foregroundColor: Colors.white),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _themeColor,
+                            foregroundColor: Colors.white,
+                          ),
                           child: const Text('再読み込み'),
                         ),
                       ],
@@ -1494,7 +1567,10 @@ class _OshiMapAppState extends State<OshiMapApp> {
                             ? 'サーバーを起動しています（初回は少し時間がかかります）...'
                             : '推しデータを読み込み中...',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: foreground, fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                          color: foreground,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ],
                   ),
@@ -1627,7 +1703,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
           'sans-serif',
         ],
       ),
-      home: _isLoggedIn
+      home: _isLoggedIn && ApiClient.isValidUserData(_me)
           ? MainHomeScreen(
               api: _api,
               themeColor: _themeColor,
@@ -1642,11 +1718,9 @@ class _OshiMapAppState extends State<OshiMapApp> {
                 await _api.clearToken();
                 setState(() => _isLoggedIn = false);
               },
+              onUserInfoUnavailable: _forceReturnToLogin,
             )
-          : AuthScreen(
-              api: _api,
-              onAuthenticated: _bootstrapStartup,
-            ),
+          : AuthScreen(api: _api, onAuthenticated: _bootstrapStartup),
     );
   }
 }
@@ -2164,6 +2238,7 @@ class MainHomeScreen extends StatefulWidget {
   final ValueChanged<Color> onThemeColorChanged;
   final ValueChanged<bool> onDarkModeChanged;
   final VoidCallback onLogout;
+  final Future<void> Function(String message) onUserInfoUnavailable;
 
   const MainHomeScreen({
     super.key,
@@ -2173,6 +2248,7 @@ class MainHomeScreen extends StatefulWidget {
     required this.onThemeColorChanged,
     required this.onDarkModeChanged,
     required this.onLogout,
+    required this.onUserInfoUnavailable,
   });
 
   @override
@@ -2752,8 +2828,17 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         widget.api.getAppConfig(),
       ]);
       final me = initial[0] as JsonMap;
+      if (!ApiClient.isValidUserData(me)) {
+        await widget.onUserInfoUnavailable(
+          'ユーザー情報を読み込めなかったため、ログイン画面に戻りました。再度ログインしてください。',
+        );
+        return;
+      }
       final groups = initial[1] as List<dynamic>;
-      final oshis = (initial[2] as List<dynamic>).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      final oshis = (initial[2] as List<dynamic>)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
       final config = initial[3] as JsonMap;
       if (!mounted) return;
       setState(() {
@@ -2793,6 +2878,13 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         });
       }
     } catch (e) {
+      final message = e.toString();
+      if (message.contains('ユーザー情報を読み込めませんでした')) {
+        await widget.onUserInfoUnavailable(
+          'ユーザー情報を読み込めなかったため、ログイン画面に戻りました。再度ログインしてください。',
+        );
+        return;
+      }
       _showError(e);
     }
   }
@@ -2842,7 +2934,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     try {
       final results = await Future.wait<Object>([
         widget.api.getGroupRankings(),
-        groupId == null ? Future<List<dynamic>>.value(<dynamic>[]) : widget.api.getPins(groupId),
+        groupId == null
+            ? Future<List<dynamic>>.value(<dynamic>[])
+            : widget.api.getPins(groupId),
         widget.api.getOfficialSpots(groupId: groupId),
       ]);
       final rankings = (results[0] as List<dynamic>).cast<JsonMap>();

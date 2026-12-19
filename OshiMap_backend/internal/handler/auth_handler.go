@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -288,22 +289,37 @@ func (h *AuthHandler) ResetPassword(c *gin.Context) {
 }
 
 func (h *AuthHandler) GetMe(c *gin.Context) {
-	userID := c.MustGet("user_id").(int64)
+	userID, ok := c.Get("user_id")
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "ユーザー情報が見つかりません。再度ログインしてください。"})
+		return
+	}
+	id, ok := userID.(int64)
+	if !ok || id <= 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "ユーザー情報が見つかりません。再度ログインしてください。"})
+		return
+	}
 
 	var username, email, appThemeColor string
 	var points, maxSlots int
 	var wallpaperURL *string
 	var homeLat, homeLng *float64
 	err := h.Pool.QueryRow(context.Background(),
-		`SELECT username, email, points, max_oshi_slots, wallpaper_url, home_latitude, home_longitude, COALESCE(app_theme_color, '#EC4899') FROM users WHERE id = $1`, userID,
+		`SELECT username, email, points, max_oshi_slots, wallpaper_url, home_latitude, home_longitude, COALESCE(app_theme_color, '#EC4899') FROM users WHERE id = $1`, id,
 	).Scan(&username, &email, &points, &maxSlots, &wallpaperURL, &homeLat, &homeLng, &appThemeColor)
-	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
+	if err == sql.ErrNoRows || err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "ユーザー情報が見つかりません。再度ログインしてください。"})
+		return
+	}
+	username = strings.TrimSpace(username)
+	email = strings.TrimSpace(email)
+	if username == "" || email == "" {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "ユーザー情報が見つかりません。再度ログインしてください。"})
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"id":              userID,
+		"id":              id,
 		"username":        username,
 		"email":           email,
 		"points":          points,

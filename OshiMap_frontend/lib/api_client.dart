@@ -80,7 +80,7 @@ class ApiClient {
   final String baseUrl;
 
   ApiClient({String? baseUrl})
-      : baseUrl = (baseUrl ?? defaultBaseUrl).replaceAll(RegExp(r'/+$'), '');
+    : baseUrl = (baseUrl ?? defaultBaseUrl).replaceAll(RegExp(r'/+$'), '');
 
   Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
@@ -95,6 +95,23 @@ class ApiClient {
   Future<void> clearToken() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('jwt_token');
+  }
+
+  static bool isValidUserData(JsonMap? data) {
+    if (data == null) return false;
+    final id = data['id'];
+    final username = data['username']?.toString().trim() ?? '';
+    final email = data['email']?.toString().trim() ?? '';
+    if (id is! num || id.toInt() <= 0) return false;
+    return username.isNotEmpty && email.isNotEmpty;
+  }
+
+  Future<void> clearAuthSessionCache() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('jwt_token');
+    await prefs.remove('cached_me');
+    await prefs.remove('cached_user_oshis');
+    await prefs.remove('active_oshi_group_id');
   }
 
   Future<void> warmupHealth() async {
@@ -135,7 +152,9 @@ class ApiClient {
         }
         if (![502, 503, 504].contains(response.statusCode)) return response;
         lastError = Exception('サーバーエラー（HTTP ${response.statusCode}）');
-        debugPrint('API 5xx URL=$uri status=${response.statusCode} detail=${response.body}');
+        debugPrint(
+          'API 5xx URL=$uri status=${response.statusCode} detail=${response.body}',
+        );
       } on TimeoutException catch (error) {
         lastError = error;
         debugPrint('API timeout URL=$uri label=$label detail=$error');
@@ -159,7 +178,9 @@ class ApiClient {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
       if (decoded is Map) return Map<String, dynamic>.from(decoded);
     } catch (error) {
-      debugPrint('API JSON URL=${response.request?.url} label=$label detail=$error');
+      debugPrint(
+        'API JSON URL=${response.request?.url} label=$label detail=$error',
+      );
     }
     throw Exception('$label の応答形式が正しくありません');
   }
@@ -169,7 +190,9 @@ class ApiClient {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
       if (decoded is List) return decoded;
     } catch (error) {
-      debugPrint('API JSON URL=${response.request?.url} label=$label detail=$error');
+      debugPrint(
+        'API JSON URL=${response.request?.url} label=$label detail=$error',
+      );
     }
     throw Exception('$label の応答形式が正しくありません');
   }
@@ -281,7 +304,11 @@ class ApiClient {
 
   Future<List<dynamic>> getGroups() async {
     final uri = Uri.parse('$baseUrl/groups');
-    final res = await _getWithRetry(uri, headers: await _headers(), label: 'groups');
+    final res = await _getWithRetry(
+      uri,
+      headers: await _headers(),
+      label: 'groups',
+    );
     if (res.statusCode == 200) {
       return _decodeJsonList(res, '推しグループ');
     }
@@ -290,11 +317,35 @@ class ApiClient {
 
   Future<JsonMap> getMe() async {
     final uri = Uri.parse('$baseUrl/users/me');
-    final res = await _getWithRetry(uri, headers: await _headers(auth: true), label: 'user');
-    if (res.statusCode == 200) {
-      return _decodeJsonMap(res, 'ユーザー');
+    try {
+      final res = await _getWithRetry(
+        uri,
+        headers: await _headers(auth: true),
+        label: 'user',
+      );
+      if (res.statusCode == 200) {
+        final data = _decodeJsonMap(res, 'ユーザー情報');
+        if (!isValidUserData(data)) {
+          await clearAuthSessionCache();
+          throw Exception('ユーザー情報を読み込めませんでした');
+        }
+        return data;
+      }
+      if (res.statusCode == 401 ||
+          res.statusCode == 403 ||
+          res.statusCode == 404 ||
+          res.statusCode >= 500) {
+        await clearAuthSessionCache();
+      }
+      throw Exception('ユーザー情報を読み込めませんでした（HTTP ${res.statusCode}）');
+    } on TimeoutException {
+      throw Exception('ユーザー情報を読み込めませんでした（通信がタイムアウトしました）');
+    } catch (error) {
+      if (error.toString().contains('ユーザー情報を読み込めませんでした')) {
+        rethrow;
+      }
+      throw Exception('ユーザー情報を読み込めませんでした（ネットワークまたは応答形式エラー）');
     }
-    throw Exception('ユーザー情報を読み込めませんでした（HTTP ${res.statusCode}）');
   }
 
   Future<List<dynamic>> getGroupMembers(int groupId) async {
@@ -310,7 +361,11 @@ class ApiClient {
 
   Future<List<dynamic>> getUserOshis() async {
     final uri = Uri.parse('$baseUrl/users/me/oshis');
-    final res = await _getWithRetry(uri, headers: await _headers(auth: true), label: 'oshi_groups');
+    final res = await _getWithRetry(
+      uri,
+      headers: await _headers(auth: true),
+      label: 'oshi_groups',
+    );
     if (res.statusCode == 200) {
       return _decodeJsonList(res, '推しグループ');
     }
@@ -373,7 +428,11 @@ class ApiClient {
 
   Future<List<dynamic>> getPins(int groupId) async {
     final uri = Uri.parse('$baseUrl/pins?group_id=$groupId');
-    final res = await _getWithRetry(uri, headers: await _headers(auth: true), label: 'pins');
+    final res = await _getWithRetry(
+      uri,
+      headers: await _headers(auth: true),
+      label: 'pins',
+    );
     if (res.statusCode == 200) {
       return _decodeJsonList(res, 'ピン');
     }
@@ -952,7 +1011,11 @@ class ApiClient {
   Future<List<dynamic>> getTodos({int? groupId}) async {
     final query = groupId == null ? '' : '?group_id=$groupId';
     final uri = Uri.parse('$baseUrl/todos$query');
-    final res = await _getWithRetry(uri, headers: await _headers(auth: true), label: 'todos');
+    final res = await _getWithRetry(
+      uri,
+      headers: await _headers(auth: true),
+      label: 'todos',
+    );
     if (res.statusCode == 200) return _decodeJsonList(res, 'やること');
     throw Exception('やることを読み込めませんでした（HTTP ${res.statusCode}）');
   }
@@ -1071,12 +1134,17 @@ class ApiClient {
 
   Future<List<JsonMap>> getLiveCounters() async {
     final uri = Uri.parse('$baseUrl/live-counters');
-    final res = await _getWithRetry(uri, headers: await _headers(auth: true), label: 'live_counters');
-    if (res.statusCode != 200) throw Exception('ライブカウンターの取得に失敗しました（HTTP ${res.statusCode}）');
-    return _decodeJsonList(res, 'ライブカウンター')
-        .whereType<Map>()
-        .map((e) => Map<String, dynamic>.from(e))
-        .toList();
+    final res = await _getWithRetry(
+      uri,
+      headers: await _headers(auth: true),
+      label: 'live_counters',
+    );
+    if (res.statusCode != 200)
+      throw Exception('ライブカウンターの取得に失敗しました（HTTP ${res.statusCode}）');
+    return _decodeJsonList(
+      res,
+      'ライブカウンター',
+    ).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
   }
 
   Future<void> createLiveCounter(JsonMap payload) async {
