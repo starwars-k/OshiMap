@@ -33,16 +33,26 @@ external OshiGlobe get oshiGlobe;
 class GlobeMapController {
   static const double minZoom = 2.0;
   static const double maxZoom = 18.0;
+  static double _validLat(double value) =>
+      value.isFinite ? value.clamp(-85.0, 85.0).toDouble() : 0.0;
+  static double _validLng(double value) =>
+      value.isFinite ? value.clamp(-180.0, 180.0).toDouble() : 0.0;
+  static double _validZoom(double value) =>
+      value.isFinite ? value.clamp(1.0, 20.0).toDouble() : 12.5;
   String? _viewId;
   void _attach(String viewId) => _viewId = viewId;
   void flyTo(double lat, double lng, {double zoom = 12.5}) {
-    final clampedZoom = zoom.clamp(minZoom, maxZoom).toDouble();
-    if (_viewId != null) oshiGlobe.flyTo(_viewId!, lat, lng, clampedZoom);
+    final safeLat = _validLat(lat);
+    final safeLng = _validLng(lng);
+    final clampedZoom = _validZoom(zoom).clamp(minZoom, maxZoom).toDouble();
+    if (_viewId != null) oshiGlobe.flyTo(_viewId!, safeLat, safeLng, clampedZoom);
   }
 
   void jumpTo(double lat, double lng, {double zoom = 12.5}) {
-    final clampedZoom = zoom.clamp(minZoom, maxZoom).toDouble();
-    if (_viewId != null) oshiGlobe.jumpTo(_viewId!, lat, lng, clampedZoom);
+    final safeLat = _validLat(lat);
+    final safeLng = _validLng(lng);
+    final clampedZoom = _validZoom(zoom).clamp(minZoom, maxZoom).toDouble();
+    if (_viewId != null) oshiGlobe.jumpTo(_viewId!, safeLat, safeLng, clampedZoom);
   }
   static void recordAffinity(String category, String area) {
     oshiGlobe.recordAffinity(category, area);
@@ -128,13 +138,22 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
   bool _registered = false;
   Timer? _wheelTimer;
   Timer? _dragEndTimer;
-  late double _centerLat = widget.initialLat;
-  late double _centerLng = widget.initialLng;
+  late double _centerLat = 0.0;
+  late double _centerLng = 0.0;
   late double _zoom = _initialZoom;
+  double _safeLat(double value) =>
+      value.isFinite ? value.clamp(-85.0, 85.0).toDouble() : 0.0;
+  double _safeLng(double value) =>
+      value.isFinite ? value.clamp(-180.0, 180.0).toDouble() : 0.0;
+  double _safeZoom(double value) =>
+      value.isFinite ? value.clamp(1.0, 20.0).toDouble() : 12.5;
 
   @override
   void initState() {
     super.initState();
+    _centerLat = _safeLat(widget.initialLat);
+    _centerLng = _safeLng(widget.initialLng);
+    _zoom = _safeZoom(_initialZoom);
     widget.controller?._attach(_viewType);
   }
 
@@ -167,9 +186,9 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
               })
               .toJS;
       final move = ((JSNumber lat, JSNumber lng, JSNumber zoom) {
-        _centerLat = lat.toDartDouble;
-        _centerLng = lng.toDartDouble;
-        _zoom = zoom.toDartDouble;
+        _centerLat = _safeLat(lat.toDartDouble);
+        _centerLng = _safeLng(lng.toDartDouble);
+        _zoom = _safeZoom(zoom.toDartDouble);
         _scheduleOverpass();
       }).toJS;
       final mapInteract = (() {
@@ -187,9 +206,9 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
       }).toJS;
       final div = oshiGlobe.createElement(
         _viewType,
-        widget.initialLat,
-        widget.initialLng,
-        _initialZoom,
+        _safeLat(widget.initialLat),
+        _safeLng(widget.initialLng),
+        _safeZoom(_initialZoom),
         mapClick,
         pinClick,
         move,

@@ -280,11 +280,12 @@ class _OshiMapAppState extends State<OshiMapApp> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _bootstrapLoading = true;
+        _bootstrapLoading = false;
         _bootstrapError = true;
         _bootstrapErrorMessage = error.toString().replaceFirst('Exception: ', '');
       });
       _bootstrapTimer?.cancel();
+      _warmServerStatus = false;
       final message = _bootstrapErrorMessage;
       if (message.contains('有効期限') || message.contains('401')) {
         await _api.clearToken();
@@ -297,6 +298,15 @@ class _OshiMapAppState extends State<OshiMapApp> {
           _isLoggedIn = false;
           _loading = false;
           _bootstrapLoading = false;
+        });
+      }
+    } finally {
+      _bootstrapTimer?.cancel();
+      if (mounted) {
+        setState(() {
+          _bootstrapLoading = false;
+          _loading = false;
+          _warmServerStatus = false;
         });
       }
     }
@@ -1635,7 +1645,6 @@ class _OshiMapAppState extends State<OshiMapApp> {
             )
           : AuthScreen(
               api: _api,
-              onLoadingStarted: _startBootstrapOverlay,
               onAuthenticated: _bootstrapStartup,
             ),
     );
@@ -1647,13 +1656,11 @@ class _OshiMapAppState extends State<OshiMapApp> {
 // ==========================================
 class AuthScreen extends StatefulWidget {
   final ApiClient api;
-  final VoidCallback onLoadingStarted;
   final Future<void> Function() onAuthenticated;
 
   const AuthScreen({
     super.key,
     required this.api,
-    required this.onLoadingStarted,
     required this.onAuthenticated,
   });
 
@@ -1680,7 +1687,6 @@ class _AuthScreenState extends State<AuthScreen> {
       _submitting = true;
       _error = null;
     });
-    widget.onLoadingStarted();
     try {
       if (_isSignup) {
         await widget.api.signup(
@@ -1694,7 +1700,13 @@ class _AuthScreenState extends State<AuthScreen> {
 
       await widget.onAuthenticated();
     } catch (e) {
-      setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      final message = e.toString().replaceFirst('Exception: ', '');
+      debugPrint('Auth ${_isSignup ? 'register' : 'login'} failed: $message');
+      if (!_isSignup) {
+        setState(() => _error = 'メールアドレス（ユーザー名）またはパスワードが正しくありません');
+      } else {
+        setState(() => _error = message.isEmpty ? '登録に失敗しました' : message);
+      }
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

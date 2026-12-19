@@ -50,11 +50,15 @@ func generateToken(userID int64) (string, error) {
 func (h *AuthHandler) Signup(c *gin.Context) {
 	var req SignupRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "入力内容が正しくありません"})
 		return
 	}
 	req.Username = strings.TrimSpace(req.Username)
 	req.Email = strings.TrimSpace(req.Email)
+	if req.Username == "" || req.Email == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ユーザーネームとメールアドレスは必須です"})
+		return
+	}
 	if strings.Contains(req.Username, "@") {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "ユーザーネームに @ は使用できません"})
 		return
@@ -88,7 +92,7 @@ func (h *AuthHandler) Signup(c *gin.Context) {
 		req.Username, req.Email, string(hash),
 	).Scan(&userID)
 	if err != nil {
-		c.JSON(http.StatusConflict, gin.H{"error": "Email already exists or invalid data"})
+		c.JSON(http.StatusConflict, gin.H{"error": "このメールアドレスまたはユーザーネームは既に使用されています"})
 		return
 	}
 

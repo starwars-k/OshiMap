@@ -116,7 +116,11 @@ class ApiClient {
         final response = await http
             .get(uri, headers: headers)
             .timeout(const Duration(seconds: 15));
-        if (response.statusCode == 401) {
+        final isAuthEndpoint =
+            uri.path.contains('/api/v1/auth/login') ||
+            uri.path.contains('/api/v1/auth/register') ||
+            uri.path.contains('/api/v1/auth/signup');
+        if (response.statusCode == 401 && !isAuthEndpoint) {
           await clearToken();
           final prefs = await SharedPreferences.getInstance();
           await prefs.remove('cached_me');
@@ -125,7 +129,11 @@ class ApiClient {
           debugPrint('API 401 URL=$uri detail=authenticated session expired');
           throw Exception('セッションの有効期限が切れました。再ログインしてください');
         }
-        if (response.statusCode < 500) return response;
+        if (response.statusCode < 400) return response;
+        if (response.statusCode >= 400 && response.statusCode < 500) {
+          return response;
+        }
+        if (![502, 503, 504].contains(response.statusCode)) return response;
         lastError = Exception('サーバーエラー（HTTP ${response.statusCode}）');
         debugPrint('API 5xx URL=$uri status=${response.statusCode} detail=${response.body}');
       } on TimeoutException catch (error) {

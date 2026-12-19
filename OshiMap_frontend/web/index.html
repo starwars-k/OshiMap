@@ -49,6 +49,16 @@
   <link href="https://unpkg.com/maplibre-gl@5.1.0/dist/maplibre-gl.css" rel="stylesheet" />
   <script src="https://unpkg.com/maplibre-gl@5.1.0/dist/maplibre-gl.js"></script>
   <script>
+    window.addEventListener('unhandledrejection', (event) => {
+      const reason = event?.reason;
+      const name = reason?.name;
+      const message = String(reason?.message || reason || '');
+      if (name === 'AbortError' || message.toLowerCase().includes('signal is aborted')) {
+        event.preventDefault();
+        return;
+      }
+      console.error('Unhandled MapLibre-style rejection', reason);
+    });
     window.oshiGlobe = (() => {
       const _maps = {};
       const _markers = {};
@@ -93,6 +103,7 @@
               doubleClickZoom: true,
               style: 'https://tiles.openfreemap.org/styles/liberty'
             });
+            let styleApplied = false;
             ['dragstart', 'touchstart', 'pointerdown', 'click'].forEach((eventName) => {
               div.addEventListener(eventName, () => {
                 if (typeof onMapInteract === 'function') onMapInteract();
@@ -108,10 +119,19 @@
               };
               const symbols = {'poi-restaurant':'●','poi-hotel':'⌂','poi-museum':'◆','poi-school':'A','poi-building':'■','poi-station':'🚃','poi-park':'•'};
               Object.keys(badges).forEach((id) => {
-                if (!map.hasImage(id)) map.addImage(id, makeBadge(badges[id], symbols[id]));
+                if (map.hasImage(id)) return;
+                const badge = makeBadge(badges[id], symbols[id]);
+                if (badge.width !== 48 || badge.height !== 48) return;
+                const ctx = badge.getContext('2d');
+                if (!ctx) return;
+                const pixels = ctx.getImageData(0, 0, 48, 48);
+                if (pixels.width !== 48 || pixels.height !== 48 || pixels.data.length !== 48 * 48 * 4) return;
+                try { map.addImage(id, badge); } catch (_) {}
               });
             };
             const applyJapaneseLabels = () => {
+              if (styleApplied) return;
+              styleApplied = true;
               registerBadgeIcons();
               let affinity = {};
               try { affinity = JSON.parse(localStorage.getItem('oshimap_viewed_affinity') || '{}'); } catch (_) {}
@@ -122,6 +142,7 @@
                 return 100 - score;
               };
               (map.getStyle()?.layers || []).forEach((layer) => {
+                if (!map.getLayer(layer.id)) return;
                 const id = String(layer.id || '').toLowerCase();
                 const sourceLayer = String(layer['source-layer'] || '').toLowerCase();
                 const isRoad = id.includes('road') || id.includes('highway') || id.includes('transportation_name') ||
@@ -131,68 +152,77 @@
                   sourceLayer.includes('place') || sourceLayer.includes('poi') || sourceLayer.includes('attraction') ||
                   sourceLayer.includes('park') || sourceLayer.includes('stadium') || sourceLayer.includes('station');
                 if (layer.type === 'symbol') {
-                  map.setLayoutProperty(layer.id, 'text-allow-overlap', false);
-                  map.setLayoutProperty(layer.id, 'icon-allow-overlap', false);
-                  map.setLayoutProperty(layer.id, 'text-optional', true);
-                  map.setLayoutProperty(layer.id, 'text-padding', 6);
-                  const layout = map.getLayoutProperty(layer.id, 'text-field');
-                  if (layout !== undefined) {
-                    map.setLayoutProperty(layer.id, 'text-field', [
-                      'coalesce',
-                      ['get', 'name:ja'],
-                      ['get', 'name_ja'],
-                      ['get', 'name']
-                    ]);
-                  }
+                  try {
+                    map.setLayoutProperty(layer.id, 'text-allow-overlap', false);
+                    map.setLayoutProperty(layer.id, 'icon-allow-overlap', false);
+                    map.setLayoutProperty(layer.id, 'text-optional', true);
+                    map.setLayoutProperty(layer.id, 'text-padding', 6);
+                    const layout = map.getLayoutProperty(layer.id, 'text-field');
+                    if (layout !== undefined) {
+                      map.setLayoutProperty(layer.id, 'text-field', ['coalesce',['get','name:ja'],['get','name_ja'],['get','name']]);
+                    }
+                  } catch (_) {}
                   if (isRoad) {
-                    map.setLayerMinZoom(layer.id, 15);
-                    const size = map.getPaintProperty(layer.id, 'text-size');
-                    if (typeof size === 'number') map.setPaintProperty(layer.id, 'text-size', Math.min(size, 11));
-                    map.setPaintProperty(layer.id, 'text-opacity', 0.42);
+                    try {
+                      map.setLayerMinZoom(layer.id, 15);
+                      const size = map.getPaintProperty(layer.id, 'text-size');
+                      if (typeof size === 'number' && Number.isFinite(size)) map.setPaintProperty(layer.id, 'text-size', Math.min(size, 11));
+                      map.setPaintProperty(layer.id, 'text-opacity', 0.42);
+                    } catch (_) {}
                   }
                   if (isPlace) {
-                    const size = map.getPaintProperty(layer.id, 'text-size');
-                    if (typeof size === 'number') map.setPaintProperty(layer.id, 'text-size', Math.max(size, 14));
-                    map.setPaintProperty(layer.id, 'text-halo-color', '#FFFFFF');
-                    map.setPaintProperty(layer.id, 'text-halo-width', 1.8);
-                    map.setLayoutProperty(layer.id, 'text-font', ['Noto Sans JP Bold', 'Open Sans Bold']);
-                    map.setLayoutProperty(layer.id, 'text-allow-overlap', false);
-                    map.setLayoutProperty(layer.id, 'text-ignore-placement', false);
+                    try {
+                      const size = map.getPaintProperty(layer.id, 'text-size');
+                      if (typeof size === 'number' && Number.isFinite(size)) map.setPaintProperty(layer.id, 'text-size', Math.max(size, 14));
+                      map.setPaintProperty(layer.id, 'text-halo-color', '#FFFFFF');
+                      map.setPaintProperty(layer.id, 'text-halo-width', 1.8);
+                      map.setLayoutProperty(layer.id, 'text-font', ['Noto Sans JP Bold', 'Open Sans Bold']);
+                      map.setLayoutProperty(layer.id, 'text-allow-overlap', false);
+                      map.setLayoutProperty(layer.id, 'text-ignore-placement', false);
+                    } catch (_) {}
                   }
                   const poiText = id + ' ' + sourceLayer;
                   const isPoi = /restaurant|cafe|hotel|museum|school|university|building|station|park|facility|poi/.test(poiText);
                   if (isPoi) {
-                    map.setLayoutProperty(layer.id, 'icon-image', [
-                      'match',['coalesce',['get','amenity'],['get','tourism'],['get','aeroway'],['get','building'],['get','railway'],['get','leisure'],''],
-                      'restaurant','poi-restaurant','cafe','poi-restaurant','hotel','poi-hotel','museum','poi-museum',
-                      'school','poi-school','university','poi-school','building','poi-building','station','poi-station','halt','poi-station','park','poi-park','poi-building'
-                    ]);
-                    map.setLayoutProperty(layer.id, 'text-field', ['coalesce',['get','name:ja'],['get','name_ja'],['get','name']]);
-                    map.setLayoutProperty(layer.id, 'icon-text-fit', 'none');
-                    map.setLayoutProperty(layer.id, 'text-anchor', 'left');
-                    map.setLayoutProperty(layer.id, 'text-offset', [0.9, 0]);
-                    map.setLayoutProperty(layer.id, 'text-font', ['Noto Sans JP Bold', 'Open Sans Bold']);
-                    map.setPaintProperty(layer.id, 'text-halo-color', '#ffffff');
-                    map.setPaintProperty(layer.id, 'text-halo-width', 1.8);
-                    map.setLayoutProperty(layer.id, 'symbol-sort-key', [
-                      'case',
-                      ['match',['coalesce',['get','amenity'],['get','tourism'],['get','building'],['get','railway'],['get','leisure'],''], 'restaurant','cafe','hotel','museum','school','university','station','park', true],
-                      10, 100
-                    ]);
+                    try {
+                      map.setLayoutProperty(layer.id, 'icon-image', [
+                        'match',['coalesce',['get','amenity'],['get','tourism'],['get','aeroway'],['get','building'],['get','railway'],['get','leisure'],''],
+                        'restaurant','poi-restaurant','cafe','poi-restaurant','hotel','poi-hotel','museum','poi-museum',
+                        'school','poi-school','university','poi-school','building','poi-building','station','poi-station','halt','poi-station','park','poi-park','poi-building'
+                      ]);
+                      map.setLayoutProperty(layer.id, 'text-field', ['coalesce',['get','name:ja'],['get','name_ja'],['get','name']]);
+                      map.setLayoutProperty(layer.id, 'icon-text-fit', 'none');
+                      map.setLayoutProperty(layer.id, 'text-anchor', 'left');
+                      map.setLayoutProperty(layer.id, 'text-offset', [0.9, 0]);
+                      map.setLayoutProperty(layer.id, 'text-font', ['Noto Sans JP Bold', 'Open Sans Bold']);
+                      map.setPaintProperty(layer.id, 'text-halo-color', '#ffffff');
+                      map.setPaintProperty(layer.id, 'text-halo-width', 1.8);
+                      const sortKey = ['case',
+                        ['match',['coalesce',['get','amenity'],['get','tourism'],['get','building'],['get','railway'],['get','leisure'],''], 'restaurant','cafe','hotel','museum','school','university','station','park', true],
+                        10, 100];
+                      if (sortKey.every((v) => typeof v !== 'number' || Number.isFinite(v))) {
+                        map.setLayoutProperty(layer.id, 'symbol-sort-key', sortKey);
+                      }
+                    } catch (_) {}
                   }
                 }
               });
             };
-            map.on('load', applyJapaneseLabels);
-            map.on('styledata', applyJapaneseLabels);
-            map.on('error', () => {
+            map.on('style.load', applyJapaneseLabels);
+            map.on('error', (event) => {
+              const err = event?.error || event;
+              const name = err?.name;
+              const message = String(err?.message || '');
+              if (name === 'AbortError' || message.toLowerCase().includes('signal is aborted')) return;
+              console.error('MapLibre error', err || event);
               if (!_fallbackStyleLoaded[viewId]) {
                 _fallbackStyleLoaded[viewId] = true;
+                styleApplied = false;
                 map.setStyle({
                   version: 8,
                   sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, attribution: '&copy; OpenStreetMap' } },
                   layers: [{ id: 'osm', type: 'raster', source: 'osm' }]
-                });
+                }, { diff: false });
               }
             });
             new ResizeObserver(() => map.resize()).observe(div);
@@ -342,10 +372,26 @@
             });
           },
         flyTo(viewId, lat, lng, zoom) {
-          if (_maps[viewId]) _maps[viewId].map.flyTo({ center: [lng, lat], zoom: zoom, essential: true });
+          if (!_maps[viewId]) return;
+          const safeLat = Number.isFinite(Number(lat)) ? Math.max(-85, Math.min(85, Number(lat))) : 0;
+          const safeLng = Number.isFinite(Number(lng)) ? Math.max(-180, Math.min(180, Number(lng))) : 0;
+          const safeZoom = Number.isFinite(Number(zoom)) ? Math.max(1, Math.min(20, Number(zoom))) : 12.5;
+          const map = _maps[viewId].map;
+          const center = map.getCenter();
+          if (Math.abs(center.lat - safeLat) < 0.00001 && Math.abs(center.lng - safeLng) < 0.00001 &&
+              Math.abs(map.getZoom() - safeZoom) < 0.01) return;
+          map.flyTo({ center: [safeLng, safeLat], zoom: safeZoom, essential: true });
         },
         jumpTo(viewId, lat, lng, zoom) {
-          if (_maps[viewId]) _maps[viewId].map.jumpTo({ center: [lng, lat], zoom: zoom });
+          if (!_maps[viewId]) return;
+          const safeLat = Number.isFinite(Number(lat)) ? Math.max(-85, Math.min(85, Number(lat))) : 0;
+          const safeLng = Number.isFinite(Number(lng)) ? Math.max(-180, Math.min(180, Number(lng))) : 0;
+          const safeZoom = Number.isFinite(Number(zoom)) ? Math.max(1, Math.min(20, Number(zoom))) : 12.5;
+          const map = _maps[viewId].map;
+          const center = map.getCenter();
+          if (Math.abs(center.lat - safeLat) < 0.00001 && Math.abs(center.lng - safeLng) < 0.00001 &&
+              Math.abs(map.getZoom() - safeZoom) < 0.01) return;
+          map.jumpTo({ center: [safeLng, safeLat], zoom: safeZoom });
         },
         setPointerEvents(viewId, enabled) {
           if (_maps[viewId]) _maps[viewId].div.style.pointerEvents = enabled ? 'auto' : 'none';
