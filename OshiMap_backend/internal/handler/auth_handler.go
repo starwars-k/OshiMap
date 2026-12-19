@@ -121,7 +121,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 
 	var userID int64
 	var username, passwordHash, appThemeColor string
-	err := h.Pool.QueryRow(context.Background(),
+	err := h.Pool.QueryRow(c.Request.Context(),
 		`SELECT id, username, password_hash, COALESCE(app_theme_color, '#EC4899') FROM users WHERE LOWER(email) = LOWER($1) OR LOWER(username) = LOWER($1)`,
 		identifier,
 	).Scan(&userID, &username, &passwordHash, &appThemeColor)
