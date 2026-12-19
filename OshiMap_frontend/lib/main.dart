@@ -903,6 +903,9 @@ class _OshiMapAppState extends State<OshiMapApp> {
         ? const Color(0xFF334155)
         : const Color(0xFFCBD5E1);
     final selected = _selectedOnboardingGroup;
+    final username = (_me?['username']?.toString().trim().isNotEmpty ?? false)
+        ? _me!['username'].toString().trim()
+        : 'ユーザー';
 
     Widget photoItem(JsonMap group) {
       final name = group['name']?.toString() ?? '';
@@ -1062,6 +1065,44 @@ class _OshiMapAppState extends State<OshiMapApp> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Container(
+                    constraints: const BoxConstraints(maxWidth: 280),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _themeColor.withValues(alpha: _isDarkMode ? 0.14 : 0.10),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: _themeColor.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.person_outline,
+                          size: 16,
+                          color: _themeColor,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            username,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: _themeColor,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                   Text(
                     '推しグループを選ぼう',
                     style: TextStyle(
