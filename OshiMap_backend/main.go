@@ -47,6 +47,14 @@ func main() {
 		log.Fatalf("Unable to ensure Wiki schema: %v\n", err)
 	}
 	for _, statement := range []string{
+		`CREATE TABLE IF NOT EXISTS user_profiles (
+			user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+			display_config JSONB NOT NULL DEFAULT '{}'::jsonb,
+			favorite_songs JSONB NOT NULL DEFAULT '[]'::jsonb,
+			favorite_lives JSONB NOT NULL DEFAULT '[]'::jsonb,
+			bio TEXT NOT NULL DEFAULT '',
+			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		);`,
 		`ALTER TABLE user_oshis ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();`,
 		`ALTER TABLE user_oshis ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days');`,
 		`ALTER TABLE user_oshis ALTER COLUMN locked_until SET DEFAULT (NOW() + INTERVAL '30 days');`,
@@ -270,6 +278,7 @@ func main() {
 	uploadHandler := &handler.UploadHandler{}
 	adminHandler := &handler.AdminHandler{Pool: pool}
 	wikiHandler := handler.NewWikiHandler(sqlDB)
+	profileHandler := &handler.ProfileHandler{DB: sqlDB}
 
 	v1 := r.Group("/api/v1")
 	{
@@ -284,6 +293,8 @@ func main() {
 		v1.GET("/oshi-groups/search-real", oshiPinHandler.SearchRealGroups)
 		v1.GET("/config", oshiPinHandler.GetAppConfig)
 		v1.GET("/oshipedia/:group_id", wikiHandler.GetOshipedia)
+		v1.GET("/music/search", profileHandler.SearchMusic)
+		v1.GET("/public/profiles/:user_id", profileHandler.GetPublicProfile)
 
 		// 認証必須エンドポイント
 		protected := v1.Group("")
@@ -294,6 +305,8 @@ func main() {
 			protected.PUT("/auth/theme-color", authHandler.UpdateThemeColor)
 			protected.DELETE("/auth/me", authHandler.DeleteMe)
 			protected.DELETE("/auth/account", authHandler.DeleteMe)
+			protected.GET("/users/me/profile", profileHandler.GetMyProfile)
+			protected.PUT("/users/me/profile", profileHandler.UpdateMyProfile)
 			protected.PUT("/users/me/username", authHandler.UpdateUsername)
 			protected.PUT("/users/me/password", authHandler.UpdatePassword)
 			protected.PUT("/users/me/wallpaper", authHandler.UpdateWallpaper)

@@ -399,6 +399,44 @@ class ApiClient {
     throw Exception(data['error'] ?? 'Login failed');
   }
 
+  Future<List<dynamic>> searchMusic(String query) async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/music/search?q=${Uri.encodeQueryComponent(query)}'),
+      headers: await _headers(),
+    );
+    if (res.statusCode != 200) return [];
+    final decoded = jsonDecode(utf8.decode(res.bodyBytes));
+    return decoded is List ? decoded : <dynamic>[];
+  }
+
+  Future<JsonMap> getMyProfile() async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/users/me/profile'),
+      headers: await _headers(auth: true),
+    );
+    if (res.statusCode != 200) throw Exception('プロフィールを取得できませんでした');
+    return Map<String, dynamic>.from(jsonDecode(utf8.decode(res.bodyBytes)) as Map);
+  }
+
+  Future<JsonMap> updateMyProfile(JsonMap payload) async {
+    final res = await http.put(
+      Uri.parse('$baseUrl/users/me/profile'),
+      headers: await _headers(auth: true),
+      body: jsonEncode(payload),
+    );
+    if (res.statusCode != 200) throw Exception('プロフィールの保存に失敗しました');
+    return Map<String, dynamic>.from(jsonDecode(utf8.decode(res.bodyBytes)) as Map);
+  }
+
+  Future<JsonMap> getPublicProfile(int userId) async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/public/profiles/$userId'),
+      headers: await _headers(),
+    );
+    if (res.statusCode != 200) throw Exception('公開プロフィールを取得できませんでした');
+    return Map<String, dynamic>.from(jsonDecode(utf8.decode(res.bodyBytes)) as Map);
+  }
+
   Future<JsonMap> requestPasswordReset(String email) async {
     final trimmedEmail = email.trim();
     final res = await http.post(
