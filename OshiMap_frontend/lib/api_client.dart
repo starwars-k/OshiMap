@@ -527,7 +527,7 @@ class ApiClient {
       payload['member_id'] = memberId;
     }
     final res = await http.post(
-      Uri.parse('$baseUrl/user-oshis'),
+      Uri.parse('$baseUrl/users/me/oshis'),
       headers: await _headers(auth: true),
       body: jsonEncode(payload),
     );
@@ -539,15 +539,14 @@ class ApiClient {
       } catch (_) {}
       final message = data['error']?.toString().trim();
       final bodyText = utf8.decode(res.bodyBytes).trim();
+      final detail = message?.isNotEmpty == true ? message! : (bodyText.isNotEmpty ? bodyText : '不明なエラー');
       if (res.statusCode == 409 ||
           message?.toLowerCase().contains('already') == true ||
           message?.contains('登録済') == true ||
           message?.contains('既に') == true) {
-        throw Exception('この推しグループは既に登録されています（409 Conflict）');
+        throw Exception('この推しグループは既に登録されています（409 Conflict）: $detail');
       }
-      throw Exception(
-        '推しグループの登録に失敗しました（HTTP ${res.statusCode}）: ${message?.isNotEmpty == true ? message : (bodyText.isNotEmpty ? bodyText : '不明なエラー')}',
-      );
+      throw Exception('推しグループの登録に失敗しました（HTTP ${res.statusCode}）: $detail');
     }
   }
 
