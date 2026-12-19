@@ -238,8 +238,9 @@ class ApiClient {
     } catch (_) {}
     if (res.statusCode == 200 || res.statusCode == 201) return data;
     final message = data['error']?.toString().trim();
+    final bodyText = utf8.decode(res.bodyBytes).trim();
     throw Exception(
-      'HTTP ${res.statusCode}: ${message?.isNotEmpty == true ? message : 'グループの作成に失敗しました'}',
+      'HTTP ${res.statusCode}: ${message?.isNotEmpty == true ? message : (bodyText.isNotEmpty ? bodyText : 'グループの作成に失敗しました')}',
     );
   }
 
@@ -408,15 +409,16 @@ class ApiClient {
         'is_primary': isPrimary,
       }),
     );
-    if (res.statusCode != 201) {
+    if (res.statusCode < 200 || res.statusCode >= 300) {
       JsonMap data = <String, dynamic>{};
       try {
         final decoded = jsonDecode(utf8.decode(res.bodyBytes));
         if (decoded is Map) data = Map<String, dynamic>.from(decoded);
       } catch (_) {}
       final message = data['error']?.toString().trim();
+      final bodyText = utf8.decode(res.bodyBytes).trim();
       throw Exception(
-        'HTTP ${res.statusCode}: ${message?.isNotEmpty == true ? message : '推しグループの登録に失敗しました'}',
+        'HTTP ${res.statusCode}: ${message?.isNotEmpty == true ? message : (bodyText.isNotEmpty ? bodyText : '推しグループの登録に失敗しました')}',
       );
     }
   }
