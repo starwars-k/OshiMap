@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api_client.dart';
 import 'globe_map_widget.dart';
 import 'oshipedia_screen.dart';
+import 'profile_tab.dart';
 
 void main() {
   runApp(const OshiMapApp());
@@ -248,6 +249,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
   Color _themeColor = const Color(0xFFFF69B4); // デフォルト: M!LKピンク
   String _wallpaper = 'default';
   int _oshiActivityTab = 0;
+  Map<int, bool> _activityTabVisible = {0: true, 1: true, 2: true, 3: true, 4: true};
   int? _expenseFilterGroupId;
   String _expensePeriodMode = 'all';
   int _expenseFilterYear = DateTime.now().year;
@@ -2592,6 +2594,20 @@ class _OshiMapAppState extends State<OshiMapApp> {
 
   @override
   Widget build(BuildContext context) {
+    final publicProfileId = int.tryParse(
+      Uri.base.queryParameters['profile'] ?? '',
+    );
+    if (publicProfileId != null && publicProfileId > 0) {
+      return MaterialApp(
+        title: 'OshiMap プロフィール',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          useMaterial3: true,
+          brightness: Brightness.light,
+        ),
+        home: PublicProfileScreen(api: _api, userId: publicProfileId),
+      );
+    }
     if (_loading || _bootstrapLoading) {
       final background = _isDarkMode
           ? const Color(0xFF080B16)
@@ -3382,6 +3398,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   String _mapFilter = 'ALL';
   String _wallpaper = 'default';
   int _oshiActivityTab = 0;
+  Map<int, bool> _activityTabVisible = {0: true, 1: true, 2: true, 3: true, 4: true};
   List<dynamic> _todos = [];
   List<dynamic> _expenses = [];
   int? _expenseFilterGroupId;
@@ -3951,7 +3968,62 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     }
   }
 
+  Future<void> _showActivityTabSettingsSheet() async {
+    final labels = <int, String>{
+      0: 'タイムライン',
+      1: '推しごとリスト',
+      2: '出費',
+      3: '対抗チャート',
+      4: 'ライブカウンター',
+    };
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('タブ表示設定', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                for (final entry in labels.entries)
+                  SwitchListTile(
+                    title: Text(entry.value),
+                    value: _activityTabVisible[entry.key] ?? true,
+                    onChanged: (value) async {
+                      setSheetState(() => _activityTabVisible[entry.key] = value);
+                      setState(() {});
+                      final prefs = await SharedPreferences.getInstance();
+                      await prefs.setStringList(
+                        'activity_visible_tabs',
+                        _activityTabVisible.entries.where((item) => item.value).map((item) => '${item.key}').toList(),
+                      );
+                      if (_oshiActivityTab != 5 &&
+                          !(_activityTabVisible[_oshiActivityTab] ?? true)) {
+                        final first = _activityTabVisible.entries
+                            .where((item) => item.value)
+                            .map((item) => item.key)
+                            .fold<int?>(null, (value, item) => value ?? item);
+                        setState(() => _oshiActivityTab = first ?? 5);
+                      }
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _initData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedActivityTabs = prefs.getStringList('activity_visible_tabs');
+    if (savedActivityTabs != null) {
+      for (var i = 0; i < 5; i++) {
+        _activityTabVisible[i] = savedActivityTabs.contains('$i');
+      }
+    }
     try {
       final initial = await Future.wait<Object>([
         widget.api.getMe(),
@@ -7290,80 +7362,47 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     child: Column(
       children: [
         const SizedBox(height: 12),
-        SegmentedButton<int>(
-          showSelectedIcon: false,
-          style: const ButtonStyle(
-            padding: WidgetStatePropertyAll(
-              EdgeInsets.symmetric(horizontal: 4),
-            ),
+        SizedBox(
+          height: 52,
+          child: Row(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Row(
+                    children: [
+                      for (final entry in <int, String>{
+                        0: 'タイムライン',
+                        1: '推しごとリスト',
+                        2: '出費',
+                        3: '対抗チャート',
+                        4: 'ライブカウンター',
+                        5: 'プロフィール',
+                      }.entries)
+                        if (entry.key == 5 || (_activityTabVisible[entry.key] ?? true))
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: ChoiceChip(
+                              label: Text(entry.value),
+                              selected: _oshiActivityTab == entry.key,
+                              onSelected: (_) => setState(() {
+                                _oshiActivityTab = entry.key;
+                                if (entry.key == 3) _pendingRankingScroll = true;
+                              }),
+                            ),
+                          ),
+                    ],
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'タブ表示設定',
+                icon: const Icon(Icons.settings_outlined),
+                onPressed: _showActivityTabSettingsSheet,
+              ),
+            ],
           ),
-          segments: const [
-            ButtonSegment<int>(
-              value: 0,
-              label: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  'タイムライン',
-                  maxLines: 1,
-                  softWrap: false,
-                  style: TextStyle(fontSize: 11.5),
-                ),
-              ),
-            ),
-            ButtonSegment<int>(
-              value: 1,
-              label: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  '推しごとリスト',
-                  maxLines: 1,
-                  softWrap: false,
-                  style: TextStyle(fontSize: 11.5),
-                ),
-              ),
-            ),
-            ButtonSegment<int>(
-              value: 2,
-              label: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  '出費',
-                  maxLines: 1,
-                  softWrap: false,
-                  style: TextStyle(fontSize: 11.5),
-                ),
-              ),
-            ),
-            ButtonSegment<int>(
-              value: 3,
-              label: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  '対抗チャート',
-                  maxLines: 1,
-                  softWrap: false,
-                  style: TextStyle(fontSize: 11.5),
-                ),
-              ),
-            ),
-            ButtonSegment<int>(
-              value: 4,
-              label: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  'ライブカウンター',
-                  maxLines: 1,
-                  softWrap: false,
-                  style: TextStyle(fontSize: 11.5),
-                ),
-              ),
-            ),
-          ],
-          selected: {_oshiActivityTab},
-          onSelectionChanged: (values) => setState(() {
-            _oshiActivityTab = values.first;
-            if (_oshiActivityTab == 3) _pendingRankingScroll = true;
-          }),
         ),
         Expanded(
           child: IndexedStack(
@@ -7374,6 +7413,16 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               _buildExpenseTab(),
               _buildRankingTab(),
               _buildLiveCounterTabMain(),
+              ProfileTab(
+                api: widget.api,
+                themeColor: widget.themeColor,
+                isDarkMode: _isDarkMode,
+                me: _me,
+                userOshis: _userOshis,
+                pins: _pins,
+                liveCounters: _liveCounters,
+                groups: _groups,
+              ),
             ],
           ),
         ),
@@ -8139,26 +8188,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         backgroundColor: widget.themeColor.withValues(alpha: 0.15),
-        actions: _tabIndex == 0
-            ? [
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: IconButton(
-                    tooltip: '推し活プロフィール',
-                    onPressed: _showOshiProfileSheet,
-                    icon: CircleAvatar(
-                      radius: 16,
-                      backgroundColor: widget.themeColor,
-                      child: const Icon(
-                        Icons.person,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                ),
-              ]
-            : null,
+        actions: null,
         title: Row(
           children: [
             Flexible(
