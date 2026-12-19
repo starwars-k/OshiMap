@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'dart:convert';
 import 'dart:js_interop';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -120,9 +121,11 @@ class _ProfileTabState extends State<ProfileTab> {
             ? List<dynamic>.from(saved['favorite_lives'] as List)
             : _lives;
       });
+      ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('プロフィールを保存しました')));
     } catch (e) {
+      ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
@@ -208,7 +211,58 @@ class _ProfileTabState extends State<ProfileTab> {
     }
   }
 
-  void _showLayoutSheet() {
+  Future<void> _showPngPreviewDialog() async {
+    final bytes = await _capturePng();
+    if (bytes == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('画像の生成に失敗しました')),
+        );
+      }
+      return;
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor:
+            widget.isDarkMode ? const Color(0xFF131B31) : Colors.white,
+        title: const Text('画像プレビュー'),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420, maxHeight: 520),
+          child: SingleChildScrollView(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.memory(bytes, fit: BoxFit.contain),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('閉じる'),
+          ),
+          FilledButton.icon(
+            onPressed: () {
+              _downloadPng(bytes);
+              Navigator.pop(ctx);
+              if (mounted) {
+                ScaffoldMessenger.of(context).clearSnackBars();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('画像を保存しました')),
+                );
+              }
+            },
+            icon: const Icon(Icons.download),
+            label: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showLayoutSheet() async {
     final labels = <String, String>{
       'show_username': 'ユーザー名',
       'show_groups': '推しグループ',
@@ -220,8 +274,9 @@ class _ProfileTabState extends State<ProfileTab> {
       'show_favorite_songs': '好きな楽曲',
       'show_favorite_lives': '好きなライブ',
     };
+    final draftConfig = Map<String, bool>.from(_config);
     final bioController = TextEditingController(text: _bio);
-    showModalBottomSheet<void>(
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       builder: (ctx) => StatefulBuilder(
@@ -243,12 +298,9 @@ class _ProfileTabState extends State<ProfileTab> {
                 for (final entry in labels.entries)
                   SwitchListTile(
                     title: Text(entry.value),
-                    value: _config[entry.key] ?? true,
-                    onChanged: (value) {
-                      setSheetState(() => _config[entry.key] = value);
-                      setState(() {});
-                      _save();
-                    },
+                    value: draftConfig[entry.key] ?? true,
+                    onChanged: (value) =>
+                        setSheetState(() => draftConfig[entry.key] = value),
                   ),
                 TextField(
                   controller: bioController,
@@ -257,14 +309,26 @@ class _ProfileTabState extends State<ProfileTab> {
                   decoration: const InputDecoration(labelText: '自己紹介'),
                 ),
                 const SizedBox(height: 8),
-                FilledButton(
-                  onPressed: () {
-                    _bio = bioController.text;
-                    Navigator.pop(ctx);
-                    setState(() {});
-                    _save();
-                  },
-                  child: const Text('保存'),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('キャンセル'),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: () async {
+                        Navigator.pop(ctx);
+                        setState(() {
+                          _config = draftConfig;
+                          _bio = bioController.text;
+                        });
+                        await _save();
+                      },
+                      child: const Text('保存'),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -272,11 +336,69 @@ class _ProfileTabState extends State<ProfileTab> {
         ),
       ),
     );
+    bioController.dispose();
   }
 
   Future<void> _showSongDialog() async {
     final queryController = TextEditingController();
+    final draftSongs = _songs
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
     List<dynamic> results = [];
+    Timer? debounce;
+    int requestSeq = 0;
+    bool searching = false;
+    String lastQuery = '';
+    String? searchError;
+    bool dialogOpen = true;
+
+    Future<void> runSearch(
+      String raw,
+      StateSetter setDialogState, {
+      bool immediate = false,
+    }) async {
+      debounce?.cancel();
+      final q = raw.trim();
+      if (q.isEmpty) {
+        requestSeq++;
+        lastQuery = '';
+        results = [];
+        searching = false;
+        searchError = null;
+        if (dialogOpen) setDialogState(() {});
+        return;
+      }
+
+      void fire() {
+        Future<void>(() async {
+          final seq = ++requestSeq;
+          lastQuery = q;
+          searching = true;
+          searchError = null;
+          if (dialogOpen) setDialogState(() {});
+          try {
+            final fetched = await widget.api.searchMusic(q);
+            if (!dialogOpen || seq != requestSeq) return;
+            results = fetched;
+            searching = false;
+            setDialogState(() {});
+          } catch (_) {
+            if (!dialogOpen || seq != requestSeq) return;
+            results = [];
+            searching = false;
+            searchError = '楽曲の検索に失敗しました';
+            setDialogState(() {});
+          }
+        });
+      }
+
+      if (immediate) {
+        fire();
+      } else {
+        debounce = Timer(const Duration(milliseconds: 250), fire);
+      }
+    }
+
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -289,17 +411,118 @@ class _ProfileTabState extends State<ProfileTab> {
               children: [
                 TextField(
                   controller: queryController,
-                  decoration: const InputDecoration(
-                    suffixIcon: Icon(Icons.search),
+                  decoration: InputDecoration(
+                    hintText: '曲名・アーティスト名で検索（1文字から候補表示）',
+                    suffixIcon: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (queryController.text.isNotEmpty)
+                          IconButton(
+                            tooltip: 'クリア',
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              queryController.clear();
+                              runSearch(
+                                '',
+                                setDialogState,
+                                immediate: true,
+                              );
+                            },
+                          ),
+                        IconButton(
+                          tooltip: '検索',
+                          icon: const Icon(Icons.search),
+                          onPressed: () => runSearch(
+                            queryController.text,
+                            setDialogState,
+                            immediate: true,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  onSubmitted: (q) async {
-                    results = await widget.api.searchMusic(q);
-                    setDialogState(() {});
-                  },
+                  onChanged: (q) => runSearch(q, setDialogState),
+                  onSubmitted: (q) =>
+                      runSearch(q, setDialogState, immediate: true),
                 ),
                 Expanded(
                   child: ListView(
                     children: [
+                      if (searching)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 8),
+                          child: LinearProgressIndicator(),
+                        ),
+                      if (lastQuery.isNotEmpty) ...[
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8, bottom: 4),
+                          child: Text(
+                            '検索結果',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        if (searchError != null)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Text(searchError!),
+                          )
+                        else if (!searching &&
+                            results.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Text('「$lastQuery」に一致する楽曲が見つかりません'),
+                          )
+                        else
+                          ...results.map((raw) {
+                            final song = Map<String, dynamic>.from(raw as Map);
+                            final id = song['track_id']?.toString() ?? '';
+                            final exists = draftSongs.any(
+                              (raw) =>
+                                  Map<String, dynamic>.from(
+                                    raw as Map,
+                                  )['track_id'].toString() ==
+                                  id,
+                            );
+                            final artworkUrl =
+                                song['artwork_url']?.toString() ?? '';
+                            return ListTile(
+                              leading: artworkUrl.isNotEmpty
+                                  ? Image.network(
+                                      artworkUrl,
+                                      width: 48,
+                                      height: 48,
+                                      errorBuilder:
+                                          (_, __, ___) =>
+                                              const Icon(Icons.music_note),
+                                    )
+                                  : null,
+                              title: Text(song['title']?.toString() ?? ''),
+                              subtitle:
+                                  Text(song['artist']?.toString() ?? ''),
+                              trailing: IconButton(
+                                icon: Icon(
+                                  exists
+                                      ? Icons.remove_circle
+                                      : Icons.add_circle,
+                                ),
+                                onPressed: () {
+                                  if (exists) {
+                                    draftSongs.removeWhere(
+                                      (raw) =>
+                                          Map<String, dynamic>.from(
+                                            raw as Map,
+                                          )['track_id'].toString() ==
+                                          id,
+                                    );
+                                  } else if (draftSongs.length < 20) {
+                                    draftSongs.add(song);
+                                  }
+                                  setDialogState(() {});
+                                },
+                              ),
+                            );
+                          }),
+                      ],
                       if (_songCandidates.isNotEmpty)
                         const Padding(
                           padding: EdgeInsets.only(top: 8, bottom: 4),
@@ -311,7 +534,7 @@ class _ProfileTabState extends State<ProfileTab> {
                       ..._songCandidates.map((raw) {
                         final song = Map<String, dynamic>.from(raw as Map);
                         final id = song['track_id']?.toString() ?? '';
-                        final exists = _songs.any(
+                        final exists = draftSongs.any(
                           (item) =>
                               Map<String, dynamic>.from(
                                 item as Map,
@@ -324,74 +547,21 @@ class _ProfileTabState extends State<ProfileTab> {
                           title: Text(song['title']?.toString() ?? ''),
                           subtitle: Text(song['artist']?.toString() ?? ''),
                           onChanged: (_) {
-                            setState(() {
-                              if (exists) {
-                                _songs.removeWhere(
-                                  (item) =>
-                                      Map<String, dynamic>.from(
-                                        item as Map,
-                                      )['track_id'].toString() ==
-                                      id,
-                                );
-                              } else if (_songs.length < 20) {
-                                _songs.add(song);
-                              }
-                            });
+                            if (exists) {
+                              draftSongs.removeWhere(
+                                (item) =>
+                                    Map<String, dynamic>.from(
+                                      item as Map,
+                                    )['track_id'].toString() ==
+                                    id,
+                              );
+                            } else if (draftSongs.length < 20) {
+                              draftSongs.add(song);
+                            }
                             setDialogState(() {});
                           },
                         );
                       }),
-                      if (results.isNotEmpty)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 8, bottom: 4),
-                          child: Text(
-                            '検索結果',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ...results.map((raw) {
-                        final song = Map<String, dynamic>.from(raw as Map);
-                        final id = song['track_id']?.toString() ?? '';
-                        final exists = _songs.any(
-                          (raw) =>
-                              Map<String, dynamic>.from(
-                                raw as Map,
-                              )['track_id'].toString() ==
-                              id,
-                        );
-                        return ListTile(
-                          leading: song['artwork_url'] != null
-                              ? Image.network(
-                                  song['artwork_url'].toString(),
-                                  width: 48,
-                                  height: 48,
-                                )
-                              : null,
-                          title: Text(song['title']?.toString() ?? ''),
-                          subtitle: Text(song['artist']?.toString() ?? ''),
-                          trailing: IconButton(
-                            icon: Icon(
-                              exists ? Icons.remove_circle : Icons.add_circle,
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                if (exists) {
-                                  _songs.removeWhere(
-                                    (raw) =>
-                                        Map<String, dynamic>.from(
-                                          raw as Map,
-                                        )['track_id'].toString() ==
-                                        id,
-                                  );
-                                } else if (_songs.length < 20) {
-                                  _songs.add(song);
-                                }
-                              });
-                              setDialogState(() {});
-                            },
-                          ),
-                        );
-                      }).toList(),
                     ],
                   ),
                 ),
@@ -404,9 +574,10 @@ class _ProfileTabState extends State<ProfileTab> {
               child: const Text('キャンセル'),
             ),
             FilledButton(
-              onPressed: () {
+              onPressed: () async {
                 Navigator.pop(ctx);
-                _save();
+                setState(() => _songs = draftSongs);
+                await _save();
               },
               child: const Text('保存'),
             ),
@@ -414,6 +585,9 @@ class _ProfileTabState extends State<ProfileTab> {
         ),
       ),
     );
+    dialogOpen = false;
+    debounce?.cancel();
+    queryController.dispose();
   }
 
   Future<void> _showLiveDialog() async {
@@ -611,10 +785,7 @@ class _ProfileTabState extends State<ProfileTab> {
                       IconButton(
                         tooltip: 'PNG保存',
                         visualDensity: VisualDensity.compact,
-                        onPressed: () async {
-                          final bytes = await _capturePng();
-                          if (bytes != null) _downloadPng(bytes);
-                        },
+                        onPressed: _showPngPreviewDialog,
                         icon: const Icon(Icons.download),
                       ),
                       IconButton(
@@ -787,16 +958,18 @@ class _ProfileTabState extends State<ProfileTab> {
                   icon: const Icon(Icons.tune),
                   label: const Text('レイアウト設定'),
                 ),
-                OutlinedButton.icon(
-                  onPressed: _showSongDialog,
-                  icon: const Icon(Icons.music_note),
-                  label: const Text('好きな楽曲を追加'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _showLiveDialog,
-                  icon: const Icon(Icons.event),
-                  label: const Text('好きなライブを追加'),
-                ),
+                if (_config['show_favorite_songs'] ?? true)
+                  OutlinedButton.icon(
+                    onPressed: _showSongDialog,
+                    icon: const Icon(Icons.music_note),
+                    label: const Text('好きな楽曲を追加'),
+                  ),
+                if (_config['show_favorite_lives'] ?? true)
+                  OutlinedButton.icon(
+                    onPressed: _showLiveDialog,
+                    icon: const Icon(Icons.event),
+                    label: const Text('好きなライブを追加'),
+                  ),
               ],
             ),
           ],

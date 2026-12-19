@@ -3389,6 +3389,11 @@ class _PasswordChangePageState extends State<PasswordChangePage> {
   bool _submitting = false;
   String? _error;
 
+  bool get _meetsLength => _newController.text.length >= 6;
+  bool get _matchesConfirm =>
+      _confirmController.text.isNotEmpty &&
+      _newController.text == _confirmController.text;
+
   @override
   void dispose() {
     _currentController.dispose();
@@ -3435,6 +3440,11 @@ class _PasswordChangePageState extends State<PasswordChangePage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final okColor =
+        isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
+    final ngColor =
+        isDark ? const Color(0xFFF87171) : const Color(0xFFB91C1C);
     return Scaffold(
       appBar: AppBar(title: const Text('パスワード変更')),
       body: SafeArea(
@@ -3444,13 +3454,54 @@ class _PasswordChangePageState extends State<PasswordChangePage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'パスワード要件\n・6文字以上',
+                'パスワード要件',
                 style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(
+                    _meetsLength
+                        ? Icons.check_circle_outline
+                        : Icons.close,
+                    size: 18,
+                    color: _meetsLength ? okColor : ngColor,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '新しいパスワードが6文字以上',
+                    style: TextStyle(
+                      color: _meetsLength ? okColor : ngColor,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(
+                    _matchesConfirm
+                        ? Icons.check_circle_outline
+                        : Icons.close,
+                    size: 18,
+                    color: _matchesConfirm ? okColor : ngColor,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '確認用パスワードが一致',
+                    style: TextStyle(
+                      color: _matchesConfirm ? okColor : ngColor,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
               TextField(
                 controller: _currentController,
                 obscureText: true,
+                onChanged: (_) => setState(() => _error = null),
                 decoration: const InputDecoration(
                   labelText: '現在のパスワード',
                   border: OutlineInputBorder(),
@@ -3460,6 +3511,7 @@ class _PasswordChangePageState extends State<PasswordChangePage> {
               TextField(
                 controller: _newController,
                 obscureText: true,
+                onChanged: (_) => setState(() => _error = null),
                 decoration: const InputDecoration(
                   labelText: '新しいパスワード',
                   border: OutlineInputBorder(),
@@ -3469,6 +3521,7 @@ class _PasswordChangePageState extends State<PasswordChangePage> {
               TextField(
                 controller: _confirmController,
                 obscureText: true,
+                onChanged: (_) => setState(() => _error = null),
                 decoration: const InputDecoration(
                   labelText: '新しいパスワード（確認）',
                   border: OutlineInputBorder(),
@@ -8084,15 +8137,31 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
             ),
           ),
         ),
-        ListTile(
-          leading: const Icon(Icons.lock),
-          title: const Text('パスワード変更'),
-          onTap: _showPasswordDialog,
-        ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+            ),
+            onPressed: _showPasswordDialog,
+            icon: const Icon(Icons.lock),
+            label: const Text('パスワード変更'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+            ),
             onPressed: () async {
               final confirmed = await showDialog<bool>(
                 context: context,
@@ -8145,7 +8214,13 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.red,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+            ),
             onPressed: () async {
               final username = _me?['username']?.toString() ?? '';
               final textCtrl = TextEditingController();

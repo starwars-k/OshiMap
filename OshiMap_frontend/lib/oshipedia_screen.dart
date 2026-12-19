@@ -38,11 +38,13 @@ class OshipediaScreen extends StatefulWidget {
 
 class _OshipediaScreenState extends State<OshipediaScreen> {
   final ScrollController _scroll = ScrollController();
+  final ScrollController _groupSearchScrollCtrl = ScrollController();
   final Map<String, GlobalKey> _keys = {};
   int? _currentGroupId;
   final TextEditingController _groupSearchCtrl = TextEditingController();
   final FocusNode _groupSearchFocusNode = FocusNode();
   String _groupSearchQuery = '';
+  bool _isGroupSearchOpen = false;
   JsonMap? _data;
   bool _loading = false;
   String? _error;
@@ -56,7 +58,11 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   }
 
   void _onGroupSearchFocusChanged() {
-    if (mounted) setState(() {});
+    if (_groupSearchFocusNode.hasFocus &&
+        !_isGroupSearchOpen &&
+        mounted) {
+      setState(() => _isGroupSearchOpen = true);
+    }
   }
 
   @override
@@ -73,6 +79,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     _groupSearchFocusNode.removeListener(_onGroupSearchFocusChanged);
     _groupSearchFocusNode.dispose();
     _scroll.dispose();
+    _groupSearchScrollCtrl.dispose();
     _groupSearchCtrl.dispose();
     super.dispose();
   }
@@ -844,7 +851,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
           matches.add(group);
         }
       }
-    } else if (_groupSearchFocusNode.hasFocus) {
+    } else if (_isGroupSearchOpen) {
       for (final group in widget.groups) {
         if (group is! Map) continue;
         final id = (group['id'] is num)
@@ -868,12 +875,25 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       });
       if (matches.length > 30) matches.removeRange(30, matches.length);
     }
-    return Column(
+    return TapRegion(
+      onTapOutside: (_) {
+        if (_isGroupSearchOpen || _groupSearchFocusNode.hasFocus) {
+          _groupSearchFocusNode.unfocus();
+          if (mounted) setState(() => _isGroupSearchOpen = false);
+        }
+      },
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         TextField(
           controller: _groupSearchCtrl,
           focusNode: _groupSearchFocusNode,
+          onTap: () {
+            if (!_isGroupSearchOpen) {
+              setState(() => _isGroupSearchOpen = true);
+            }
+          },
+          onTapOutside: (_) {},
           style: TextStyle(color: primaryText),
           decoration: InputDecoration(
             hintText: '他グループのOshipediaを検索...',
@@ -895,14 +915,20 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                     icon: const Icon(Icons.clear),
                     onPressed: () {
                       _groupSearchCtrl.clear();
-                      setState(() => _groupSearchQuery = '');
+                      setState(() {
+                        _groupSearchQuery = '';
+                        _isGroupSearchOpen = true;
+                      });
                     },
                   )
                 : null,
           ),
-          onChanged: (value) => setState(() => _groupSearchQuery = value),
+          onChanged: (value) => setState(() {
+            _groupSearchQuery = value;
+            _isGroupSearchOpen = true;
+          }),
         ),
-        if (_groupSearchFocusNode.hasFocus ||
+        if (_isGroupSearchOpen ||
             _groupSearchQuery.trim().isNotEmpty) ...[
           const SizedBox(height: 6),
           Material(
@@ -946,8 +972,10 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                             ),
                           )
                         : Scrollbar(
+                            controller: _groupSearchScrollCtrl,
                             thumbVisibility: true,
                             child: ListView.separated(
+                              controller: _groupSearchScrollCtrl,
                               primary: false,
                               shrinkWrap: true,
                               padding: EdgeInsets.zero,
@@ -1039,6 +1067,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                                     setState(() {
                                       _currentGroupId = id;
                                       _groupSearchQuery = '';
+                                      _isGroupSearchOpen = false;
                                     });
                                     widget.onSelectGroup?.call(id);
                                     _load();
@@ -1054,6 +1083,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
           ),
         ],
       ],
+      ),
     );
   }
 
