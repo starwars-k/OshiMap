@@ -114,6 +114,25 @@ func main() {
 		{"CANDY TUNE", "idol"},
 		{"SWEET STEADY", "idol"},
 		{"CUTIE STREET", "idol"},
+		{"SixTONES", "idol"},
+		{"なにわ男子", "idol"},
+		{"King & Prince", "idol"},
+		{"timelesz", "idol"},
+		{"Hey! Say! JUMP", "idol"},
+		{"WEST.", "idol"},
+		{"Travis Japan", "idol"},
+		{"Aぇ! group", "idol"},
+		{"嵐", "idol"},
+		{"M!LK", "idol"},
+		{"超特急", "idol"},
+		{"DISH//", "band"},
+		{"SUPER★DRAGON", "idol"},
+		{"さくらしめじ", "idol"},
+		{"ONE N' ONLY", "idol"},
+		{"原因は自分にある。", "idol"},
+		{"BUDDiiS", "idol"},
+		{"ICEx", "idol"},
+		{"Lienel", "idol"},
 		{"Mrs. GREEN APPLE", "band"},
 		{"RADWIMPS", "band"},
 		{"SEKAI NO OWARI", "band"},
@@ -134,6 +153,16 @@ func main() {
 		{"日向坂46", "idol"},
 		{"NiziU", "idol"},
 		{"Snow Man", "idol"},
+		{"Aimer", "artist"},
+		{"Creepy Nuts", "artist"},
+		{"ずっと真夜中でいいのに。", "artist"},
+		{"ヨルシカ", "band"},
+		{"サザンオールスターズ", "band"},
+		{"スピッツ", "band"},
+		{"Perfume", "idol"},
+		{"TWICE", "idol"},
+		{"IVE", "idol"},
+		{"LE SSERAFIM", "idol"},
 	}
 	for _, group := range seedGroups {
 		_, err := sqlDB.ExecContext(ctx, `
@@ -145,6 +174,36 @@ func main() {
 		`, group.name, group.category)
 		if err != nil {
 			log.Fatalf("Unable to seed oshi group %q: %v\n", group.name, err)
+		}
+	}
+	for _, group := range seedGroups {
+		_, err := sqlDB.ExecContext(ctx, `
+			INSERT INTO oshi_group_profiles
+				(group_id, lead_summary, formed_year, agency_label, fan_name, official_url, biography)
+			SELECT g.id,
+			       $2,
+			       '',
+			       CASE
+			         WHEN $3 = 'idol' THEN 'アイドル・アーティスト（所属事務所・レーベルは公式発表を参照）'
+			         WHEN $3 = 'band' THEN 'バンド（所属事務所・レーベルは公式発表を参照）'
+			         ELSE 'アーティスト（所属事務所・レーベルは公式発表を参照）'
+			       END,
+			       '',
+			       '',
+			       $4
+			FROM oshi_groups g
+			WHERE LOWER(g.name) = LOWER($1)
+			  AND NOT EXISTS (
+			    SELECT 1 FROM oshi_group_profiles p WHERE p.group_id = g.id
+			  );
+		`,
+			group.name,
+			group.name+"は、幅広い楽曲やパフォーマンスで活動している日本の主要アーティストです。",
+			group.category,
+			group.name+"の代表的な楽曲・作品は公式ディスコグラフィーや公演情報で確認できます。",
+		)
+		if err != nil {
+			log.Fatalf("Unable to seed Oshipedia profile %q: %v\n", group.name, err)
 		}
 	}
 	if _, err := sqlDB.ExecContext(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower ON users (LOWER(username));`); err != nil {

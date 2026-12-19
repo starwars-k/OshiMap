@@ -171,6 +171,25 @@ class _OshiMapAppState extends State<OshiMapApp> {
     'CANDY TUNE',
     'SWEET STEADY',
     'CUTIE STREET',
+    'SixTONES',
+    'なにわ男子',
+    'King & Prince',
+    'timelesz',
+    'Hey! Say! JUMP',
+    'WEST.',
+    'Travis Japan',
+    'Aぇ! group',
+    '嵐',
+    'M!LK',
+    '超特急',
+    'DISH//',
+    'SUPER★DRAGON',
+    'さくらしめじ',
+    "ONE N' ONLY",
+    '原因は自分にある。',
+    'BUDDiiS',
+    'ICEx',
+    'Lienel',
     'Mrs. GREEN APPLE',
     'RADWIMPS',
     'SEKAI NO OWARI',
@@ -191,6 +210,16 @@ class _OshiMapAppState extends State<OshiMapApp> {
     '日向坂46',
     'NiziU',
     'Snow Man',
+    'Aimer',
+    'Creepy Nuts',
+    'ずっと真夜中でいいのに。',
+    'ヨルシカ',
+    'サザンオールスターズ',
+    'スピッツ',
+    'Perfume',
+    'TWICE',
+    'IVE',
+    'LE SSERAFIM',
   ];
 
   final ApiClient _api = ApiClient();
@@ -400,8 +429,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
       if (appTheme != null && appTheme.isNotEmpty)
         _updateThemeColor(hexToColor(appTheme));
       if (!mounted) return;
-      final mergedOnboardingGroups =
-          _mergeOnboardingPresetGroups(groups);
+      final mergedOnboardingGroups = _mergeOnboardingPresetGroups(groups);
       setState(() {
         _me = me;
         _userOshis = oshis;
@@ -493,10 +521,9 @@ class _OshiMapAppState extends State<OshiMapApp> {
           final results = await _api.searchRealOshiGroups(query);
           if (!mounted || requestSeq != _onboardingSearchRequestSeq) return;
           setState(
-            () => _onboardingDisplayedGroups =
-                _mergeOnboardingPresetGroups(
-                  <JsonMap>[...local, ...results],
-                ),
+            () => _onboardingDisplayedGroups = _mergeOnboardingPresetGroups(
+              <JsonMap>[...local, ...results],
+            ),
           );
         } catch (_) {
           if (!mounted || requestSeq != _onboardingSearchRequestSeq) return;
@@ -553,15 +580,36 @@ class _OshiMapAppState extends State<OshiMapApp> {
     if (_isOnboardingSubmitting || _selectedOnboardingGroup == null) return;
     setState(() => _isOnboardingSubmitting = true);
     try {
-      final selected = _selectedOnboardingGroup!;
+      final rawSelected = _selectedOnboardingGroup!;
+      final name = rawSelected['name']?.toString().trim() ?? '';
+      if (name.isEmpty) throw Exception('グループ名を取得できませんでした');
+      final selected = <String, dynamic>{
+        'name': name,
+        'summary': rawSelected['summary']?.toString().trim() ?? '',
+        'icon_url': rawSelected['icon_url']?.toString(),
+        'id': (rawSelected['id'] as num?)?.toInt(),
+      };
       int groupId = (selected['id'] as num?)?.toInt() ?? 0;
-      if (groupId == 0) {
+      if (groupId <= 0) {
+        for (final group in _groups) {
+          if (group is Map &&
+              group['name']?.toString().trim().toLowerCase() ==
+                  name.toLowerCase()) {
+            final existingId = (group['id'] as num?)?.toInt() ?? 0;
+            if (existingId > 0) {
+              groupId = existingId;
+              break;
+            }
+          }
+        }
+      }
+      if (groupId <= 0) {
         final created = await _api.createRealOshiGroup(
-          name: selected['name']?.toString() ?? '',
+          name: name,
           summary: selected['summary']?.toString(),
         );
         groupId = (created['id'] as num?)?.toInt() ?? 0;
-        if (groupId == 0) {
+        if (groupId <= 0) {
           throw Exception('グループIDを取得できませんでした');
         }
         selected['id'] = groupId;
@@ -654,7 +702,17 @@ class _OshiMapAppState extends State<OshiMapApp> {
           ((selected['id'] != null && selected['id'] == group['id']) ||
               (selected['name']?.toString() == name));
       return GestureDetector(
-        onTap: () => setState(() => _selectedOnboardingGroup = group),
+        onTap: () => setState(() {
+          final cleanName = group['name']?.toString().trim() ?? '';
+          if (cleanName.isEmpty) return;
+          final id = (group['id'] as num?)?.toInt();
+          _selectedOnboardingGroup = <String, dynamic>{
+            'id': id != null && id > 0 ? id : null,
+            'name': cleanName,
+            'summary': group['summary']?.toString().trim() ?? '',
+            'icon_url': group['icon_url']?.toString(),
+          };
+        }),
         child: SizedBox(
           width: 76,
           height: 104,

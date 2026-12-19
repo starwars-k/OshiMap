@@ -914,8 +914,14 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    _text(profile['lead_summary']),
-                    style: const TextStyle(fontSize: 16, height: 1.7),
+                    _text(profile['lead_summary']).trim().isNotEmpty
+                        ? _text(profile['lead_summary']).trim()
+                        : '$groupNameに関する基本情報や代表作品をまとめたOshipediaページです。',
+                    style: TextStyle(
+                      fontSize: 16,
+                      height: 1.7,
+                      color: primaryText,
+                    ),
                   ),
                 ),
                 TextButton(onPressed: _editProfile, child: const Text('[編集]')),
