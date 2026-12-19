@@ -106,6 +106,47 @@ func main() {
 			log.Fatalf("Unable to ensure account schema: %v\n", err)
 		}
 	}
+	seedGroups := []struct {
+		name     string
+		category string
+	}{
+		{"FRUITS ZIPPER", "idol"},
+		{"CANDY TUNE", "idol"},
+		{"SWEET STEADY", "idol"},
+		{"CUTIE STREET", "idol"},
+		{"Mrs. GREEN APPLE", "band"},
+		{"RADWIMPS", "band"},
+		{"SEKAI NO OWARI", "band"},
+		{"Official髭男dism", "band"},
+		{"King Gnu", "band"},
+		{"back number", "band"},
+		{"YOASOBI", "band"},
+		{"BUMP OF CHICKEN", "band"},
+		{"ONE OK ROCK", "band"},
+		{"米津玄師", "artist"},
+		{"Ado", "artist"},
+		{"あいみょん", "artist"},
+		{"Vaundy", "artist"},
+		{"藤井風", "artist"},
+		{"優里", "artist"},
+		{"乃木坂46", "idol"},
+		{"櫻坂46", "idol"},
+		{"日向坂46", "idol"},
+		{"NiziU", "idol"},
+		{"Snow Man", "idol"},
+	}
+	for _, group := range seedGroups {
+		_, err := sqlDB.ExecContext(ctx, `
+			INSERT INTO oshi_groups (name, agency_category, summary, icon_url)
+			SELECT $1, $2, '', ''
+			WHERE NOT EXISTS (
+				SELECT 1 FROM oshi_groups WHERE LOWER(name) = LOWER($1)
+			);
+		`, group.name, group.category)
+		if err != nil {
+			log.Fatalf("Unable to seed oshi group %q: %v\n", group.name, err)
+		}
+	}
 	if _, err := sqlDB.ExecContext(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower ON users (LOWER(username));`); err != nil {
 		var duplicateCount int
 		if duplicateErr := sqlDB.QueryRowContext(ctx, `
