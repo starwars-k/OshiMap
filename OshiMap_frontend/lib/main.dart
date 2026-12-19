@@ -618,10 +618,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
   }
 
   String _normalizeOshiGroupName(String name) {
-    return name
-        .trim()
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .toLowerCase();
+    return name.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
   }
 
   Future<void> _completeOnboarding() async {
@@ -1029,7 +1026,9 @@ class _OshiMapAppState extends State<OshiMapApp> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: _themeColor.withValues(alpha: _isDarkMode ? 0.14 : 0.10),
+                      color: _themeColor.withValues(
+                        alpha: _isDarkMode ? 0.14 : 0.10,
+                      ),
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(
                         color: _themeColor.withValues(alpha: 0.35),
@@ -4401,6 +4400,42 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       ),
     );
     if (confirmed != true) return;
+    if (!mounted) return;
+    final finalConfirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: _isDarkMode ? const Color(0xFF131B31) : Colors.white,
+        titleTextStyle: TextStyle(
+          color: _isDarkMode
+              ? const Color(0xFFF8FAFC)
+              : const Color(0xFF0F172A),
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+        ),
+        contentTextStyle: TextStyle(
+          color: _isDarkMode
+              ? const Color(0xFFF8FAFC)
+              : const Color(0xFF0F172A),
+        ),
+        title: const Text('本当にアカウントを削除しますか？'),
+        content: const Text('この操作は取り消せません。推し登録・マップピン・出費・やること等のデータがすべて削除されます。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('キャンセル'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('完全に削除する'),
+          ),
+        ],
+      ),
+    );
+    if (finalConfirmed != true) return;
     try {
       await widget.api.deleteUserOshi(oshi['id'] as int);
       await _refreshOshis(activeId: _activeOshi?['id'] as int?);
@@ -5365,75 +5400,88 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   ),
                   Padding(
                     padding: const EdgeInsets.all(12),
-                    child: Row(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: Text(
-                            _homeLat == selectedLat && _homeLng == selectedLng
-                                ? '設定済み'
-                                : '地図をタップして位置を選択',
-                          ),
+                        Text(
+                          _homeLat == selectedLat && _homeLng == selectedLng
+                              ? '設定済み'
+                              : '地図をタップして位置を選択',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
-                        TextButton.icon(
-                          onPressed: () async {
-                            final pos =
-                                await GlobeMapController.getCurrentPosition();
-                            if (pos == null) {
-                              if (!ctx.mounted) return;
-                              ScaffoldMessenger.of(ctx).showSnackBar(
-                                const SnackBar(content: Text('現在地を取得できませんでした')),
-                              );
-                              return;
-                            }
-                            setDialogState(() {
-                              selectedLat = pos.lat;
-                              selectedLng = pos.lng;
-                              _currentLat = pos.lat;
-                              _currentLng = pos.lng;
-                            });
-                            mapController.flyTo(pos.lat, pos.lng, zoom: 14);
-                          },
-                          icon: const Icon(Icons.my_location),
-                          label: const Text('現在地'),
-                        ),
-                        TextButton(
-                          onPressed: () async {
-                            await widget.api.updateHomeLocation(null, null);
-                            await widget.api.saveCachedHomeAddress(null);
-                            if (!mounted) return;
-                            setState(() {
-                              _homeLat = null;
-                              _homeLng = null;
-                              _homeAddress = null;
-                            });
-                            if (ctx.mounted) Navigator.pop(ctx);
-                          },
-                          child: const Text('解除'),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx),
-                          child: const Text('キャンセル'),
-                        ),
-                        FilledButton(
-                          onPressed: () async {
-                            await widget.api.updateHomeLocation(
-                              selectedLat,
-                              selectedLng,
-                            );
-                            final address = await widget.api.reverseGeocode(
-                              selectedLat,
-                              selectedLng,
-                            );
-                            await widget.api.saveCachedHomeAddress(address);
-                            if (!mounted) return;
-                            setState(() {
-                              _homeLat = selectedLat;
-                              _homeLng = selectedLng;
-                              _homeAddress = address;
-                            });
-                            if (ctx.mounted) Navigator.pop(ctx);
-                          },
-                          child: const Text('保存'),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            TextButton.icon(
+                              onPressed: () async {
+                                final pos =
+                                    await GlobeMapController.getCurrentPosition();
+                                if (pos == null) {
+                                  if (!ctx.mounted) return;
+                                  ScaffoldMessenger.of(ctx).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('現在地を取得できませんでした'),
+                                    ),
+                                  );
+                                  return;
+                                }
+                                setDialogState(() {
+                                  selectedLat = pos.lat;
+                                  selectedLng = pos.lng;
+                                  _currentLat = pos.lat;
+                                  _currentLng = pos.lng;
+                                });
+                                mapController.flyTo(pos.lat, pos.lng, zoom: 14);
+                              },
+                              icon: const Icon(Icons.my_location),
+                              label: const Text('現在地'),
+                            ),
+                            TextButton(
+                              onPressed: () async {
+                                await widget.api.updateHomeLocation(null, null);
+                                await widget.api.saveCachedHomeAddress(null);
+                                if (!mounted) return;
+                                setState(() {
+                                  _homeLat = null;
+                                  _homeLng = null;
+                                  _homeAddress = null;
+                                });
+                                if (ctx.mounted) Navigator.pop(ctx);
+                              },
+                              child: const Text('解除'),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              child: const Text('キャンセル'),
+                            ),
+                            FilledButton(
+                              onPressed: () async {
+                                await widget.api.updateHomeLocation(
+                                  selectedLat,
+                                  selectedLng,
+                                );
+                                final address = await widget.api.reverseGeocode(
+                                  selectedLat,
+                                  selectedLng,
+                                );
+                                await widget.api.saveCachedHomeAddress(address);
+                                if (!mounted) return;
+                                setState(() {
+                                  _homeLat = selectedLat;
+                                  _homeLng = selectedLng;
+                                  _homeAddress = address;
+                                });
+                                if (ctx.mounted) Navigator.pop(ctx);
+                              },
+                              child: const Text('保存'),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -5657,32 +5705,27 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   }
 
   BoxDecoration _wallpaperDecoration() {
-    if (_wallpaper == 'pink_grad')
-      return const BoxDecoration(
+    if (_isDarkMode) {
+      return BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFFFFF5F8), Color(0xFFFFC1D8)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            const Color(0xFF080B16),
+            Color.lerp(const Color(0xFF080B16), widget.themeColor, 0.24)!,
+          ],
         ),
       );
-    if (_wallpaper == 'blue_grad')
-      return const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFFF3F8FF), Color(0xFFC4DCF8)],
-        ),
-      );
-    if (_wallpaper == 'gold_grad')
-      return const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFFFFFBF0), Color(0xFFF3D49A)],
-        ),
-      );
-    if (_wallpaper == 'dark_stage')
-      return const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF24212C), Color(0xFF15141A)],
-        ),
-      );
+    }
     return BoxDecoration(
-      color: _isDarkMode ? const Color(0xFF080B16) : const Color(0xFFFFFFFF),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          const Color(0xFFFFFFFF),
+          Color.lerp(const Color(0xFFFFFFFF), widget.themeColor, 0.14)!,
+        ],
+      ),
     );
   }
 
@@ -7155,13 +7198,13 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  '壁紙・テーマ設定',
+                  'テーマ設定',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 12),
                 Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
+                  spacing: 10,
+                  runSpacing: 10,
                   children:
                       [
                             '#EC4899',
@@ -7170,6 +7213,30 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                             '#00CBB3',
                             '#FF355E',
                             '#FFD84D',
+                            '#F43F5E',
+                            '#DC2626',
+                            '#EA580C',
+                            '#FF9F43',
+                            '#F59E0B',
+                            '#FACC15',
+                            '#84CC16',
+                            '#22C55E',
+                            '#10B981',
+                            '#14B8A6',
+                            '#06B6D4',
+                            '#38BDF8',
+                            '#0284C7',
+                            '#2563EB',
+                            '#4F46E5',
+                            '#6366F1',
+                            '#7C3AED',
+                            '#A855F7',
+                            '#C026D3',
+                            '#FFB6C1',
+                            '#FB7185',
+                            '#92400E',
+                            '#64748B',
+                            '#334155',
                           ]
                           .map(
                             (hex) => GestureDetector(
@@ -7183,31 +7250,41 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                 }
                               },
                               child: Container(
-                                width: 44,
-                                height: 44,
+                                width: 36,
+                                height: 36,
                                 decoration: BoxDecoration(
                                   color: hexToColor(hex),
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: widget.themeColor == hexToColor(hex)
-                                        ? Colors.white
+                                    color:
+                                        widget.themeColor.toARGB32() ==
+                                            hexToColor(hex).toARGB32()
+                                        ? (_isDarkMode
+                                              ? Colors.white
+                                              : const Color(0xFF0F172A))
                                         : Colors.transparent,
                                     width: 3,
                                   ),
                                 ),
+                                child:
+                                    widget.themeColor.toARGB32() ==
+                                        hexToColor(hex).toARGB32()
+                                    ? Icon(
+                                        Icons.check,
+                                        size: 18,
+                                        color:
+                                            hexToColor(hex).computeLuminance() >
+                                                0.55
+                                            ? const Color(0xFF0F172A)
+                                            : Colors.white,
+                                      )
+                                    : null,
                               ),
                             ),
                           )
                           .toList(),
                 ),
                 const Divider(height: 24),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.wallpaper),
-                  title: const Text('壁紙変更'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: _showWallpaperDialog,
-                ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   secondary: const Icon(Icons.dark_mode),
@@ -7223,16 +7300,6 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               ],
             ),
           ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.wallpaper),
-          title: const Text('壁紙変更'),
-          onTap: _showWallpaperDialog,
-        ),
-        ListTile(
-          leading: const Icon(Icons.person),
-          title: const Text('ユーザーネーム変更'),
-          onTap: _showUsernameDialog,
         ),
         ListTile(
           leading: const Icon(Icons.lock),
@@ -7322,22 +7389,56 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                         foregroundColor: widget.themeColor,
                         child: const Icon(Icons.delete_forever),
                       ),
+                      titleTextStyle: TextStyle(
+                        color: _isDarkMode
+                            ? const Color(0xFFF8FAFC)
+                            : const Color(0xFF0F172A),
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      contentTextStyle: TextStyle(
+                        color: _isDarkMode
+                            ? const Color(0xFFF8FAFC)
+                            : const Color(0xFF0F172A),
+                      ),
                       title: const Text('アカウント削除'),
                       content: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('現在のユーザーネーム: $username'),
+                          Text(
+                            '現在のユーザーネーム: $username',
+                            style: TextStyle(
+                              color: _isDarkMode
+                                  ? const Color(0xFFF8FAFC)
+                                  : const Color(0xFF0F172A),
+                            ),
+                          ),
                           const SizedBox(height: 12),
-                          const Text('確認のため、ユーザーネームを正確に入力してください。'),
+                          Text(
+                            '確認のため、ユーザーネームを正確に入力してください。',
+                            style: TextStyle(
+                              color: _isDarkMode
+                                  ? const Color(0xFFF8FAFC)
+                                  : const Color(0xFF0F172A),
+                            ),
+                          ),
                           const SizedBox(height: 8),
                           TextField(
                             controller: textCtrl,
-                            style: const TextStyle(color: Color(0xFFF8FAFC)),
+                            style: TextStyle(
+                              color: _isDarkMode
+                                  ? const Color(0xFFF8FAFC)
+                                  : const Color(0xFF0F172A),
+                            ),
                             onChanged: (_) => setDialogState(() {}),
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               hintText: 'ユーザーネーム',
-                              hintStyle: TextStyle(color: Color(0xFF94A3B8)),
+                              hintStyle: TextStyle(
+                                color: _isDarkMode
+                                    ? const Color(0xFF94A3B8)
+                                    : const Color(0xFF64748B),
+                              ),
                             ),
                           ),
                         ],
