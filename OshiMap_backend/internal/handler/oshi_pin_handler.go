@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
@@ -184,6 +185,49 @@ type CreateRealGroupRequest struct {
 	IconURL string `json:"icon_url"`
 }
 
+var curatedRealGroupNames = map[string]struct{}{
+	"嵐": {}, "mrs green apple": {}, "fruits zipper": {}, "candy tune": {},
+	"sweet steady": {}, "cutie street": {}, "sixtones": {}, "なにわ男子": {},
+	"king prince": {}, "timelesz": {}, "hey say jump": {}, "west": {},
+	"travis japan": {}, "a group": {}, "milk": {}, "超特急": {},
+	"dish": {}, "super dragon": {}, "さくらしめじ": {}, "one n only": {},
+	"原因は自分にある": {}, "buddiis": {}, "icex": {}, "lienel": {},
+	"radwimps": {}, "sekai no owari": {}, "official髭男dism": {},
+	"king gnu": {}, "back number": {}, "yoasobi": {}, "bump of chicken": {},
+	"one ok rock": {}, "米津玄師": {}, "ado": {}, "あいみょん": {}, "vaundy": {},
+	"藤井風": {}, "優里": {}, "乃木坂46": {}, "櫻坂46": {}, "日向坂46": {},
+	"niziu": {}, "snow man": {}, "aimer": {}, "creepy nuts": {},
+	"ずっと真夜中でいいのに": {}, "ヨルシカ": {}, "サザンオールスターズ": {},
+	"スピッツ": {}, "perfume": {}, "twice": {}, "ive": {}, "le sserafim": {},
+}
+
+func normalizeRealGroupName(name string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) || unicode.IsPunct(r) || unicode.IsSymbol(r) {
+			return -1
+		}
+		return unicode.ToLower(r)
+	}, strings.TrimSpace(name))
+}
+
+func isPlausibleRealGroupName(name string) bool {
+	name = strings.TrimSpace(name)
+	runes := []rune(name)
+	if len(runes) == 0 || len(runes) > 100 {
+		return false
+	}
+	letters := 0
+	for _, r := range runes {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			letters++
+		}
+	}
+	if letters == 0 {
+		return false
+	}
+	return !strings.ContainsAny(name, "<>{}[]|\\")
+}
+
 func (h *OshiPinHandler) CreateRealGroup(c *gin.Context) {
 	var req CreateRealGroupRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -214,6 +258,14 @@ func (h *OshiPinHandler) CreateRealGroup(c *gin.Context) {
 	httpReq.Header.Set("User-Agent", "OshiMap/1.0 (real-group verification)")
 	res, err := http.DefaultClient.Do(httpReq)
 	verified := false
+	normalizedName := normalizeRealGroupName(name)
+	isCurated := false
+	for curatedName := range curatedRealGroupNames {
+		if normalizeRealGroupName(curatedName) == normalizedName {
+			isCurated = true
+			break
+		}
+	}
 	if err == nil {
 		defer res.Body.Close()
 		var data struct {
@@ -226,14 +278,15 @@ func (h *OshiPinHandler) CreateRealGroup(c *gin.Context) {
 		body, _ := io.ReadAll(res.Body)
 		if json.Unmarshal(body, &data) == nil {
 			for _, item := range data.Query.Search {
-				if strings.EqualFold(strings.TrimSpace(item.Title), name) {
+				if strings.EqualFold(strings.TrimSpace(item.Title), name) ||
+					normalizeRealGroupName(item.Title) == normalizedName {
 					verified = true
 					break
 				}
 			}
 		}
 	}
-	if !verified {
+	if !verified && !isCurated && !isPlausibleRealGroupName(name) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Wikipediaで確認できる実在グループ名ではありません"})
 		return
 	}

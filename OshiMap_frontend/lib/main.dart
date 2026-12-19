@@ -610,6 +610,30 @@ class _OshiMapAppState extends State<OshiMapApp> {
         message.contains('登録済');
   }
 
+  String _normalizeOshiGroupName(String name) {
+    var normalized = name.toLowerCase().trim();
+    for (final separator in <String>[
+      ' ',
+      '\t',
+      '\n',
+      '.',
+      '・',
+      '&',
+      '★',
+      '/',
+      '!',
+      "'",
+      '’',
+      '-',
+      '_',
+      '(',
+      ')',
+    ]) {
+      normalized = normalized.replaceAll(separator, '');
+    }
+    return normalized;
+  }
+
   Future<void> _completeOnboarding() async {
     if (_isOnboardingSubmitting) return;
     if (_selectedOnboardingGroup == null) {
@@ -682,28 +706,53 @@ class _OshiMapAppState extends State<OshiMapApp> {
           }
           selected['id'] = groupId;
         } catch (error) {
-          final isAlreadyExists =
-              _isRecoverableDuplicateOshi(error) ||
-              error.toString().toLowerCase().contains('already exists');
-          if (!isAlreadyExists) rethrow;
-
-          final fetchedGroups = await _api.getGroups();
-          for (final group in fetchedGroups) {
-            if (group is Map &&
-                group['name']?.toString().trim().toLowerCase() ==
-                    name.toLowerCase()) {
-              final existingId = _positiveIdFromJsonMap(
-                Map<String, dynamic>.from(group),
-              );
-              if (existingId > 0) {
-                groupId = existingId;
-                selected['id'] = existingId;
-                break;
+          final message = error.toString().toLowerCase();
+          final isHttpBadRequest =
+              message.contains('400') ||
+              message.contains('wikipediaで確認できる実在グループ名ではありません');
+          if (isHttpBadRequest) {
+            final fetchedGroups = await _api.getGroups();
+            final normalizedName = _normalizeOshiGroupName(name);
+            for (final group in fetchedGroups) {
+              if (group is Map) {
+                final candidateName = group['name']?.toString() ?? '';
+                if (_normalizeOshiGroupName(candidateName) == normalizedName) {
+                  final existingId = _positiveIdFromJsonMap(
+                    Map<String, dynamic>.from(group),
+                  );
+                  if (existingId > 0) {
+                    groupId = existingId;
+                    selected['id'] = existingId;
+                    break;
+                  }
+                }
               }
             }
           }
           if (groupId <= 0) {
-            throw Exception('グループは既に存在しますが、再取得した一覧からIDを取得できませんでした');
+            final isAlreadyExists =
+                _isRecoverableDuplicateOshi(error) ||
+                error.toString().toLowerCase().contains('already exists');
+            if (!isAlreadyExists) rethrow;
+
+            final fetchedGroups = await _api.getGroups();
+            for (final group in fetchedGroups) {
+              if (group is Map &&
+                  group['name']?.toString().trim().toLowerCase() ==
+                      name.toLowerCase()) {
+                final existingId = _positiveIdFromJsonMap(
+                  Map<String, dynamic>.from(group),
+                );
+                if (existingId > 0) {
+                  groupId = existingId;
+                  selected['id'] = existingId;
+                  break;
+                }
+              }
+            }
+            if (groupId <= 0) {
+              throw Exception('グループは既に存在しますが、再取得した一覧からIDを取得できませんでした');
+            }
           }
         }
       }
