@@ -3441,10 +3441,8 @@ class _PasswordChangePageState extends State<PasswordChangePage> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final okColor =
-        isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
-    final ngColor =
-        isDark ? const Color(0xFFF87171) : const Color(0xFFB91C1C);
+    final okColor = isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
+    final ngColor = isDark ? const Color(0xFFF87171) : const Color(0xFFB91C1C);
     return Scaffold(
       appBar: AppBar(title: const Text('パスワード変更')),
       body: SafeArea(
@@ -3453,51 +3451,6 @@ class _PasswordChangePageState extends State<PasswordChangePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'パスワード要件',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Icon(
-                    _meetsLength
-                        ? Icons.check_circle_outline
-                        : Icons.close,
-                    size: 18,
-                    color: _meetsLength ? okColor : ngColor,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '新しいパスワードが6文字以上',
-                    style: TextStyle(
-                      color: _meetsLength ? okColor : ngColor,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  Icon(
-                    _matchesConfirm
-                        ? Icons.check_circle_outline
-                        : Icons.close,
-                    size: 18,
-                    color: _matchesConfirm ? okColor : ngColor,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '確認用パスワードが一致',
-                    style: TextStyle(
-                      color: _matchesConfirm ? okColor : ngColor,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
               TextField(
                 controller: _currentController,
                 obscureText: true,
@@ -3517,6 +3470,24 @@ class _PasswordChangePageState extends State<PasswordChangePage> {
                   border: OutlineInputBorder(),
                 ),
               ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(
+                    _meetsLength ? Icons.check_circle_outline : Icons.close,
+                    size: 18,
+                    color: _meetsLength ? okColor : ngColor,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '新しいパスワードが6文字以上',
+                    style: TextStyle(
+                      color: _meetsLength ? okColor : ngColor,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 16),
               TextField(
                 controller: _confirmController,
@@ -3526,6 +3497,24 @@ class _PasswordChangePageState extends State<PasswordChangePage> {
                   labelText: '新しいパスワード（確認）',
                   border: OutlineInputBorder(),
                 ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(
+                    _matchesConfirm ? Icons.check_circle_outline : Icons.close,
+                    size: 18,
+                    color: _matchesConfirm ? okColor : ngColor,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '確認用パスワードが一致',
+                    style: TextStyle(
+                      color: _matchesConfirm ? okColor : ngColor,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
@@ -5970,6 +5959,27 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   Future<void> _showHomeLocationDialog() async {
     double selectedLat = _currentLat ?? _homeLat ?? 35.6580;
     double selectedLng = _currentLng ?? _homeLng ?? 139.7016;
+    String? selectedAddress = _homeAddress;
+    bool resolvingAddress = false;
+    int addressSeq = 0;
+    bool initialAddressResolved = false;
+    Future<void> resolveSelectedAddress(
+      double lat,
+      double lng,
+      void Function(VoidCallback) update,
+    ) async {
+      final seq = ++addressSeq;
+      resolvingAddress = true;
+      update(() {});
+      final address = await widget.api.reverseGeocode(lat, lng);
+      if (seq == addressSeq) {
+        update(() {
+          selectedAddress = address;
+          resolvingAddress = false;
+        });
+      }
+    }
+
     if (_currentLat == null || _currentLng == null) {
       final pos = await GlobeMapController.getCurrentPosition();
       if (pos != null) {
@@ -5991,232 +6001,307 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       await showDialog<void>(
         context: context,
         builder: (ctx) => StatefulBuilder(
-          builder: (ctx, setDialogState) => Dialog.fullscreen(
-            child: SafeArea(
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: searchController,
-                            decoration: const InputDecoration(
-                              isDense: true,
-                              hintText: '住所・地域・駅・場所名で検索',
-                              prefixIcon: Icon(Icons.search),
-                              border: OutlineInputBorder(),
+          builder: (ctx, setDialogState) {
+            if (!initialAddressResolved &&
+                (selectedLat != null && selectedLng != null) &&
+                selectedAddress == null) {
+              initialAddressResolved = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                resolveSelectedAddress(
+                  selectedLat,
+                  selectedLng,
+                  setDialogState,
+                );
+              });
+            }
+            return Dialog.fullscreen(
+              child: SafeArea(
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: searchController,
+                              decoration: const InputDecoration(
+                                isDense: true,
+                                hintText: '住所・地域・駅・場所名で検索',
+                                prefixIcon: Icon(Icons.search),
+                                border: OutlineInputBorder(),
+                              ),
+                              onSubmitted: (query) async {
+                                searchResults =
+                                    await _runDurationAwareAction(
+                                      () => widget.api.searchPlaces(query),
+                                    ) ??
+                                    [];
+                                setDialogState(() {});
+                              },
                             ),
-                            onSubmitted: (query) async {
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton.filled(
+                            tooltip: '検索',
+                            onPressed: () async {
                               searchResults =
                                   await _runDurationAwareAction(
-                                    () => widget.api.searchPlaces(query),
+                                    () => widget.api.searchPlaces(
+                                      searchController.text,
+                                    ),
                                   ) ??
                                   [];
                               setDialogState(() {});
                             },
+                            icon: const Icon(Icons.search),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        IconButton.filled(
-                          tooltip: '検索',
-                          onPressed: () async {
-                            searchResults =
-                                await _runDurationAwareAction(
-                                  () => widget.api.searchPlaces(
-                                    searchController.text,
-                                  ),
-                                ) ??
-                                [];
-                            setDialogState(() {});
-                          },
-                          icon: const Icon(Icons.search),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (searchResults.isNotEmpty)
-                    SizedBox(
-                      height: 150,
-                      child: ListView(
-                        children: searchResults
-                            .map(
-                              (result) => ListTile(
-                                dense: true,
-                                title: Text(result['name'].toString()),
-                                subtitle: Text(result['subtitle'].toString()),
-                                onTap: () {
-                                  selectedLat = (result['lat'] as num)
-                                      .toDouble();
-                                  selectedLng = (result['lng'] as num)
-                                      .toDouble();
-                                  mapController.flyTo(
-                                    selectedLat,
-                                    selectedLng,
-                                    zoom: 14,
-                                  );
-                                  setDialogState(() {});
-                                },
-                              ),
-                            )
-                            .toList(),
+                        ],
                       ),
                     ),
-                  Expanded(
-                    child: GlobeMapWidget(
-                      controller: mapController,
-                      initialLat: selectedLat,
-                      initialLng: selectedLng,
-                      initialZoom: 11.5,
-                      pins: [
-                        if (selectedLat != _currentLat ||
-                            selectedLng != _currentLng)
-                          {
-                            'id': -2147483646,
-                            'latitude': selectedLat,
-                            'longitude': selectedLng,
-                            'place_name': '選択した自宅候補',
-                            'is_official': false,
-                          },
-                      ],
-                      currentLat: _currentLat,
-                      currentLng: _currentLng,
-                      homeLat: _homeLat,
-                      homeLng: _homeLng,
-                      themeColorHex:
-                          '#${widget.themeColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}',
-                      interactive: true,
-                      onMapTap: (lat, lng) => setDialogState(() {
-                        selectedLat = lat;
-                        selectedLng = lng;
-                      }),
-                      onPinTap: (_) {},
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          _homeLat == selectedLat && _homeLng == selectedLng
-                              ? '設定済み'
-                              : '地図をタップして位置を選択',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                    if (searchResults.isNotEmpty)
+                      SizedBox(
+                        height: 150,
+                        child: ListView(
+                          children: searchResults
+                              .map(
+                                (result) => ListTile(
+                                  dense: true,
+                                  title: Text(result['name'].toString()),
+                                  subtitle: Text(result['subtitle'].toString()),
+                                  onTap: () {
+                                    selectedLat = (result['lat'] as num)
+                                        .toDouble();
+                                    selectedLng = (result['lng'] as num)
+                                        .toDouble();
+                                    mapController.flyTo(
+                                      selectedLat,
+                                      selectedLng,
+                                      zoom: 14,
+                                    );
+                                    resolveSelectedAddress(
+                                      selectedLat,
+                                      selectedLng,
+                                      setDialogState,
+                                    );
+                                    setDialogState(() {});
+                                  },
+                                ),
+                              )
+                              .toList(),
                         ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          alignment: WrapAlignment.end,
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: [
-                            TextButton.icon(
-                              onPressed: () async {
-                                final pos =
-                                    await GlobeMapController.getCurrentPosition();
-                                if (pos == null) {
-                                  if (!ctx.mounted) return;
-                                  ScaffoldMessenger.of(ctx).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('現在地を取得できませんでした'),
-                                    ),
-                                  );
-                                  return;
-                                }
-                                setDialogState(() {
-                                  selectedLat = pos.lat;
-                                  selectedLng = pos.lng;
-                                  _currentLat = pos.lat;
-                                  _currentLng = pos.lng;
-                                });
-                                mapController.flyTo(pos.lat, pos.lng, zoom: 14);
-                              },
-                              icon: const Icon(Icons.my_location),
-                              label: const Text('現在地'),
+                      ),
+                    Expanded(
+                      child: GlobeMapWidget(
+                        controller: mapController,
+                        initialLat: selectedLat,
+                        initialLng: selectedLng,
+                        initialZoom: 11.5,
+                        pins: [
+                          if (selectedLat != _currentLat ||
+                              selectedLng != _currentLng)
+                            {
+                              'id': -2147483646,
+                              'latitude': selectedLat,
+                              'longitude': selectedLng,
+                              'place_name': '選択した自宅候補',
+                              'is_official': false,
+                            },
+                        ],
+                        currentLat: _currentLat,
+                        currentLng: _currentLng,
+                        homeLat: _homeLat,
+                        homeLng: _homeLng,
+                        themeColorHex:
+                            '#${widget.themeColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}',
+                        interactive: true,
+                        onMapTap: (lat, lng) {
+                          setDialogState(() {
+                            selectedLat = lat;
+                            selectedLng = lng;
+                          });
+                          resolveSelectedAddress(lat, lng, setDialogState);
+                        },
+                        onPinTap: (_) {},
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            _homeLat == selectedLat && _homeLng == selectedLng
+                                ? '設定済み'
+                                : '地図をタップして位置を選択',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: Theme.of(ctx).dividerColor,
+                              ),
+                              borderRadius: BorderRadius.circular(8),
                             ),
-                            TextButton(
-                              onPressed: () async {
-                                await widget.api.updateHomeLocation(null, null);
-                                await widget.api.saveCachedHomeAddress(null);
-                                if (!mounted) return;
-                                setState(() {
-                                  _homeLat = null;
-                                  _homeLng = null;
-                                  _homeAddress = null;
-                                });
-                                if (ctx.mounted) Navigator.pop(ctx);
-                              },
-                              child: const Text('解除'),
-                            ),
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx),
-                              child: const Text('キャンセル'),
-                            ),
-                            FilledButton(
-                              onPressed: _isSavingHome
-                                  ? null
-                                  : () async {
-                                      setState(() => _isSavingHome = true);
-                                      setDialogState(() {});
-                                      try {
-                                        await widget.api.updateHomeLocation(
-                                          selectedLat,
-                                          selectedLng,
-                                        );
-                                        final address = await widget.api
-                                            .reverseGeocode(
-                                              selectedLat,
-                                              selectedLng,
-                                            );
-                                        await widget.api.saveCachedHomeAddress(
-                                          address,
-                                        );
-                                        if (!mounted) return;
-                                        setState(() {
-                                          _homeLat = selectedLat;
-                                          _homeLng = selectedLng;
-                                          _homeAddress = address;
-                                          _isSavingHome = false;
-                                        });
-                                        if (ctx.mounted) Navigator.pop(ctx);
-                                      } catch (_) {
-                                        if (mounted) {
-                                          setState(() => _isSavingHome = false);
-                                        }
-                                      } finally {
-                                        if (ctx.mounted) setDialogState(() {});
-                                      }
-                                    },
-                              child: _isSavingHome
-                                  ? const Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        SizedBox(
-                                          width: 16,
-                                          height: 16,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                          ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  '選択中の場所',
+                                  style: TextStyle(fontWeight: FontWeight.w600),
+                                ),
+                                const SizedBox(height: 4),
+                                if (resolvingAddress)
+                                  const Row(
+                                    children: [
+                                      SizedBox(
+                                        width: 14,
+                                        height: 14,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
                                         ),
-                                        SizedBox(width: 8),
-                                        Text('情報設定中...'),
-                                      ],
-                                    )
-                                  : const Text('保存'),
+                                      ),
+                                      SizedBox(width: 8),
+                                      Text('住所を取得中...'),
+                                    ],
+                                  )
+                                else
+                                  Text(
+                                    selectedAddress ?? '地図をタップするか現在地を取得してください',
+                                  ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ],
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            alignment: WrapAlignment.end,
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: [
+                              TextButton.icon(
+                                onPressed: () async {
+                                  final pos =
+                                      await GlobeMapController.getCurrentPosition();
+                                  if (pos == null) {
+                                    if (!ctx.mounted) return;
+                                    ScaffoldMessenger.of(ctx).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('現在地を取得できませんでした'),
+                                      ),
+                                    );
+                                    return;
+                                  }
+                                  setDialogState(() {
+                                    selectedLat = pos.lat;
+                                    selectedLng = pos.lng;
+                                    _currentLat = pos.lat;
+                                    _currentLng = pos.lng;
+                                  });
+                                  resolveSelectedAddress(
+                                    pos.lat,
+                                    pos.lng,
+                                    setDialogState,
+                                  );
+                                  mapController.flyTo(
+                                    pos.lat,
+                                    pos.lng,
+                                    zoom: 14,
+                                  );
+                                },
+                                icon: const Icon(Icons.my_location),
+                                label: const Text('現在地'),
+                              ),
+                              TextButton(
+                                onPressed: () async {
+                                  await widget.api.updateHomeLocation(
+                                    null,
+                                    null,
+                                  );
+                                  await widget.api.saveCachedHomeAddress(null);
+                                  if (!mounted) return;
+                                  setState(() {
+                                    _homeLat = null;
+                                    _homeLng = null;
+                                    _homeAddress = null;
+                                  });
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                },
+                                child: const Text('解除'),
+                              ),
+                              TextButton(
+                                onPressed: () => Navigator.pop(ctx),
+                                child: const Text('キャンセル'),
+                              ),
+                              FilledButton(
+                                onPressed: _isSavingHome
+                                    ? null
+                                    : () async {
+                                        setState(() => _isSavingHome = true);
+                                        setDialogState(() {});
+                                        try {
+                                          await widget.api.updateHomeLocation(
+                                            selectedLat,
+                                            selectedLng,
+                                          );
+                                          final address = await widget.api
+                                              .reverseGeocode(
+                                                selectedLat,
+                                                selectedLng,
+                                              );
+                                          await widget.api
+                                              .saveCachedHomeAddress(address);
+                                          if (!mounted) return;
+                                          setState(() {
+                                            _homeLat = selectedLat;
+                                            _homeLng = selectedLng;
+                                            _homeAddress = address;
+                                            _isSavingHome = false;
+                                          });
+                                          if (ctx.mounted) Navigator.pop(ctx);
+                                        } catch (_) {
+                                          if (mounted) {
+                                            setState(
+                                              () => _isSavingHome = false,
+                                            );
+                                          }
+                                        } finally {
+                                          if (ctx.mounted)
+                                            setDialogState(() {});
+                                        }
+                                      },
+                                child: _isSavingHome
+                                    ? const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          ),
+                                          SizedBox(width: 8),
+                                          Text('情報設定中...'),
+                                        ],
+                                      )
+                                    : const Text('保存'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       );
     } finally {
@@ -7638,6 +7723,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                 pins: _pins,
                 liveCounters: _liveCounters,
                 groups: _groups,
+                onOpenProfileEdit: _showProfileEditDialog,
+                onOpenOshiSettings: () => setState(() => _tabIndex = 3),
+                onOpenMapTab: () => setState(() => _tabIndex = 1),
               ),
             ],
           ),

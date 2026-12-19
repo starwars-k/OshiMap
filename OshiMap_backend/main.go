@@ -55,6 +55,7 @@ func main() {
 			bio TEXT NOT NULL DEFAULT '',
 			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		);`,
+		`ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS attended_lives JSONB NOT NULL DEFAULT '[]'::jsonb;`,
 		`ALTER TABLE user_oshis ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();`,
 		`ALTER TABLE user_oshis ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days');`,
 		`ALTER TABLE user_oshis ALTER COLUMN locked_until SET DEFAULT (NOW() + INTERVAL '30 days');`,

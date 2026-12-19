@@ -23,6 +23,9 @@ class ProfileTab extends StatefulWidget {
   final List<dynamic> pins;
   final List<JsonMap> liveCounters;
   final List<dynamic> groups;
+  final VoidCallback? onOpenProfileEdit;
+  final VoidCallback? onOpenOshiSettings;
+  final VoidCallback? onOpenMapTab;
 
   const ProfileTab({
     super.key,
@@ -34,6 +37,9 @@ class ProfileTab extends StatefulWidget {
     required this.pins,
     required this.liveCounters,
     required this.groups,
+    this.onOpenProfileEdit,
+    this.onOpenOshiSettings,
+    this.onOpenMapTab,
   });
 
   @override
@@ -45,6 +51,7 @@ class _ProfileTabState extends State<ProfileTab> {
   Map<String, bool> _config = _defaultConfig();
   List<dynamic> _songs = [];
   List<dynamic> _lives = [];
+  List<dynamic> _attendedLives = [];
   List<dynamic> _songCandidates = [];
   String _bio = '';
   bool _loading = true;
@@ -56,6 +63,7 @@ class _ProfileTabState extends State<ProfileTab> {
     'show_visited_count': true,
     'show_want_count': true,
     'show_live_count': true,
+    'show_attended_lives': true,
     'show_oshi_days': true,
     'show_favorite_songs': true,
     'show_favorite_lives': true,
@@ -83,6 +91,11 @@ class _ProfileTabState extends State<ProfileTab> {
       _lives = data['favorite_lives'] is List
           ? List<dynamic>.from(data['favorite_lives'] as List)
           : [];
+      _attendedLives = data['attended_lives'] is List
+          ? List<dynamic>.from(data['attended_lives'] as List)
+                .take(100)
+                .toList()
+          : [];
       _bio = data['bio']?.toString() ?? '';
       final candidateSongs = <dynamic>[];
       final seen = <String>{};
@@ -105,6 +118,7 @@ class _ProfileTabState extends State<ProfileTab> {
     'display_config': _config,
     'favorite_songs': _songs,
     'favorite_lives': _lives,
+    'attended_lives': _attendedLives,
     'bio': _bio,
   };
 
@@ -120,6 +134,9 @@ class _ProfileTabState extends State<ProfileTab> {
         _lives = saved['favorite_lives'] is List
             ? List<dynamic>.from(saved['favorite_lives'] as List)
             : _lives;
+        _attendedLives = saved['attended_lives'] is List
+            ? List<dynamic>.from(saved['attended_lives'] as List)
+            : _attendedLives;
       });
       ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context)
@@ -144,10 +161,7 @@ class _ProfileTabState extends State<ProfileTab> {
     return pin['status']?.toString() == 'WANT_TO_GO';
   }).length;
 
-  int get _liveCount => widget.liveCounters.where((counter) {
-    final date = DateTime.tryParse(counter['event_date']?.toString() ?? '');
-    return date != null && !date.isAfter(DateTime.now());
-  }).length;
+  int get _liveCount => _attendedLives.length;
 
   int get _oshiDays {
     DateTime? oldest;
@@ -216,9 +230,8 @@ class _ProfileTabState extends State<ProfileTab> {
     if (bytes == null) {
       if (mounted) {
         ScaffoldMessenger.of(context).clearSnackBars();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('画像の生成に失敗しました')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('画像の生成に失敗しました')));
       }
       return;
     }
@@ -226,8 +239,9 @@ class _ProfileTabState extends State<ProfileTab> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor:
-            widget.isDarkMode ? const Color(0xFF131B31) : Colors.white,
+        backgroundColor: widget.isDarkMode
+            ? const Color(0xFF131B31)
+            : Colors.white,
         title: const Text('画像プレビュー'),
         content: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420, maxHeight: 520),
@@ -249,9 +263,8 @@ class _ProfileTabState extends State<ProfileTab> {
               Navigator.pop(ctx);
               if (mounted) {
                 ScaffoldMessenger.of(context).clearSnackBars();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('画像を保存しました')),
-                );
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(const SnackBar(content: Text('画像を保存しました')));
               }
             },
             icon: const Icon(Icons.download),
@@ -270,6 +283,7 @@ class _ProfileTabState extends State<ProfileTab> {
       'show_visited_count': '訪問済みスポット',
       'show_want_count': '行きたいスポット',
       'show_live_count': 'ライブ数',
+      'show_attended_lives': '参加したライブ一覧',
       'show_oshi_days': '推し歴',
       'show_favorite_songs': '好きな楽曲',
       'show_favorite_lives': '好きなライブ',
@@ -422,11 +436,7 @@ class _ProfileTabState extends State<ProfileTab> {
                             icon: const Icon(Icons.clear),
                             onPressed: () {
                               queryController.clear();
-                              runSearch(
-                                '',
-                                setDialogState,
-                                immediate: true,
-                              );
+                              runSearch('', setDialogState, immediate: true);
                             },
                           ),
                         IconButton(
@@ -466,8 +476,7 @@ class _ProfileTabState extends State<ProfileTab> {
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             child: Text(searchError!),
                           )
-                        else if (!searching &&
-                            results.isEmpty)
+                        else if (!searching && results.isEmpty)
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             child: Text('「$lastQuery」に一致する楽曲が見つかりません'),
@@ -491,14 +500,12 @@ class _ProfileTabState extends State<ProfileTab> {
                                       artworkUrl,
                                       width: 48,
                                       height: 48,
-                                      errorBuilder:
-                                          (_, __, ___) =>
-                                              const Icon(Icons.music_note),
+                                      errorBuilder: (_, __, ___) =>
+                                          const Icon(Icons.music_note),
                                     )
                                   : null,
                               title: Text(song['title']?.toString() ?? ''),
-                              subtitle:
-                                  Text(song['artist']?.toString() ?? ''),
+                              subtitle: Text(song['artist']?.toString() ?? ''),
                               trailing: IconButton(
                                 icon: Icon(
                                   exists
@@ -588,6 +595,138 @@ class _ProfileTabState extends State<ProfileTab> {
     dialogOpen = false;
     debounce?.cancel();
     queryController.dispose();
+  }
+
+  Future<void> _showAttendedLiveDialog() async {
+    int? selectedGroupId;
+    String query = '';
+    List<dynamic> lives = [];
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('参加したライブを追加'),
+          content: SizedBox(
+            width: 500,
+            height: 520,
+            child: Column(
+              children: [
+                TextField(
+                  decoration: const InputDecoration(labelText: 'グループを検索'),
+                  onChanged: (value) => setDialogState(() => query = value),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: ListView(
+                    children: widget.groups
+                        .where((raw) {
+                          final group = Map<String, dynamic>.from(raw as Map);
+                          final name = group['name']?.toString() ?? '';
+                          final id = (group['id'] as num?)?.toInt();
+                          final isOwnOshi = widget.userOshis.any(
+                            (oshi) => (oshi['group_id'] as num?)?.toInt() == id,
+                          );
+                          return isOwnOshi &&
+                              (query.isEmpty || name.contains(query));
+                        })
+                        .map((raw) {
+                          final group = Map<String, dynamic>.from(raw as Map);
+                          final id = (group['id'] as num?)?.toInt();
+                          return ListTile(
+                            selected: selectedGroupId == id,
+                            title: Text(group['name']?.toString() ?? ''),
+                            onTap: id == null
+                                ? null
+                                : () async {
+                                    selectedGroupId = id;
+                                    final data = await widget.api
+                                        .fetchOshipedia(id);
+                                    lives = data['lives'] is List
+                                        ? List<dynamic>.from(
+                                            data['lives'] as List,
+                                          )
+                                        : [];
+                                    setDialogState(() {});
+                                  },
+                          );
+                        })
+                        .toList(),
+                  ),
+                ),
+                const Divider(),
+                Expanded(
+                  flex: 3,
+                  child: ListView(
+                    children: lives.map((raw) {
+                      final live = Map<String, dynamic>.from(raw as Map);
+                      final key =
+                          '${live['id']}-${live['title']}-${live['event_date']}';
+                      final exists = _attendedLives.any((raw) {
+                        final item = Map<String, dynamic>.from(raw as Map);
+                        return '${item['id']}-${item['title']}-${item['event_date']}' ==
+                            key;
+                      });
+                      return ListTile(
+                        title: Text(live['title']?.toString() ?? ''),
+                        subtitle: Text(
+                          '${live['event_date'] ?? ''} ${live['venue'] ?? live['location_name'] ?? ''}',
+                        ),
+                        trailing: IconButton(
+                          icon: Icon(
+                            exists ? Icons.remove_circle : Icons.add_circle,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              if (exists) {
+                                _attendedLives.removeWhere((raw) {
+                                  final item = Map<String, dynamic>.from(
+                                    raw as Map,
+                                  );
+                                  return '${item['id']}-${item['title']}-${item['event_date']}' ==
+                                      key;
+                                });
+                              } else if (_attendedLives.length < 100) {
+                                live['group_name'] =
+                                    widget.groups.firstWhere(
+                                      (raw) =>
+                                          (Map<String, dynamic>.from(
+                                                    raw as Map,
+                                                  )['id']
+                                                  as num?)
+                                              ?.toInt() ==
+                                          selectedGroupId,
+                                      orElse: () => <String, dynamic>{},
+                                    )['name'] ??
+                                    '';
+                                _attendedLives.add(live);
+                              }
+                            });
+                            setDialogState(() {});
+                          },
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('キャンセル'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _save();
+              },
+              child: const Text('保存'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _showLiveDialog() async {
@@ -748,6 +887,9 @@ class _ProfileTabState extends State<ProfileTab> {
     final lives = public?['favorite_lives'] is List
         ? public!['favorite_lives'] as List
         : _lives;
+    final attendedLives = public?['attended_lives'] is List
+        ? public!['attended_lives'] as List
+        : _attendedLives;
     final isDark = readOnly ? true : widget.isDarkMode;
     return RepaintBoundary(
       key: readOnly ? null : _cardKey,
@@ -931,6 +1073,42 @@ class _ProfileTabState extends State<ProfileTab> {
                   );
                 }),
               ],
+              if (show('show_attended_lives') && attendedLives.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                const Text(
+                  '参加したライブ',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                ...attendedLives.take(100).map((raw) {
+                  final live = Map<String, dynamic>.from(raw as Map);
+                  return Text(
+                    '${live['group_name'] ?? ''} / ${live['title'] ?? ''}  ${live['event_date'] ?? ''} ${live['venue'] ?? live['location_name'] ?? ''}',
+                  );
+                }),
+              ],
+              if (show('show_attended_lives') && attendedLives.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  '参加したライブ',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                ...attendedLives.take(100).map((raw) {
+                  final live = Map<String, dynamic>.from(raw as Map);
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text(
+                      '${live['group_name'] ?? ''} / ${live['title'] ?? ''}  ${live['event_date'] ?? ''} ${live['venue'] ?? live['location_name'] ?? ''}',
+                      style: TextStyle(
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                      ),
+                    ),
+                  );
+                }),
+              ],
             ],
           ),
         ),
@@ -958,6 +1136,39 @@ class _ProfileTabState extends State<ProfileTab> {
                   icon: const Icon(Icons.tune),
                   label: const Text('レイアウト設定'),
                 ),
+                if (_config['show_username'] ?? true)
+                  OutlinedButton.icon(
+                    onPressed: widget.onOpenProfileEdit,
+                    icon: const Icon(Icons.person),
+                    label: const Text('ユーザー名編集'),
+                  ),
+                if ((_config['show_groups'] ?? true) ||
+                    (_config['show_members'] ?? true))
+                  OutlinedButton.icon(
+                    onPressed: widget.onOpenOshiSettings,
+                    icon: const Icon(Icons.favorite),
+                    label: const Text('推し設定'),
+                  ),
+                if ((_config['show_visited_count'] ?? true) ||
+                    (_config['show_want_count'] ?? true))
+                  OutlinedButton.icon(
+                    onPressed: widget.onOpenMapTab,
+                    icon: const Icon(Icons.map),
+                    label: const Text('聖地マップ'),
+                  ),
+                if (_config['show_oshi_days'] ?? true)
+                  OutlinedButton.icon(
+                    onPressed: widget.onOpenOshiSettings,
+                    icon: const Icon(Icons.calendar_month),
+                    label: const Text('推し歴設定'),
+                  ),
+                if ((_config['show_live_count'] ?? true) ||
+                    (_config['show_attended_lives'] ?? true))
+                  OutlinedButton.icon(
+                    onPressed: _showAttendedLiveDialog,
+                    icon: const Icon(Icons.confirmation_number),
+                    label: const Text('参加したライブを追加'),
+                  ),
                 if (_config['show_favorite_songs'] ?? true)
                   OutlinedButton.icon(
                     onPressed: _showSongDialog,
@@ -1031,6 +1242,9 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
         : <dynamic>[];
     final lives = _data!['favorite_lives'] is List
         ? _data!['favorite_lives'] as List
+        : <dynamic>[];
+    final attendedLives = _data!['attended_lives'] is List
+        ? _data!['attended_lives'] as List
         : <dynamic>[];
     return Scaffold(
       appBar: AppBar(title: const Text('OshiMap プロフィール')),

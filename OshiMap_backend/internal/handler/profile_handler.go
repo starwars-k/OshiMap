@@ -74,11 +74,11 @@ func (h *ProfileHandler) SearchMusic(c *gin.Context) {
 	results := make([]gin.H, 0, len(payload.Results))
 	for _, item := range payload.Results {
 		results = append(results, gin.H{
-			"track_id":      strconv.FormatInt(item.TrackID, 10),
-			"title":         item.Title,
-			"artist":        item.Artist,
-			"artwork_url":   item.ArtworkURL,
-			"preview_url":   item.PreviewURL,
+			"track_id":       strconv.FormatInt(item.TrackID, 10),
+			"title":          item.Title,
+			"artist":         item.Artist,
+			"artwork_url":    item.ArtworkURL,
+			"preview_url":    item.PreviewURL,
 			"track_view_url": item.TrackViewURL,
 		})
 	}
@@ -93,6 +93,7 @@ func defaultProfileConfig() map[string]bool {
 		"show_visited_count":  true,
 		"show_want_count":     true,
 		"show_live_count":     true,
+		"show_attended_lives": true,
 		"show_oshi_days":      true,
 		"show_favorite_songs": true,
 		"show_favorite_lives": true,
@@ -119,12 +120,12 @@ func profileUserID(c *gin.Context) int64 {
 
 func (h *ProfileHandler) GetMyProfile(c *gin.Context) {
 	userID := profileUserID(c)
-	var displayJSON, songsJSON, livesJSON []byte
+	var displayJSON, songsJSON, livesJSON, attendedLivesJSON []byte
 	var bio string
-	err := h.DB.QueryRow(`SELECT display_config, favorite_songs, favorite_lives, bio FROM user_profiles WHERE user_id=$1`, userID).
-		Scan(&displayJSON, &songsJSON, &livesJSON, &bio)
+	err := h.DB.QueryRow(`SELECT display_config, favorite_songs, favorite_lives, attended_lives, bio FROM user_profiles WHERE user_id=$1`, userID).
+		Scan(&displayJSON, &songsJSON, &livesJSON, &attendedLivesJSON, &bio)
 	if err == sql.ErrNoRows {
-		c.JSON(http.StatusOK, gin.H{"display_config": defaultProfileConfig(), "favorite_songs": []any{}, "favorite_lives": []any{}, "bio": ""})
+		c.JSON(http.StatusOK, gin.H{"display_config": defaultProfileConfig(), "favorite_songs": []any{}, "favorite_lives": []any{}, "attended_lives": []any{}, "bio": ""})
 		return
 	}
 	if err != nil {
@@ -132,21 +133,26 @@ func (h *ProfileHandler) GetMyProfile(c *gin.Context) {
 		return
 	}
 	var display map[string]bool
-	var songs, lives []any
+	var songs, lives, attendedLives []any
 	_ = json.Unmarshal(displayJSON, &display)
 	_ = json.Unmarshal(songsJSON, &songs)
 	_ = json.Unmarshal(livesJSON, &lives)
+	_ = json.Unmarshal(attendedLivesJSON, &attendedLives)
+	if len(attendedLives) > 100 {
+		attendedLives = attendedLives[:100]
+	}
 	if display == nil {
 		display = defaultProfileConfig()
 	}
-	c.JSON(http.StatusOK, gin.H{"display_config": display, "favorite_songs": songs, "favorite_lives": lives, "bio": bio})
+	c.JSON(http.StatusOK, gin.H{"display_config": display, "favorite_songs": songs, "favorite_lives": lives, "attended_lives": attendedLives, "bio": bio})
 }
 
 type profileInput struct {
 	DisplayConfig map[string]bool `json:"display_config"`
-	FavoriteSongs []any            `json:"favorite_songs"`
-	FavoriteLives []any            `json:"favorite_lives"`
-	Bio           string           `json:"bio"`
+	FavoriteSongs []any           `json:"favorite_songs"`
+	FavoriteLives []any           `json:"favorite_lives"`
+	AttendedLives []any           `json:"attended_lives"`
+	Bio           string          `json:"bio"`
 }
 
 func (h *ProfileHandler) UpdateMyProfile(c *gin.Context) {
@@ -165,6 +171,9 @@ func (h *ProfileHandler) UpdateMyProfile(c *gin.Context) {
 	if len(input.FavoriteLives) > 20 {
 		input.FavoriteLives = input.FavoriteLives[:20]
 	}
+	if len(input.AttendedLives) > 100 {
+		input.AttendedLives = input.AttendedLives[:100]
+	}
 	runes := []rune(input.Bio)
 	if len(runes) > 200 {
 		input.Bio = string(runes[:200])
@@ -172,21 +181,23 @@ func (h *ProfileHandler) UpdateMyProfile(c *gin.Context) {
 	displayJSON, _ := json.Marshal(input.DisplayConfig)
 	songsJSON, _ := json.Marshal(input.FavoriteSongs)
 	livesJSON, _ := json.Marshal(input.FavoriteLives)
+	attendedLivesJSON, _ := json.Marshal(input.AttendedLives)
 	_, err := h.DB.Exec(`
-		INSERT INTO user_profiles (user_id, display_config, favorite_songs, favorite_lives, bio, updated_at)
-		VALUES ($1,$2,$3,$4,$5,NOW())
+		INSERT INTO user_profiles (user_id, display_config, favorite_songs, favorite_lives, attended_lives, bio, updated_at)
+		VALUES ($1,$2,$3,$4,$5,$6,NOW())
 		ON CONFLICT (user_id) DO UPDATE SET
 		  display_config=EXCLUDED.display_config,
 		  favorite_songs=EXCLUDED.favorite_songs,
 		  favorite_lives=EXCLUDED.favorite_lives,
+		  attended_lives=EXCLUDED.attended_lives,
 		  bio=EXCLUDED.bio,
 		  updated_at=NOW()
-	`, userID, displayJSON, songsJSON, livesJSON, input.Bio)
+	`, userID, displayJSON, songsJSON, livesJSON, attendedLivesJSON, input.Bio)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "プロフィールを保存できませんでした"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"display_config": input.DisplayConfig, "favorite_songs": input.FavoriteSongs, "favorite_lives": input.FavoriteLives, "bio": input.Bio})
+	c.JSON(http.StatusOK, gin.H{"display_config": input.DisplayConfig, "favorite_songs": input.FavoriteSongs, "favorite_lives": input.FavoriteLives, "attended_lives": input.AttendedLives, "bio": input.Bio})
 }
 
 func (h *ProfileHandler) GetPublicProfile(c *gin.Context) {
@@ -206,15 +217,19 @@ func (h *ProfileHandler) GetPublicProfile(c *gin.Context) {
 		return
 	}
 	display := defaultProfileConfig()
-	var songs, lives []any
+	var songs, lives, attendedLives []any
 	var bio string
-	var displayJSON, songsJSON, livesJSON []byte
-	err = h.DB.QueryRow(`SELECT display_config, favorite_songs, favorite_lives, bio FROM user_profiles WHERE user_id=$1`, userID).
-		Scan(&displayJSON, &songsJSON, &livesJSON, &bio)
+	var displayJSON, songsJSON, livesJSON, attendedLivesJSON []byte
+	err = h.DB.QueryRow(`SELECT display_config, favorite_songs, favorite_lives, attended_lives, bio FROM user_profiles WHERE user_id=$1`, userID).
+		Scan(&displayJSON, &songsJSON, &livesJSON, &attendedLivesJSON, &bio)
 	if err == nil {
 		_ = json.Unmarshal(displayJSON, &display)
 		_ = json.Unmarshal(songsJSON, &songs)
 		_ = json.Unmarshal(livesJSON, &lives)
+		_ = json.Unmarshal(attendedLivesJSON, &attendedLives)
+		if len(attendedLives) > 100 {
+			attendedLives = attendedLives[:100]
+		}
 		if display == nil {
 			display = defaultProfileConfig()
 		}
@@ -241,21 +256,41 @@ func (h *ProfileHandler) GetPublicProfile(c *gin.Context) {
 			}
 		}
 	}
-	var visited, want, liveCount int
+	var visited, want int
 	_ = h.DB.QueryRow(`SELECT COUNT(*) FROM map_pins WHERE user_id=$1 AND status='VISITED'`, userID).Scan(&visited)
 	_ = h.DB.QueryRow(`SELECT COUNT(*) FROM map_pins WHERE user_id=$1 AND status='WANT_TO_GO'`, userID).Scan(&want)
-	_ = h.DB.QueryRow(`SELECT COUNT(*) FROM live_counters WHERE user_id=$1 AND event_date <= CURRENT_DATE`, userID).Scan(&liveCount)
 
 	result := gin.H{"user_id": userID, "theme_color": theme, "display_config": display, "bio": ""}
-	if display["show_username"] { result["username"] = username }
-	if display["show_groups"] { result["groups"] = groups }
-	if display["show_members"] { result["oshis"] = groups }
-	if display["show_visited_count"] { result["visited_count"] = visited }
-	if display["show_want_count"] { result["want_count"] = want }
-	if display["show_live_count"] { result["live_count"] = liveCount }
-	if display["show_oshi_days"] { result["oshi_days"] = computeOshiDays(groups) }
-	if display["show_favorite_songs"] { result["favorite_songs"] = songs }
-	if display["show_favorite_lives"] { result["favorite_lives"] = lives }
+	if display["show_username"] {
+		result["username"] = username
+	}
+	if display["show_groups"] {
+		result["groups"] = groups
+	}
+	if display["show_members"] {
+		result["oshis"] = groups
+	}
+	if display["show_visited_count"] {
+		result["visited_count"] = visited
+	}
+	if display["show_want_count"] {
+		result["want_count"] = want
+	}
+	if display["show_live_count"] {
+		result["live_count"] = len(attendedLives)
+	}
+	if display["show_oshi_days"] {
+		result["oshi_days"] = computeOshiDays(groups)
+	}
+	if display["show_favorite_songs"] {
+		result["favorite_songs"] = songs
+	}
+	if display["show_favorite_lives"] {
+		result["favorite_lives"] = lives
+	}
+	if display["show_attended_lives"] {
+		result["attended_lives"] = attendedLives
+	}
 	result["bio"] = bio
 	c.JSON(http.StatusOK, result)
 }
