@@ -246,7 +246,8 @@ class _OshiMapAppState extends State<OshiMapApp> {
           _isLoggedIn = true;
           _me = me;
           _userOshis = oshis;
-          _hasLoadedOshis = false;
+          _activeOshi = oshis.isEmpty ? null : oshis.first;
+          _hasLoadedOshis = true;
           _loading = me == null || oshis.isEmpty;
           _bootstrapLoading = me == null || oshis.isEmpty;
         });
@@ -257,6 +258,10 @@ class _OshiMapAppState extends State<OshiMapApp> {
         setState(() {
           _isLoggedIn = false;
           _loading = false;
+          _hasLoadedOshis = false;
+          _me = null;
+          _activeOshi = null;
+          _userOshis = [];
         });
     }
   }
@@ -322,8 +327,10 @@ class _OshiMapAppState extends State<OshiMapApp> {
           _bootstrapLoading = false;
           _isLoggedIn = false;
           _me = null;
+          _activeOshi = null;
           _userOshis = [];
           _groups = [];
+          _hasLoadedOshis = false;
         });
       }
       _isForcingLogout = false;
@@ -363,6 +370,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
       setState(() {
         _me = me;
         _userOshis = oshis;
+        _activeOshi = oshis.isEmpty ? null : oshis.first;
         _groups = results[2] as List<dynamic>;
         _onboardingInitialGroups = groups;
         _onboardingDisplayedGroups = groups;
@@ -484,6 +492,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
         _isLoggedIn = false;
         _hasLoadedOshis = false;
         _me = null;
+        _activeOshi = null;
         _userOshis = [];
         _selectedOnboardingGroup = null;
       });
@@ -2166,8 +2175,9 @@ class _OshiMapAppState extends State<OshiMapApp> {
           'sans-serif',
         ],
       ),
-      home: _isLoggedIn && ApiClient.isValidUserData(_me)
-          ? (_hasLoadedOshis && _userOshis.isEmpty
+      home: !_isLoggedIn || !ApiClient.isValidUserData(_me)
+          ? AuthScreen(api: _api, onAuthenticated: _bootstrapStartup)
+          : (_hasLoadedOshis && _userOshis.isEmpty
               ? _buildOshiOnboardingScreen()
               : MainHomeScreen(
                   api: _api,
@@ -2181,18 +2191,24 @@ class _OshiMapAppState extends State<OshiMapApp> {
                   onThemeColorChanged: _updateThemeColor,
                   onLogout: () async {
                     await _api.clearToken();
-                    setState(() => _isLoggedIn = false);
+                    setState(() {
+                      _isLoggedIn = false;
+                      _hasLoadedOshis = false;
+                      _me = null;
+                      _activeOshi = null;
+                      _userOshis = [];
+                    });
                   },
                   onUserInfoUnavailable: _forceReturnToLogin,
                   onOshisChanged: (oshis) {
                     if (!mounted) return;
                     setState(() {
                       _userOshis = oshis;
+                      _activeOshi = oshis.isEmpty ? null : _activeOshi;
                       _hasLoadedOshis = true;
                     });
                   },
-                ))
-          : AuthScreen(api: _api, onAuthenticated: _bootstrapStartup),
+                )),
     );
   }
 }
