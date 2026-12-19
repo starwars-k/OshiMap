@@ -201,13 +201,71 @@ class ApiClient {
   List<dynamic> _decodeJsonList(http.Response response, String label) {
     try {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-      if (decoded is List) return decoded;
+      if (decoded is List) {
+        return decoded
+            .whereType<Map>()
+            .map((item) {
+              final group = Map<String, dynamic>.from(item);
+              final id = _positiveResponseId(group);
+              if (id > 0) group['id'] = id;
+              return group;
+            })
+            .toList();
+      }
+      if (decoded is Map) {
+        final map = Map<String, dynamic>.from(decoded);
+        for (final key in <String>['groups', 'data', 'items']) {
+          if (map[key] is List) {
+            return (map[key] as List)
+                .whereType<Map>()
+                .map((item) {
+                  final group = Map<String, dynamic>.from(item);
+                  final id = _positiveResponseId(group);
+                  if (id > 0) group['id'] = id;
+                  return group;
+                })
+                .toList();
+          }
+        }
+      }
     } catch (error) {
       debugPrint(
         'API JSON URL=${response.request?.url} label=$label detail=$error',
       );
     }
     throw Exception('$label の応答形式が正しくありません');
+  }
+
+  int _positiveResponseId(Map<String, dynamic> data) {
+    final candidates = <Object?>[
+      data['id'],
+      data['group_id'],
+      if (data['group'] is Map)
+        Map<String, dynamic>.from(data['group'] as Map)['id'],
+      if (data['data'] is Map) ...[
+        Map<String, dynamic>.from(data['data'] as Map)['id'],
+        Map<String, dynamic>.from(data['data'] as Map)['group_id'],
+        if (Map<String, dynamic>.from(data['data'] as Map)['group'] is Map)
+          Map<String, dynamic>.from(
+            Map<String, dynamic>.from(
+              data['data'] as Map,
+            )['group'] as Map,
+          )['id'],
+      ],
+    ];
+    for (final value in candidates) {
+      final parsed = value is num
+          ? value.toInt()
+          : int.tryParse(value?.toString().trim() ?? '');
+      if (parsed != null && parsed > 0) return parsed;
+    }
+    return 0;
+  }
+
+  JsonMap _withExtractedGroupId(JsonMap data) {
+    final id = _positiveResponseId(data);
+    if (id > 0) data['id'] = id;
+    return data;
   }
 
   Future<List<JsonMap>> searchRealOshiGroups(String query) async {
@@ -256,25 +314,21 @@ class ApiClient {
       final decoded = jsonDecode(utf8.decode(res.bodyBytes));
       if (decoded is Map) data = Map<String, dynamic>.from(decoded);
     } catch (_) {}
-    if (res.statusCode == 200 || res.statusCode == 201) return data;
+    if (res.statusCode == 200 || res.statusCode == 201) {
+      return _withExtractedGroupId(data);
+    }
     if (res.statusCode == 409) {
-      final nestedData = data['data'] is Map
-          ? Map<String, dynamic>.from(data['data'] as Map)
-          : null;
-      final nestedGroup = data['group'] is Map
-          ? Map<String, dynamic>.from(data['group'] as Map)
-          : (nestedData?['group'] is Map
-                ? Map<String, dynamic>.from(nestedData!['group'] as Map)
-                : null);
-      if (nestedGroup != null) {
-        data = {...data, ...nestedGroup};
-      }
+      final extracted = _withExtractedGroupId(data);
       var existingId = 0;
       for (final value in <Object?>[
-        data['id'],
-        data['group_id'],
-        nestedData?['id'],
-        nestedData?['group_id'],
+        extracted['id'],
+        extracted['group_id'],
+        extracted['group'] is Map
+            ? Map<String, dynamic>.from(extracted['group'] as Map)['id']
+            : null,
+        extracted['data'] is Map
+            ? Map<String, dynamic>.from(extracted['data'] as Map)['id']
+            : null,
       ]) {
         final parsed = value is num
             ? value.toInt()
@@ -284,7 +338,7 @@ class ApiClient {
           break;
         }
       }
-      if (existingId > 0) return data;
+      if (existingId > 0) return extracted;
     }
     final message = data['error']?.toString().trim();
     final bodyText = utf8.decode(res.bodyBytes).trim();
@@ -379,7 +433,9 @@ class ApiClient {
   }
 
   Future<List<dynamic>> getGroups() async {
-    final uri = Uri.parse('$baseUrl/groups');
+    final uri = Uri.parse(
+      '$baseUrl/groups?_=${DateTime.now().millisecondsSinceEpoch}',
+    );
     final res = await _getWithRetry(
       uri,
       headers: await _headers(),

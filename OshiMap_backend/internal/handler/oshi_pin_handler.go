@@ -241,15 +241,20 @@ func (h *OshiPinHandler) CreateRealGroup(c *gin.Context) {
 	}
 	var existingID int64
 	err := h.Pool.QueryRow(c.Request.Context(),
-		`SELECT id FROM oshi_groups WHERE LOWER(name)=LOWER($1) LIMIT 1`, name).Scan(&existingID)
+		`SELECT id FROM oshi_groups WHERE LOWER(TRIM(name))=LOWER(TRIM($1)) LIMIT 1`, name).Scan(&existingID)
 	if err == nil {
-		iconURL := strings.TrimSpace(req.IconURL)
-		if iconURL == "" {
-			iconURL = fetchWikipediaThumbnail(c.Request.Context(), name)
+		var existingName, existingSummary, existingIconURL string
+		if err := h.Pool.QueryRow(c.Request.Context(),
+			`SELECT name, COALESCE(summary,''), COALESCE(icon_url,'') FROM oshi_groups WHERE id=$1`,
+			existingID).Scan(&existingName, &existingSummary, &existingIconURL); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch existing group"})
+			return
 		}
-		_, _ = h.Pool.Exec(c.Request.Context(), `UPDATE oshi_groups SET summary=$1, icon_url=$2 WHERE id=$3`,
-			strings.TrimSpace(req.Summary), iconURL, existingID)
-		c.JSON(http.StatusOK, gin.H{"id": existingID, "name": name, "summary": req.Summary, "icon_url": iconURL})
+		group := gin.H{
+			"id": existingID, "name": existingName, "summary": existingSummary,
+			"icon_url": existingIconURL,
+		}
+		c.JSON(http.StatusOK, gin.H{"id": existingID, "name": existingName, "summary": existingSummary, "icon_url": existingIconURL, "group": group})
 		return
 	}
 
@@ -306,6 +311,18 @@ func (h *OshiPinHandler) CreateRealGroup(c *gin.Context) {
 		`INSERT INTO oshi_groups (name, summary, icon_url)
 		 VALUES ($1,$2,$3) RETURNING id`, name, req.Summary, iconURL).Scan(&id)
 	if err != nil {
+		rollbackErr := tx.Rollback(c.Request.Context())
+		_ = rollbackErr
+		var existingName, existingSummary, existingIconURL string
+		lookupErr := h.Pool.QueryRow(c.Request.Context(),
+			`SELECT id, name, COALESCE(summary,''), COALESCE(icon_url,'') FROM oshi_groups
+			 WHERE LOWER(TRIM(name))=LOWER(TRIM($1)) LIMIT 1`,
+			name).Scan(&id, &existingName, &existingSummary, &existingIconURL)
+		if lookupErr == nil && id > 0 {
+			group := gin.H{"id": id, "name": existingName, "summary": existingSummary, "icon_url": existingIconURL}
+			c.JSON(http.StatusConflict, gin.H{"id": id, "name": existingName, "summary": existingSummary, "icon_url": existingIconURL, "group": group, "error": "Group already exists"})
+			return
+		}
 		c.JSON(http.StatusConflict, gin.H{"error": "Group already exists or could not be created"})
 		return
 	}
