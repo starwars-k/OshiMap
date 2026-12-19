@@ -308,8 +308,8 @@ func (h *OshiPinHandler) CreateRealGroup(c *gin.Context) {
 		iconURL = fetchWikipediaThumbnail(c.Request.Context(), name)
 	}
 	err = tx.QueryRow(c.Request.Context(),
-		`INSERT INTO oshi_groups (name, summary, icon_url)
-		 VALUES ($1,$2,$3) RETURNING id`, name, req.Summary, iconURL).Scan(&id)
+		`INSERT INTO oshi_groups (name, theme_color_hex, summary, icon_url)
+		 VALUES ($1,'#EC4899',$2,$3) RETURNING id`, name, req.Summary, iconURL).Scan(&id)
 	if err != nil {
 		rollbackErr := tx.Rollback(c.Request.Context())
 		_ = rollbackErr
@@ -323,7 +323,7 @@ func (h *OshiPinHandler) CreateRealGroup(c *gin.Context) {
 			c.JSON(http.StatusConflict, gin.H{"id": id, "name": existingName, "summary": existingSummary, "icon_url": existingIconURL, "group": group, "error": "Group already exists"})
 			return
 		}
-		c.JSON(http.StatusConflict, gin.H{"error": "Group already exists or could not be created"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create group: " + err.Error()})
 		return
 	}
 	_, _ = tx.Exec(c.Request.Context(),

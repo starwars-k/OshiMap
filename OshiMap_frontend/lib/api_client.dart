@@ -342,15 +342,13 @@ class ApiClient {
     }
     final message = data['error']?.toString().trim();
     final bodyText = utf8.decode(res.bodyBytes).trim();
-    if (res.statusCode == 409 ||
-        message?.toLowerCase().contains('already') == true ||
-        message?.contains('登録済') == true ||
-        message?.contains('既に') == true) {
-      throw Exception('グループは既に存在します（409 Conflict）');
+    final detail = message?.isNotEmpty == true
+        ? message!
+        : (bodyText.isNotEmpty ? bodyText : '不明なエラー');
+    if (res.statusCode == 409) {
+      throw Exception('グループは既に存在します（409 Conflict）: $detail');
     }
-    throw Exception(
-      'グループの作成に失敗しました（HTTP ${res.statusCode}）: ${message?.isNotEmpty == true ? message : (bodyText.isNotEmpty ? bodyText : '不明なエラー')}',
-    );
+    throw Exception('グループの作成に失敗しました（HTTP ${res.statusCode}）: $detail');
   }
 
   Future<HeaderMap> _headers({bool auth = false}) async {

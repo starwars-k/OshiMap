@@ -75,6 +75,8 @@ func main() {
 		`ALTER TABLE oshi_groups ADD COLUMN IF NOT EXISTS icon_url TEXT NOT NULL DEFAULT '';`,
 		`ALTER TABLE users ADD COLUMN IF NOT EXISTS app_theme_color VARCHAR(20) NOT NULL DEFAULT '#EC4899';`,
 		`ALTER TABLE oshi_groups DROP COLUMN IF EXISTS theme_color;`,
+		`ALTER TABLE oshi_groups ADD COLUMN IF NOT EXISTS theme_color_hex VARCHAR(20) NOT NULL DEFAULT '#EC4899';`,
+		`ALTER TABLE oshi_groups ALTER COLUMN theme_color_hex SET DEFAULT '#EC4899';`,
 		`DROP TABLE IF EXISTS wiki_revisions CASCADE;`,
 		`DROP TABLE IF EXISTS wiki_articles CASCADE;`,
 		`DROP TABLE IF EXISTS oshi_group_articles CASCADE;`,
@@ -180,8 +182,8 @@ func main() {
 	}
 	for _, group := range seedGroups {
 		_, err := sqlDB.ExecContext(ctx, `
-			INSERT INTO oshi_groups (name, agency_category, summary, icon_url)
-			SELECT $1::text, $2::text, '', ''
+			INSERT INTO oshi_groups (name, agency_category, theme_color_hex, summary, icon_url)
+			SELECT $1::text, $2::text, '#EC4899', '', ''
 			WHERE NOT EXISTS (
 				SELECT 1 FROM oshi_groups WHERE LOWER(name) = LOWER($1::text)
 			);
