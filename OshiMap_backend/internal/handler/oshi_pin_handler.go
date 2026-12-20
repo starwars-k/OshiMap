@@ -658,7 +658,8 @@ func (h *OshiPinHandler) GetPins(c *gin.Context) {
 	rows, err := h.Pool.Query(context.Background(), `
 		SELECT p.id, p.user_id, u.username, p.place_name, p.latitude, p.longitude,
 		       p.status, p.memo, p.is_public, p.visibility, p.likes_count,
-		       COALESCE((SELECT array_agg(image_url ORDER BY display_order) FROM pin_photos WHERE pin_id = p.id), '{}')
+		       COALESCE((SELECT array_agg(image_url ORDER BY display_order) FROM pin_photos WHERE pin_id = p.id), '{}'),
+		       COALESCE((SELECT reaction_type FROM pin_likes WHERE pin_id=p.id AND user_id=$2), '')
 		FROM map_pins p
 		JOIN users u ON p.user_id = u.id
 		WHERE p.group_id = $1 AND (
@@ -683,10 +684,23 @@ func (h *OshiPinHandler) GetPins(c *gin.Context) {
 		var isPublic bool
 		var visibility string
 		var photos []string
+		var myReaction string
 
-		if err := rows.Scan(&id, &ownerID, &username, &placeName, &lat, &lng, &status, &memo, &isPublic, &visibility, &likesCount, &photos); err == nil {
+		if err := rows.Scan(&id, &ownerID, &username, &placeName, &lat, &lng, &status, &memo, &isPublic, &visibility, &likesCount, &photos, &myReaction); err == nil {
 			if photos == nil {
 				photos = []string{}
+			}
+			reactionCounts := map[string]int{"like": 0, "clap": 0, "sparkle": 0, "cry": 0, "party": 0}
+			countRows, countErr := h.Pool.Query(context.Background(), `SELECT reaction_type, COUNT(*) FROM pin_likes WHERE pin_id=$1 GROUP BY reaction_type`, id)
+			if countErr == nil {
+				defer countRows.Close()
+				for countRows.Next() {
+					var reactionType string
+					var count int
+					if countRows.Scan(&reactionType, &count) == nil {
+						reactionCounts[reactionType] = count
+					}
+				}
 			}
 			pins = append(pins, gin.H{
 				"id":         id,
@@ -705,14 +719,17 @@ func (h *OshiPinHandler) GetPins(c *gin.Context) {
 					}
 					return ""
 				}(),
-				"latitude":    lat,
-				"longitude":   lng,
-				"status":      status,
-				"memo":        memo,
-				"is_public":   isPublic,
-				"visibility":  visibility,
-				"likes_count": likesCount,
-				"photos":      photos,
+				"latitude":        lat,
+				"longitude":       lng,
+				"status":          status,
+				"memo":            memo,
+				"is_public":       isPublic,
+				"visibility":      visibility,
+				"likes_count":     likesCount,
+				"photos":          photos,
+				"my_reaction":     myReaction,
+				"is_liked":        myReaction != "",
+				"reaction_counts": reactionCounts,
 			})
 		}
 	}
@@ -954,6 +971,26 @@ func (h *OshiPinHandler) CreatePin(c *gin.Context) {
 
 // 6. いいねトグル（登録/解除とキャッシュ更新）
 func (h *OshiPinHandler) ToggleLike(c *gin.Context) {
+	h.toggleReaction(c, "like")
+}
+
+func (h *OshiPinHandler) ToggleReaction(c *gin.Context) {
+	var input struct {
+		ReactionType string `json:"reaction_type"`
+	}
+	if err := c.ShouldBindJSON(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid reaction"})
+		return
+	}
+	h.toggleReaction(c, input.ReactionType)
+}
+
+func (h *OshiPinHandler) toggleReaction(c *gin.Context, requested string) {
+	allowed := map[string]bool{"like": true, "clap": true, "sparkle": true, "cry": true, "party": true}
+	if !allowed[requested] {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid reaction type"})
+		return
+	}
 	userID := c.MustGet("user_id").(int64)
 	pinID, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
@@ -969,29 +1006,53 @@ func (h *OshiPinHandler) ToggleLike(c *gin.Context) {
 	}
 	defer tx.Rollback(ctx)
 
-	tag, err := tx.Exec(ctx, `DELETE FROM pin_likes WHERE pin_id = $1 AND user_id = $2`, pinID, userID)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to toggle like"})
+	var existing string
+	err = tx.QueryRow(ctx, `SELECT reaction_type FROM pin_likes WHERE pin_id=$1 AND user_id=$2`, pinID, userID).Scan(&existing)
+	if err != nil && err != pgx.ErrNoRows {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to read reaction"})
 		return
 	}
-
-	liked := false
-	if tag.RowsAffected() > 0 {
-		_, _ = tx.Exec(ctx, `UPDATE map_pins SET likes_count = GREATEST(likes_count - 1, 0) WHERE id = $1`, pinID)
+	newReaction := requested
+	if err == nil && existing == requested {
+		_, err = tx.Exec(ctx, `DELETE FROM pin_likes WHERE pin_id=$1 AND user_id=$2`, pinID, userID)
+		newReaction = ""
+	} else if err == nil {
+		_, err = tx.Exec(ctx, `UPDATE pin_likes SET reaction_type=$3 WHERE pin_id=$1 AND user_id=$2`, pinID, userID, requested)
 	} else {
-		_, err = tx.Exec(ctx, `INSERT INTO pin_likes (pin_id, user_id) VALUES ($1, $2)`, pinID, userID)
-		if err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "Pin not found"})
-			return
-		}
-		_, _ = tx.Exec(ctx, `UPDATE map_pins SET likes_count = likes_count + 1 WHERE id = $1`, pinID)
-		liked = true
+		_, err = tx.Exec(ctx, `INSERT INTO pin_likes (pin_id,user_id,reaction_type) VALUES ($1,$2,$3)`, pinID, userID, requested)
 	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to toggle reaction"})
+		return
+	}
+	var total int
+	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM pin_likes WHERE pin_id=$1`, pinID).Scan(&total); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to count reactions"})
+		return
+	}
+	if _, err := tx.Exec(ctx, `UPDATE map_pins SET likes_count=$2 WHERE id=$1`, pinID, total); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update pin"})
+		return
+	}
+	counts := map[string]int{"like": 0, "clap": 0, "sparkle": 0, "cry": 0, "party": 0}
+	rows, err := tx.Query(ctx, `SELECT reaction_type,COUNT(*) FROM pin_likes WHERE pin_id=$1 GROUP BY reaction_type`, pinID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to count reactions"})
+		return
+	}
+	for rows.Next() {
+		var reactionType string
+		var count int
+		if rows.Scan(&reactionType, &count) == nil {
+			counts[reactionType] = count
+		}
+	}
+	rows.Close()
 
 	if err := tx.Commit(ctx); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to commit like"})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"liked": liked})
+	c.JSON(http.StatusOK, gin.H{"pin_id": pinID, "my_reaction": newReaction, "is_liked": newReaction != "", "likes_count": total, "reaction_counts": counts, "liked": newReaction != ""})
 }

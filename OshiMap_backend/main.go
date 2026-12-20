@@ -56,6 +56,10 @@ func main() {
 			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		);`,
 		`ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS attended_lives JSONB NOT NULL DEFAULT '[]'::jsonb;`,
+		`ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS layout_options JSONB NOT NULL DEFAULT '{}'::jsonb;`,
+		`ALTER TABLE pin_likes ADD COLUMN IF NOT EXISTS reaction_type VARCHAR(20) NOT NULL DEFAULT 'like';`,
+		`DELETE FROM pin_likes a USING pin_likes b WHERE a.ctid < b.ctid AND a.pin_id = b.pin_id AND a.user_id = b.user_id;`,
+		`CREATE UNIQUE INDEX IF NOT EXISTS idx_pin_likes_pin_user ON pin_likes(pin_id, user_id);`,
 		`ALTER TABLE user_oshis ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();`,
 		`ALTER TABLE user_oshis ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days');`,
 		`ALTER TABLE user_oshis ALTER COLUMN locked_until SET DEFAULT (NOW() + INTERVAL '30 days');`,
@@ -327,6 +331,7 @@ func main() {
 			protected.POST("/users/me/redeem-slot", authHandler.RedeemOshiSlot)
 			protected.POST("/upload", uploadHandler.UploadImage)
 			protected.POST("/pins/:id/like", oshiPinHandler.ToggleLike)
+			protected.POST("/pins/:id/reaction", oshiPinHandler.ToggleReaction)
 			protected.GET("/todos", activityHandler.GetTodos)
 			protected.POST("/todos", activityHandler.CreateTodo)
 			protected.PATCH("/todos/:id/toggle", activityHandler.ToggleTodo)

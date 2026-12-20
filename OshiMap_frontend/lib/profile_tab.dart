@@ -55,6 +55,24 @@ class _ProfileTabState extends State<ProfileTab> {
   List<dynamic> _songCandidates = [];
   String _bio = '';
   bool _loading = true;
+  Map<String, dynamic> _layoutOptions = _defaultLayoutOptions();
+  bool _capturingCard = false;
+
+  static Map<String, dynamic> _defaultLayoutOptions() => {
+    'card_theme': 'notebook',
+    'song_format': 'polaroid_grid',
+    'live_format': 'ticket',
+    'stat_format': 'stamp',
+    'card_aspect': 'story',
+    'section_order': [
+      'header',
+      'bio',
+      'stats',
+      'favorite_songs',
+      'attended_lives',
+      'favorite_lives',
+    ],
+  };
 
   static Map<String, bool> _defaultConfig() => {
     'show_username': true,
@@ -84,6 +102,11 @@ class _ProfileTabState extends State<ProfileTab> {
         for (final key in _config.keys) {
           if (raw[key] is bool) _config[key] = raw[key] as bool;
         }
+      }
+      if (data['layout_options'] is Map) {
+        _layoutOptions = Map<String, dynamic>.from(
+          data['layout_options'] as Map,
+        );
       }
       _songs = data['favorite_songs'] is List
           ? List<dynamic>.from(data['favorite_songs'] as List)
@@ -116,6 +139,7 @@ class _ProfileTabState extends State<ProfileTab> {
 
   JsonMap _payload() => {
     'display_config': _config,
+    'layout_options': _layoutOptions,
     'favorite_songs': _songs,
     'favorite_lives': _lives,
     'attended_lives': _attendedLives,
@@ -177,11 +201,18 @@ class _ProfileTabState extends State<ProfileTab> {
       'https://starwars-k.github.io/OshiMap/?profile=${(widget.me?['id'] as num?)?.toInt() ?? 0}';
 
   Future<Uint8List?> _capturePng() async {
+    if (!mounted) return null;
+    setState(() => _capturingCard = true);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
     final boundary = _cardKey.currentContext?.findRenderObject();
-    if (boundary is! RenderRepaintBoundary) return null;
-    final image = await boundary.toImage(pixelRatio: 2.5);
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-    return byteData?.buffer.asUint8List();
+    Uint8List? bytes;
+    if (boundary is RenderRepaintBoundary) {
+      final image = await boundary.toImage(pixelRatio: 2.5);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      bytes = byteData?.buffer.asUint8List();
+    }
+    if (mounted) setState(() => _capturingCard = false);
+    return bytes;
   }
 
   void _downloadPng(Uint8List bytes) {
@@ -289,6 +320,11 @@ class _ProfileTabState extends State<ProfileTab> {
       'show_favorite_lives': '好きなライブ',
     };
     final draftConfig = Map<String, bool>.from(_config);
+    final draftLayout = Map<String, dynamic>.from(_layoutOptions);
+    draftLayout['section_order'] = List<String>.from(
+      _layoutOptions['section_order'] as List? ??
+          _defaultLayoutOptions()['section_order'] as List,
+    );
     final bioController = TextEditingController(text: _bio);
     await showModalBottomSheet<void>(
       context: context,
@@ -316,6 +352,67 @@ class _ProfileTabState extends State<ProfileTab> {
                     onChanged: (value) =>
                         setSheetState(() => draftConfig[entry.key] = value),
                   ),
+                for (final entry in <String, List<String>>{
+                  'card_theme': ['notebook', 'polaroid', 'ticket'],
+                  'song_format': ['polaroid_grid', 'cd_shelf', 'list'],
+                  'live_format': ['ticket', 'stamp_list'],
+                  'stat_format': ['stamp', 'label'],
+                  'card_aspect': ['story', 'auto'],
+                }.entries)
+                  DropdownButtonFormField<String>(
+                    initialValue: draftLayout[entry.key]?.toString(),
+                    decoration: InputDecoration(labelText: entry.key),
+                    items: entry.value
+                        .map((v) => DropdownMenuItem(value: v, child: Text(v)))
+                        .toList(),
+                    onChanged: (v) =>
+                        setSheetState(() => draftLayout[entry.key] = v),
+                  ),
+                const Divider(),
+                ...List.generate(
+                  (draftLayout['section_order'] as List).length,
+                  (index) {
+                    final key = (draftLayout['section_order'] as List)[index]
+                        .toString();
+                    return ListTile(
+                      key: ValueKey(key),
+                      dense: true,
+                      leading: const Icon(Icons.drag_handle),
+                      title: Text(key),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            onPressed: index == 0
+                                ? null
+                                : () => setSheetState(() {
+                                    final order = List<String>.from(
+                                      draftLayout['section_order'] as List,
+                                    );
+                                    final item = order.removeAt(index);
+                                    order.insert(index - 1, item);
+                                    draftLayout['section_order'] = order;
+                                  }),
+                            icon: const Icon(Icons.arrow_upward),
+                          ),
+                          IconButton(
+                            onPressed: index == 5
+                                ? null
+                                : () => setSheetState(() {
+                                    final order = List<String>.from(
+                                      draftLayout['section_order'] as List,
+                                    );
+                                    final item = order.removeAt(index);
+                                    order.insert(index + 1, item);
+                                    draftLayout['section_order'] = order;
+                                  }),
+                            icon: const Icon(Icons.arrow_downward),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
                 TextField(
                   controller: bioController,
                   maxLength: 200,
@@ -336,6 +433,7 @@ class _ProfileTabState extends State<ProfileTab> {
                         Navigator.pop(ctx);
                         setState(() {
                           _config = draftConfig;
+                          _layoutOptions = draftLayout;
                           _bio = bioController.text;
                         });
                         await _save();
@@ -351,6 +449,83 @@ class _ProfileTabState extends State<ProfileTab> {
       ),
     );
     bioController.dispose();
+  }
+
+  Future<void> _showEditMenuSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_config['show_username'] ?? true)
+              ListTile(
+                leading: const Icon(Icons.person),
+                title: const Text('ユーザー名編集'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  widget.onOpenProfileEdit?.call();
+                },
+              ),
+            if ((_config['show_groups'] ?? true) ||
+                (_config['show_members'] ?? true))
+              ListTile(
+                leading: const Icon(Icons.favorite),
+                title: const Text('推し設定'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  widget.onOpenOshiSettings?.call();
+                },
+              ),
+            if (_config['show_oshi_days'] ?? true)
+              ListTile(
+                leading: const Icon(Icons.calendar_month),
+                title: const Text('推し歴設定'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  widget.onOpenOshiSettings?.call();
+                },
+              ),
+            ListTile(
+              leading: const Icon(Icons.map),
+              title: const Text('聖地マップ'),
+              onTap: () {
+                Navigator.pop(ctx);
+                widget.onOpenMapTab?.call();
+              },
+            ),
+            if ((_config['show_live_count'] ?? true) ||
+                (_config['show_attended_lives'] ?? true))
+              ListTile(
+                leading: const Icon(Icons.confirmation_number),
+                title: const Text('参加したライブを追加'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _showAttendedLiveDialog();
+                },
+              ),
+            if (_config['show_favorite_songs'] ?? true)
+              ListTile(
+                leading: const Icon(Icons.music_note),
+                title: const Text('好きな楽曲を追加'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _showSongDialog();
+                },
+              ),
+            if (_config['show_favorite_lives'] ?? true)
+              ListTile(
+                leading: const Icon(Icons.event),
+                title: const Text('好きなライブを追加'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _showLiveDialog();
+                },
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _showSongDialog() async {
@@ -912,7 +1087,7 @@ class _ProfileTabState extends State<ProfileTab> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (!readOnly)
+              if (!readOnly && !_capturingCard)
                 Align(
                   alignment: Alignment.topRight,
                   child: Wrap(
@@ -1126,61 +1301,23 @@ class _ProfileTabState extends State<ProfileTab> {
           children: [
             _profileCard(readOnly: false),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
+            Row(
               children: [
-                OutlinedButton.icon(
-                  onPressed: _showLayoutSheet,
-                  icon: const Icon(Icons.tune),
-                  label: const Text('レイアウト設定'),
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: _showLayoutSheet,
+                    icon: const Icon(Icons.tune),
+                    label: const Text('カスタマイズ'),
+                  ),
                 ),
-                if (_config['show_username'] ?? true)
-                  OutlinedButton.icon(
-                    onPressed: widget.onOpenProfileEdit,
-                    icon: const Icon(Icons.person),
-                    label: const Text('ユーザー名編集'),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _showEditMenuSheet,
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('編集メニュー'),
                   ),
-                if ((_config['show_groups'] ?? true) ||
-                    (_config['show_members'] ?? true))
-                  OutlinedButton.icon(
-                    onPressed: widget.onOpenOshiSettings,
-                    icon: const Icon(Icons.favorite),
-                    label: const Text('推し設定'),
-                  ),
-                if ((_config['show_visited_count'] ?? true) ||
-                    (_config['show_want_count'] ?? true))
-                  OutlinedButton.icon(
-                    onPressed: widget.onOpenMapTab,
-                    icon: const Icon(Icons.map),
-                    label: const Text('聖地マップ'),
-                  ),
-                if (_config['show_oshi_days'] ?? true)
-                  OutlinedButton.icon(
-                    onPressed: widget.onOpenOshiSettings,
-                    icon: const Icon(Icons.calendar_month),
-                    label: const Text('推し歴設定'),
-                  ),
-                if ((_config['show_live_count'] ?? true) ||
-                    (_config['show_attended_lives'] ?? true))
-                  OutlinedButton.icon(
-                    onPressed: _showAttendedLiveDialog,
-                    icon: const Icon(Icons.confirmation_number),
-                    label: const Text('参加したライブを追加'),
-                  ),
-                if (_config['show_favorite_songs'] ?? true)
-                  OutlinedButton.icon(
-                    onPressed: _showSongDialog,
-                    icon: const Icon(Icons.music_note),
-                    label: const Text('好きな楽曲を追加'),
-                  ),
-                if (_config['show_favorite_lives'] ?? true)
-                  OutlinedButton.icon(
-                    onPressed: _showLiveDialog,
-                    icon: const Icon(Icons.event),
-                    label: const Text('好きなライブを追加'),
-                  ),
+                ),
               ],
             ),
           ],
@@ -1232,6 +1369,9 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final config = _data!['display_config'] is Map
         ? Map<String, dynamic>.from(_data!['display_config'] as Map)
+        : <String, dynamic>{};
+    final layout = _data!['layout_options'] is Map
+        ? Map<String, dynamic>.from(_data!['layout_options'] as Map)
         : <String, dynamic>{};
     bool show(String key) => config[key] == true;
     final groups = _data!['groups'] is List

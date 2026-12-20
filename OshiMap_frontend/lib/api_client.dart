@@ -202,29 +202,23 @@ class ApiClient {
     try {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
       if (decoded is List) {
-        return decoded
-            .whereType<Map>()
-            .map((item) {
-              final group = Map<String, dynamic>.from(item);
-              final id = _positiveResponseId(group);
-              if (id > 0) group['id'] = id;
-              return group;
-            })
-            .toList();
+        return decoded.whereType<Map>().map((item) {
+          final group = Map<String, dynamic>.from(item);
+          final id = _positiveResponseId(group);
+          if (id > 0) group['id'] = id;
+          return group;
+        }).toList();
       }
       if (decoded is Map) {
         final map = Map<String, dynamic>.from(decoded);
         for (final key in <String>['groups', 'data', 'items']) {
           if (map[key] is List) {
-            return (map[key] as List)
-                .whereType<Map>()
-                .map((item) {
-                  final group = Map<String, dynamic>.from(item);
-                  final id = _positiveResponseId(group);
-                  if (id > 0) group['id'] = id;
-                  return group;
-                })
-                .toList();
+            return (map[key] as List).whereType<Map>().map((item) {
+              final group = Map<String, dynamic>.from(item);
+              final id = _positiveResponseId(group);
+              if (id > 0) group['id'] = id;
+              return group;
+            }).toList();
           }
         }
       }
@@ -247,9 +241,7 @@ class ApiClient {
         Map<String, dynamic>.from(data['data'] as Map)['group_id'],
         if (Map<String, dynamic>.from(data['data'] as Map)['group'] is Map)
           Map<String, dynamic>.from(
-            Map<String, dynamic>.from(
-              data['data'] as Map,
-            )['group'] as Map,
+            Map<String, dynamic>.from(data['data'] as Map)['group'] as Map,
           )['id'],
       ],
     ];
@@ -415,7 +407,9 @@ class ApiClient {
       headers: await _headers(auth: true),
     );
     if (res.statusCode != 200) throw Exception('プロフィールを取得できませんでした');
-    return Map<String, dynamic>.from(jsonDecode(utf8.decode(res.bodyBytes)) as Map);
+    return Map<String, dynamic>.from(
+      jsonDecode(utf8.decode(res.bodyBytes)) as Map,
+    );
   }
 
   Future<JsonMap> updateMyProfile(JsonMap payload) async {
@@ -425,7 +419,9 @@ class ApiClient {
       body: jsonEncode(payload),
     );
     if (res.statusCode != 200) throw Exception('プロフィールの保存に失敗しました');
-    return Map<String, dynamic>.from(jsonDecode(utf8.decode(res.bodyBytes)) as Map);
+    return Map<String, dynamic>.from(
+      jsonDecode(utf8.decode(res.bodyBytes)) as Map,
+    );
   }
 
   Future<JsonMap> getPublicProfile(int userId) async {
@@ -434,7 +430,9 @@ class ApiClient {
       headers: await _headers(),
     );
     if (res.statusCode != 200) throw Exception('公開プロフィールを取得できませんでした');
-    return Map<String, dynamic>.from(jsonDecode(utf8.decode(res.bodyBytes)) as Map);
+    return Map<String, dynamic>.from(
+      jsonDecode(utf8.decode(res.bodyBytes)) as Map,
+    );
   }
 
   Future<JsonMap> requestPasswordReset(String email) async {
@@ -577,7 +575,9 @@ class ApiClient {
       } catch (_) {}
       final message = data['error']?.toString().trim();
       final bodyText = utf8.decode(res.bodyBytes).trim();
-      final detail = message?.isNotEmpty == true ? message! : (bodyText.isNotEmpty ? bodyText : '不明なエラー');
+      final detail = message?.isNotEmpty == true
+          ? message!
+          : (bodyText.isNotEmpty ? bodyText : '不明なエラー');
       if (res.statusCode == 409 ||
           message?.toLowerCase().contains('already') == true ||
           message?.contains('登録済') == true ||
@@ -1086,6 +1086,20 @@ class ApiClient {
       Uri.parse('$baseUrl/pins/$pinId/like'),
       headers: await _headers(auth: true),
     );
+  }
+
+  Future<JsonMap> toggleReaction(int pinId, String reactionType) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/pins/$pinId/reaction'),
+      headers: await _headers(auth: true),
+      body: jsonEncode({'reaction_type': reactionType}),
+    );
+    final data = jsonDecode(utf8.decode(res.bodyBytes));
+    if (res.statusCode == 200 && data is Map) {
+      return Map<String, dynamic>.from(data);
+    }
+    final message = data is Map ? data['error']?.toString() : null;
+    throw Exception(message?.isNotEmpty == true ? message : 'リアクションの更新に失敗しました');
   }
 
   Future<List<dynamic>> getGroupRankings() async {

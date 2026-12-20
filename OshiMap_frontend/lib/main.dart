@@ -3565,6 +3565,33 @@ class MainHomeScreen extends StatefulWidget {
   State<MainHomeScreen> createState() => _MainHomeScreenState();
 }
 
+class _ReactionPill extends StatelessWidget {
+  final String emoji;
+  final int count;
+  final bool selected;
+  final Color themeColor;
+  final VoidCallback onTap;
+  const _ReactionPill({required this.emoji, required this.count, required this.selected, required this.themeColor, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: 4),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? themeColor.withValues(alpha: 0.16) : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: selected ? themeColor : Colors.transparent),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [Text(emoji, style: const TextStyle(fontSize: 16)), if (count > 0) ...[const SizedBox(width: 3), Text('$count', style: TextStyle(fontSize: 11, color: selected ? themeColor : null))]]),
+      ),
+    ),
+  );
+}
+
 class _MainHomeScreenState extends State<MainHomeScreen> {
   Timer? _pinActionSnackTimer;
   int _tabIndex = 1;
@@ -7488,151 +7515,136 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       if (_activeGroupId == null) return false;
       return pin['group_id'] == _activeGroupId || pin['group_id'] == null;
     }).toList();
-    if (timelinePins.isEmpty) {
-      return ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          SizedBox(
-            height: 48,
-            child: FilledButton.icon(
-              onPressed: _showCreatePostDialog,
-              icon: const Icon(Icons.add),
-              label: const Text('投稿を追加'),
-            ),
-          ),
-          const SizedBox(height: 24),
-          const Center(
-            child: Text(
-              'まだ投稿がありません。推しマップから聖地を投稿しよう！',
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ],
-      );
-    }
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
       itemCount: timelinePins.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: SizedBox(
-              height: 48,
-              child: FilledButton.icon(
-                onPressed: _showCreatePostDialog,
-                icon: const Icon(Icons.add),
-                label: const Text('投稿を追加'),
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: 82,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final oshi in _userOshis)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 10),
+                        child: InkWell(
+                          onTap: () {
+                            final id = (oshi['group_id'] as num?)?.toInt();
+                            if (id != null) {
+                              setState(() => _activeOshi = oshi);
+                              _loadPinsAndRankings();
+                            }
+                          },
+                          child: Column(children: [
+                            Container(
+                              width: 58, height: 58,
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: widget.themeColor, width: 2)),
+                              child: CircleAvatar(backgroundColor: widget.themeColor.withValues(alpha: 0.14), child: Text((oshi['group_name']?.toString().trim().isNotEmpty == true ? oshi['group_name'].toString().trim()[0] : '推'), style: TextStyle(color: widget.themeColor, fontWeight: FontWeight.bold))),
+                            ),
+                            const SizedBox(height: 4),
+                            SizedBox(width: 64, child: Text(oshi['group_name']?.toString() ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11))),
+                          ]),
+                        ),
+                      ),
+                    Padding(padding: const EdgeInsets.only(left: 2), child: InkWell(onTap: _showCreatePostDialog, child: Column(children: [CircleAvatar(radius: 29, backgroundColor: widget.themeColor, child: const Icon(Icons.add, color: Colors.white)), const SizedBox(height: 4), const Text('+ 投稿', style: TextStyle(fontSize: 11))]))),
+                  ],
+                ),
               ),
-            ),
+              if (timelinePins.isEmpty)
+                SizedBox(
+                  height: 260,
+                  child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.place_outlined, size: 52, color: widget.themeColor.withValues(alpha: 0.7)),
+                    const SizedBox(height: 12),
+                    const Text('まだ投稿がありません', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 4),
+                    const Text('推しの聖地を最初に共有しよう！', textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    FilledButton(onPressed: _showCreatePostDialog, child: const Text('最初の聖地を投稿する')),
+                  ])),
+                ),
+            ],
           );
         }
         index -= 1;
         final pin = timelinePins[index] as Map<String, dynamic>;
-        final photos =
-            (pin['photos'] as List?)?.map((e) => e.toString()).toList() ??
-            <String>[];
+        final photos = (pin['photos'] as List?)?.map((e) => e.toString()).toList() ?? <String>[];
         final visited = pin['status'] == 'VISITED';
-        return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+        final myReaction = pin['my_reaction']?.toString() ?? '';
+        final reactionCounts = pin['reaction_counts'] is Map ? Map<String, dynamic>.from(pin['reaction_counts'] as Map) : <String, dynamic>{};
+        return Container(
+          margin: const EdgeInsets.only(bottom: 18),
+          padding: const EdgeInsets.only(bottom: 16),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.35)))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              CircleAvatar(backgroundColor: widget.themeColor.withValues(alpha: 0.16), child: Text((pin['username']?.toString().isNotEmpty == true ? pin['username'].toString()[0] : 'U'), style: TextStyle(color: widget.themeColor, fontWeight: FontWeight.bold))),
+              const SizedBox(width: 10),
+              Expanded(child: Text(pin['username']?.toString() ?? 'ユーザー', style: const TextStyle(fontWeight: FontWeight.bold))),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: (visited ? widget.themeColor : Colors.amber).withValues(alpha: 0.16), borderRadius: BorderRadius.circular(20)), child: Text(visited ? '訪問済み' : '行きたい', style: TextStyle(fontSize: 11, color: visited ? widget.themeColor : Colors.brown))),
+              if (_currentUserId != null && pin['user_id'] == _currentUserId) IconButton(tooltip: '削除', icon: const Icon(Icons.delete_outline), onPressed: () => _deletePinWithUndo(pin)),
+            ]),
+            const SizedBox(height: 10),
+            if (photos.isNotEmpty)
+              if (photos.length == 1)
+                ClipRRect(borderRadius: BorderRadius.circular(14), child: GestureDetector(onTap: () => showDialog<void>(context: context, builder: (_) => Dialog(child: InteractiveViewer(child: Image.network(photos.first)))), child: Image.network(photos.first, height: 280, width: double.infinity, fit: BoxFit.cover)))
+              else
+                StatefulBuilder(builder: (context, setPhotoState) {
+                  int photoIndex = 0;
+                  return Column(children: [
+                    SizedBox(height: 280, child: PageView.builder(itemCount: photos.length, onPageChanged: (i) => setPhotoState(() => photoIndex = i), itemBuilder: (_, i) => Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.network(photos[i], fit: BoxFit.cover))))),
+                    const SizedBox(height: 6),
+                    Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(photos.length, (i) => Container(width: i == photoIndex ? 16 : 6, height: 6, margin: const EdgeInsets.symmetric(horizontal: 2), decoration: BoxDecoration(color: i == photoIndex ? widget.themeColor : Colors.grey.shade400, borderRadius: BorderRadius.circular(3))))),
+                  ]);
+                }),
+            const SizedBox(height: 10),
+            Row(children: [const Icon(Icons.place, size: 17), const SizedBox(width: 4), Expanded(child: Text(pin['place_name']?.toString() ?? pin['title']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.bold)))]),
+            if ((pin['memo']?.toString() ?? '').isNotEmpty) ...[const SizedBox(height: 6), Text(pin['memo'].toString(), style: const TextStyle(height: 1.45))],
+            const SizedBox(height: 10),
                 Row(
                   children: [
-                    Expanded(
-                      child: Text(
-                        pin['username']?.toString() ?? 'ユーザー',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                    for (final entry in const {'like':'❤️','clap':'👏','sparkle':'✨','cry':'😭','party':'🎉'}.entries)
+                      _ReactionPill(
+                        emoji: entry.value,
+                        count: (reactionCounts[entry.key] as num?)?.toInt() ?? 0,
+                        selected: myReaction == entry.key,
+                        themeColor: widget.themeColor,
+                        onTap: () async {
+                          final pinId = (pin['id'] as num).toInt();
+                          final old = Map<String, dynamic>.from(pin);
+                          setState(() {
+                            final counts = Map<String, dynamic>.from(reactionCounts);
+                            if (myReaction == entry.key) {
+                              counts[entry.key] = (((counts[entry.key] as num?)?.toInt() ?? 0) - 1).clamp(0, 999999);
+                              pin['my_reaction'] = '';
+                            } else {
+                              if (myReaction.isNotEmpty) counts[myReaction] = (((counts[myReaction] as num?)?.toInt() ?? 0) - 1).clamp(0, 999999);
+                              counts[entry.key] = ((counts[entry.key] as num?)?.toInt() ?? 0) + 1;
+                              pin['my_reaction'] = entry.key;
+                            }
+                            pin['reaction_counts'] = counts;
+                          });
+                          try {
+                            final result = await widget.api.toggleReaction(pinId, entry.key);
+                            if (!mounted) return;
+                            setState(() {
+                              pin['my_reaction'] = result['my_reaction'];
+                              pin['is_liked'] = result['is_liked'];
+                              pin['likes_count'] = result['likes_count'];
+                              pin['reaction_counts'] = result['reaction_counts'];
+                            });
+                          } catch (e) {
+                            if (!mounted) return;
+                            setState(() { pin.clear(); pin.addAll(old); });
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('リアクションを更新できませんでした: $e')));
+                          }
+                        },
                       ),
-                    ),
-                    Chip(
-                      label: Text(visited ? '訪問済み' : '行きたい'),
-                      backgroundColor: visited
-                          ? widget.themeColor.withValues(alpha: 0.2)
-                          : Colors.amber.withValues(alpha: 0.25),
-                    ),
-                    if (_currentUserId != null &&
-                        pin['user_id'] == _currentUserId)
-                      IconButton(
-                        tooltip: '削除',
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () => _deletePinWithUndo(pin),
-                      ),
-                  ],
-                ),
-                Text(
-                  pin['place_name']?.toString() ??
-                      pin['title']?.toString() ??
-                      '',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                if ((pin['memo']?.toString() ?? '').isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(pin['memo'].toString()),
-                ],
-                if (photos.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 120,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: photos
-                          .map(
-                            (url) => Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: GestureDetector(
-                                onTap: () => showDialog<void>(
-                                  context: context,
-                                  builder: (_) => Dialog(
-                                    child: InteractiveViewer(
-                                      child: Image.network(url),
-                                    ),
-                                  ),
-                                ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Image.network(
-                                    url,
-                                    width: 120,
-                                    height: 120,
-                                    fit: BoxFit.cover,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                  ),
-                ],
-                Row(
-                  children: [
-                    TextButton.icon(
-                      onPressed: () async {
-                        await widget.api.toggleLike((pin['id'] as num).toInt());
-                        await _loadPinsAndRankings();
-                        _showPinActionSnackBar(
-                          title: pin['place_name']?.toString() ?? '聖地',
-                          action: 'いいね',
-                          undo: () async =>
-                              widget.api.toggleLike((pin['id'] as num).toInt()),
-                        );
-                      },
-                      icon: Icon(
-                        pin['is_liked'] == true
-                            ? Icons.favorite
-                            : Icons.favorite_border,
-                        color: pin['is_liked'] == true ? Colors.pink : null,
-                      ),
-                      label: Text(
-                        '${pin['like_count'] ?? pin['likes_count'] ?? 0}',
-                        style: TextStyle(
-                          color: pin['is_liked'] == true ? Colors.pink : null,
-                        ),
-                      ),
-                    ),
                     const Spacer(),
                     TextButton(
                       onPressed: () {
@@ -7650,7 +7662,6 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                 ),
               ],
             ),
-          ),
         );
       },
     );
@@ -7683,14 +7694,21 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                             (_activityTabVisible[entry.key] ?? true))
                           Padding(
                             padding: const EdgeInsets.only(right: 6),
-                            child: ChoiceChip(
-                              label: Text(entry.value),
-                              selected: _oshiActivityTab == entry.key,
-                              onSelected: (_) => setState(() {
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(20),
+                              onTap: () => setState(() {
                                 _oshiActivityTab = entry.key;
                                 if (entry.key == 3)
                                   _pendingRankingScroll = true;
                               }),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: _oshiActivityTab == entry.key ? widget.themeColor : Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(entry.value, softWrap: false, overflow: TextOverflow.visible, style: TextStyle(fontWeight: FontWeight.w600, color: _oshiActivityTab == entry.key ? Colors.white : null)),
+                              ),
                             ),
                           ),
                     ],
