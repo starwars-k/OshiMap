@@ -64,6 +64,11 @@ func main() {
 		`ALTER TABLE oshipedia_suggestions ADD COLUMN IF NOT EXISTS source_note TEXT NOT NULL DEFAULT '';`,
 		`ALTER TABLE oshipedia_suggestions ADD COLUMN IF NOT EXISTS base_value_hash TEXT NOT NULL DEFAULT '';`,
 		`ALTER TABLE oshipedia_suggestions ADD COLUMN IF NOT EXISTS conflict_reason TEXT NOT NULL DEFAULT '';`,
+		`ALTER TABLE oshipedia_suggestions ADD COLUMN IF NOT EXISTS source_type TEXT NOT NULL DEFAULT 'user_request';`,
+		`ALTER TABLE oshipedia_suggestions ADD COLUMN IF NOT EXISTS decision_mode TEXT NOT NULL DEFAULT 'manual';`,
+		`ALTER TABLE oshipedia_suggestions ADD COLUMN IF NOT EXISTS ai_confidence REAL NOT NULL DEFAULT 0;`,
+		`ALTER TABLE oshipedia_suggestions ADD COLUMN IF NOT EXISTS applied_at TIMESTAMPTZ;`,
+		`ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'user';`,
 		`CREATE INDEX IF NOT EXISTS idx_oshipedia_suggestions_group_status
 			ON oshipedia_suggestions(group_id, status);`,
 		`CREATE TABLE IF NOT EXISTS user_profiles (
@@ -444,7 +449,6 @@ func main() {
 		v1.GET("/oshi-groups/search-real", oshiPinHandler.SearchRealGroups)
 		v1.GET("/config", oshiPinHandler.GetAppConfig)
 		v1.GET("/oshipedia/:group_id", wikiHandler.GetOshipedia)
-		v1.GET("/oshipedia/:group_id/suggestions", wikiHandler.GetSuggestions)
 		v1.GET("/music/search", profileHandler.SearchMusic)
 		v1.GET("/public/profiles/:user_id", profileHandler.GetPublicProfile)
 
@@ -484,9 +488,12 @@ func main() {
 			protected.PATCH("/todos/:id/toggle", activityHandler.ToggleTodo)
 			protected.PUT("/todos/:id", activityHandler.UpdateTodo)
 			protected.DELETE("/todos/:id", activityHandler.DeleteTodo)
+			protected.GET("/oshipedia/:group_id/suggestions", wikiHandler.GetSuggestions)
+			protected.POST("/oshipedia/:group_id/edit-requests", wikiHandler.CreateSuggestion)
 			protected.POST("/oshipedia/:group_id/suggestions", wikiHandler.CreateSuggestion)
 			protected.POST("/oshipedia/:group_id/suggestions/:suggestion_id/approve", wikiHandler.ApproveSuggestion)
 			protected.POST("/oshipedia/:group_id/suggestions/:suggestion_id/reject", wikiHandler.RejectSuggestion)
+			protected.POST("/oshipedia/auto-sync", wikiHandler.AutoSync)
 			protected.PUT("/oshipedia/:group_id/profile", wikiHandler.UpdateProfile)
 			protected.POST("/oshipedia/:group_id/members", wikiHandler.CreateMember)
 			protected.PUT("/oshipedia/:group_id/members/:member_id", wikiHandler.UpdateMember)

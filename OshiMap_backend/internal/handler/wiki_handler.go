@@ -256,6 +256,57 @@ func (h *WikiHandler) requireOshipediaEditAccess(c *gin.Context, groupID int64) 
 	return true
 }
 
+func (h *WikiHandler) requireEditRequestEligibility(c *gin.Context) bool {
+	userID, exists := c.Get("user_id")
+	uid, ok := userID.(int64)
+	if !exists || !ok || uid <= 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "認証が必要です"})
+		return false
+	}
+	var unlockAt time.Time
+	var eligible bool
+	err := h.DB.QueryRowContext(c.Request.Context(),
+		`SELECT created_at + INTERVAL '30 days', created_at <= NOW() - INTERVAL '30 days'
+		 FROM users WHERE id=$1`, uid).Scan(&unlockAt, &eligible)
+	if err == sql.ErrNoRows {
+		c.JSON(http.StatusForbidden, gin.H{"error": "ユーザーが見つかりません"})
+		return false
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to verify edit permission"})
+		return false
+	}
+	if !eligible {
+		remaining := time.Until(unlockAt)
+		days := int(remaining.Hours()/24) + 1
+		if days < 1 {
+			days = 1
+		}
+		c.JSON(http.StatusForbidden, gin.H{"error": fmt.Sprintf("編集提案は登録から30日経過後に解放されます（あと%d日）", days), "remaining_days": days})
+		return false
+	}
+	return true
+}
+
+func (h *WikiHandler) requireModerator(c *gin.Context) bool {
+	uid, ok := c.Get("user_id")
+	userID, valid := uid.(int64)
+	if !ok || !valid {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Moderator access required"})
+		return false
+	}
+	var role string
+	if err := h.DB.QueryRowContext(c.Request.Context(), `SELECT role FROM users WHERE id=$1`, userID).Scan(&role); err != nil {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Moderator access required"})
+		return false
+	}
+	if role != "admin" && role != "moderator" {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Moderator access required"})
+		return false
+	}
+	return true
+}
+
 func (h *WikiHandler) GetOshipedia(c *gin.Context) {
 	groupID, ok := parseGroupID(c)
 	if !ok {
@@ -534,6 +585,9 @@ type suggestionRequest struct {
 }
 
 func (h *WikiHandler) GetSuggestions(c *gin.Context) {
+	if !h.requireModerator(c) {
+		return
+	}
 	groupID, ok := parseGroupID(c)
 	if !ok {
 		return
@@ -561,7 +615,7 @@ func (h *WikiHandler) GetSuggestions(c *gin.Context) {
 
 func (h *WikiHandler) CreateSuggestion(c *gin.Context) {
 	groupID, ok := parseGroupID(c)
-	if !ok || !h.requireOshipediaEditAccess(c, groupID) {
+	if !ok || !h.requireEditRequestEligibility(c) {
 		return
 	}
 	var req suggestionRequest
@@ -584,8 +638,8 @@ func (h *WikiHandler) CreateSuggestion(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "target_id is required"})
 		return
 	}
-	if req.SourceURL == "" || (req.Reason == "" && req.SourceNote == "") {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "source_url and reason or source_note are required"})
+	if !validHTTPURL(req.SourceURL) || req.Reason == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "source_url and rationale are required"})
 		return
 	}
 	currentValue, err := h.currentSuggestionValue(c, groupID, req.TargetType, req.TargetID, req.FieldName)
@@ -593,14 +647,80 @@ func (h *WikiHandler) CreateSuggestion(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Suggestion target not found"})
 		return
 	}
-	var id int64
 	hash := hashSuggestionValue(currentValue)
-	err = h.DB.QueryRowContext(c.Request.Context(), `INSERT INTO oshipedia_suggestions(group_id,target_type,target_id,field_name,current_value,proposed_value,reason,source_url,source_note,base_value_hash) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`, groupID, req.TargetType, req.TargetID, req.FieldName, currentValue, req.ProposedValue, req.Reason, req.SourceURL, req.SourceNote, hash).Scan(&id)
+	confidence := suggestionConfidence(req)
+	ctx := c.Request.Context()
+	tx, err := h.DB.BeginTx(ctx, nil)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create suggestion"})
 		return
 	}
-	c.JSON(http.StatusCreated, gin.H{"id": id, "status": "pending"})
+	defer tx.Rollback()
+	var id int64
+	err = tx.QueryRowContext(ctx, `INSERT INTO oshipedia_suggestions(group_id,target_type,target_id,field_name,current_value,proposed_value,reason,source_url,source_note,base_value_hash,source_type,decision_mode,ai_confidence) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'user_request','manual',$11) RETURNING id`, groupID, req.TargetType, req.TargetID, req.FieldName, currentValue, req.ProposedValue, req.Reason, req.SourceURL, req.SourceNote, hash, confidence).Scan(&id)
+	status := "pending"
+	decisionMode := "manual"
+	if err == nil {
+		applied, applyErr := judgeAndApplySuggestion(ctx, tx, id, groupID, confidence)
+		if applyErr != nil {
+			err = applyErr
+		} else if applied {
+			status = "approved"
+			decisionMode = "ai_auto"
+		}
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create suggestion"})
+		return
+	}
+	if err = tx.Commit(); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create suggestion"})
+		return
+	}
+	c.JSON(http.StatusCreated, gin.H{"id": id, "status": status, "decision_mode": decisionMode, "ai_confidence": confidence})
+}
+
+const autoApprovalThreshold = 0.9
+
+func validHTTPURL(value string) bool {
+	parsed, err := url.ParseRequestURI(strings.TrimSpace(value))
+	return err == nil && (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Host != ""
+}
+
+func suggestionConfidence(req suggestionRequest) float64 {
+	if !validHTTPURL(req.SourceURL) || strings.TrimSpace(req.Reason) == "" || strings.TrimSpace(req.ProposedValue) == "" {
+		return 0
+	}
+	confidence := 0.91
+	switch req.FieldName {
+	case "official_url":
+		if !validHTTPURL(req.ProposedValue) {
+			return 0
+		}
+	case "birth_date":
+		if req.ProposedValue != "" {
+			parsed, err := time.Parse("2006-01-02", req.ProposedValue)
+			if err != nil || parsed.After(time.Now()) {
+				return 0
+			}
+		}
+	case "event_date":
+		if req.ProposedValue != "" {
+			if _, err := time.Parse("2006-01-02", req.ProposedValue); err != nil {
+				return 0
+			}
+		}
+	case "formed_year":
+		year, err := strconv.Atoi(req.ProposedValue)
+		if err != nil || year < 1900 || year > time.Now().Year()+1 {
+			return 0
+		}
+	case "member_color_hex":
+		if !memberColorHexPattern.MatchString(req.ProposedValue) {
+			return 0
+		}
+	}
+	return confidence
 }
 
 func hashSuggestionValue(value string) string {
@@ -666,9 +786,96 @@ func suggestionFields(target string) map[string]bool {
 	return result
 }
 
+func applySuggestionTx(ctx context.Context, tx *sql.Tx, id, groupID int64) error {
+	var targetType, field, proposed, baseHash string
+	var targetID sql.NullInt64
+	if err := tx.QueryRowContext(ctx,
+		`SELECT target_type,target_id,field_name,proposed_value,base_value_hash
+		 FROM oshipedia_suggestions WHERE id=$1 AND group_id=$2 AND status='pending' FOR UPDATE`,
+		id, groupID).Scan(&targetType, &targetID, &field, &proposed, &baseHash); err != nil {
+		return err
+	}
+	columns := suggestionColumns()
+	if !suggestionFields(targetType)[field] {
+		return fmt.Errorf("invalid suggestion")
+	}
+	var targetIDPtr *int64
+	if targetID.Valid {
+		targetIDPtr = &targetID.Int64
+	}
+	currentValue, err := suggestionCurrentValue(tx, ctx, groupID, targetType, targetIDPtr, field)
+	if err != nil {
+		return err
+	}
+	if baseHash != "" && hashSuggestionValue(currentValue) != baseHash {
+		return fmt.Errorf("hash conflict")
+	}
+	switch targetType {
+	case "profile":
+		_, err = tx.ExecContext(ctx, `INSERT INTO oshi_group_profiles(group_id,`+columns[targetType][field]+`) VALUES($1,$2) ON CONFLICT(group_id) DO UPDATE SET `+columns[targetType][field]+`=EXCLUDED.`+columns[targetType][field]+`,updated_at=NOW()`, groupID, proposed)
+	case "member":
+		if !targetID.Valid {
+			return fmt.Errorf("target required")
+		}
+		tag, execErr := tx.ExecContext(ctx, `UPDATE oshi_members SET `+columns[targetType][field]+`=$1 WHERE id=$2 AND group_id=$3`, proposed, targetID.Int64, groupID)
+		err = execErr
+		if err == nil {
+			affected, affectedErr := tag.RowsAffected()
+			if affectedErr != nil || affected == 0 {
+				err = sql.ErrNoRows
+			}
+		}
+	case "live":
+		if !targetID.Valid {
+			return fmt.Errorf("target required")
+		}
+		tag, execErr := tx.ExecContext(ctx, `UPDATE oshi_group_lives SET `+columns[targetType][field]+`=$1,updated_at=NOW() WHERE id=$2 AND group_id=$3`, proposed, targetID.Int64, groupID)
+		err = execErr
+		if err == nil {
+			affected, affectedErr := tag.RowsAffected()
+			if affectedErr != nil || affected == 0 {
+				err = sql.ErrNoRows
+			}
+		}
+	}
+	return err
+}
+
+func judgeAndApplySuggestion(ctx context.Context, tx *sql.Tx, id, groupID int64, confidence float64) (bool, error) {
+	if confidence < autoApprovalThreshold {
+		_, err := tx.ExecContext(ctx, `UPDATE oshipedia_suggestions SET decision_mode='manual',ai_confidence=$1 WHERE id=$2 AND status='pending'`, confidence, id)
+		return false, err
+	}
+	var targetType, field, proposed, reason, sourceURL string
+	if err := tx.QueryRowContext(ctx,
+		`SELECT target_type,field_name,proposed_value,reason,source_url
+		 FROM oshipedia_suggestions WHERE id=$1 AND group_id=$2 AND status='pending'`,
+		id, groupID).Scan(&targetType, &field, &proposed, &reason, &sourceURL); err != nil {
+		return false, err
+	}
+	judged := suggestionConfidence(suggestionRequest{
+		TargetType: targetType, FieldName: field, ProposedValue: proposed,
+		Reason: reason, SourceURL: sourceURL,
+	})
+	if judged < autoApprovalThreshold {
+		_, err := tx.ExecContext(ctx, `UPDATE oshipedia_suggestions SET decision_mode='manual',ai_confidence=$1 WHERE id=$2 AND status='pending'`, judged, id)
+		return false, err
+	}
+	if err := applySuggestionTx(ctx, tx, id, groupID); err != nil {
+		_, updateErr := tx.ExecContext(ctx,
+			`UPDATE oshipedia_suggestions SET decision_mode='manual',ai_confidence=$1
+			 WHERE id=$2 AND status='pending'`, judged, id)
+		return false, updateErr
+	}
+	_, err := tx.ExecContext(ctx,
+		`UPDATE oshipedia_suggestions SET status='approved',decision_mode='ai_auto',ai_confidence=$1,reviewed_at=NOW(),applied_at=NOW()
+		 WHERE id=$2 AND group_id=$3 AND status='pending'`, judged, id, groupID)
+	return err == nil, err
+}
+
 func (h *WikiHandler) ApproveSuggestion(c *gin.Context) {
 	groupID, ok := parseGroupID(c)
-	if !ok || !h.requireOshipediaEditAccess(c, groupID) {
+	if !ok || !h.requireModerator(c) {
 		return
 	}
 	id, err := strconv.ParseInt(c.Param("suggestion_id"), 10, 64)
@@ -750,7 +957,7 @@ func (h *WikiHandler) ApproveSuggestion(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to apply suggestion"})
 		return
 	}
-	if _, err = tx.ExecContext(ctx, `UPDATE oshipedia_suggestions SET status='approved',reviewed_at=NOW() WHERE id=$1`, id); err != nil {
+	if _, err = tx.ExecContext(ctx, `UPDATE oshipedia_suggestions SET status='approved',decision_mode='manual',reviewed_at=NOW(),applied_at=NOW() WHERE id=$1`, id); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to approve suggestion"})
 		return
 	}
@@ -763,7 +970,7 @@ func (h *WikiHandler) ApproveSuggestion(c *gin.Context) {
 
 func (h *WikiHandler) RejectSuggestion(c *gin.Context) {
 	groupID, ok := parseGroupID(c)
-	if !ok || !h.requireOshipediaEditAccess(c, groupID) {
+	if !ok || !h.requireModerator(c) {
 		return
 	}
 	id, err := strconv.ParseInt(c.Param("suggestion_id"), 10, 64)
@@ -778,6 +985,124 @@ func (h *WikiHandler) RejectSuggestion(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true, "status": "rejected"})
+}
+
+func (h *WikiHandler) AutoSync(c *gin.Context) {
+	if !h.requireModerator(c) {
+		return
+	}
+	ctx := c.Request.Context()
+	rows, err := h.DB.QueryContext(ctx, `SELECT id FROM oshi_groups ORDER BY id`)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load groups"})
+		return
+	}
+	groupIDs := make([]int64, 0)
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err == nil {
+			groupIDs = append(groupIDs, id)
+		}
+	}
+	rows.Close()
+	groupsAudited, candidatesEvaluated, autoApplied := 0, 0, 0
+	for _, groupID := range groupIDs {
+		if _, err := h.runLayerOneAudit(ctx, groupID); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to audit group"})
+			return
+		}
+		tx, err := h.DB.BeginTx(ctx, nil)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to start auto-sync"})
+			return
+		}
+		pending, queryErr := tx.QueryContext(ctx,
+			`SELECT id,ai_confidence FROM oshipedia_suggestions
+			 WHERE group_id=$1 AND status='pending' AND (decision_mode='manual' OR decision_mode='ai_auto')
+			 ORDER BY id`, groupID)
+		if queryErr != nil {
+			tx.Rollback()
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to evaluate candidates"})
+			return
+		}
+		type candidate struct {
+			id         int64
+			confidence float64
+		}
+		candidates := make([]candidate, 0)
+		for pending.Next() {
+			var item candidate
+			if pending.Scan(&item.id, &item.confidence) == nil {
+				candidates = append(candidates, item)
+			}
+		}
+		pending.Close()
+		for _, item := range candidates {
+			applied, applyErr := judgeAndApplySuggestion(ctx, tx, item.id, groupID, item.confidence)
+			if applyErr != nil && applyErr != sql.ErrNoRows {
+				tx.Rollback()
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to evaluate candidate"})
+				return
+			}
+			candidatesEvaluated++
+			if applied {
+				autoApplied++
+			}
+		}
+		if err := tx.Commit(); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to complete auto-sync"})
+			return
+		}
+		groupsAudited++
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"ok": true, "groups_audited": groupsAudited,
+		"candidates_evaluated": candidatesEvaluated, "auto_applied": autoApplied,
+	})
+}
+
+func (h *WikiHandler) runLayerOneAudit(ctx context.Context, groupID int64) ([]gin.H, error) {
+	profile := gin.H{"lead_summary": "", "formed_year": "", "agency_label": "", "fan_name": "", "official_url": "", "biography": ""}
+	var lead, formed, agency, fan, officialURL, biography string
+	err := h.DB.QueryRowContext(ctx,
+		`SELECT lead_summary,formed_year,agency_label,fan_name,official_url,biography
+		 FROM oshi_group_profiles WHERE group_id=$1`, groupID).
+		Scan(&lead, &formed, &agency, &fan, &officialURL, &biography)
+	if err != nil && err != sql.ErrNoRows {
+		return nil, err
+	}
+	if err == nil {
+		profile = gin.H{"lead_summary": lead, "formed_year": formed, "agency_label": agency, "fan_name": fan, "official_url": officialURL, "biography": biography}
+	}
+
+	members := make([]gin.H, 0)
+	memberRows, err := h.DB.QueryContext(ctx, `SELECT id,name,member_color_hex,birth_date FROM oshi_members WHERE group_id=$1`, groupID)
+	if err != nil {
+		return nil, err
+	}
+	for memberRows.Next() {
+		var id int64
+		var name, color, birth string
+		if err := memberRows.Scan(&id, &name, &color, &birth); err == nil {
+			members = append(members, gin.H{"id": id, "name": name, "member_color_hex": color, "birth_date": birth})
+		}
+	}
+	memberRows.Close()
+
+	lives := make([]gin.H, 0)
+	liveRows, err := h.DB.QueryContext(ctx, `SELECT id,title,event_date FROM oshi_group_lives WHERE group_id=$1 ORDER BY sort_order,id`, groupID)
+	if err != nil {
+		return nil, err
+	}
+	for liveRows.Next() {
+		var id int64
+		var title, date string
+		if err := liveRows.Scan(&id, &title, &date); err == nil {
+			lives = append(lives, gin.H{"id": id, "title": title, "event_date": date})
+		}
+	}
+	liveRows.Close()
+	return auditOshipedia(profile, members, lives), nil
 }
 
 func (h *WikiHandler) saveSpot(c *gin.Context, id int64) {

@@ -157,46 +157,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     return clean.isEmpty || _validHex(clean) ? null : '#RRGGBB 形式で入力してください';
   }
 
-  Future<List<dynamic>> _fetchSuggestions() async {
-    final response = await http.get(
-      Uri.parse('${widget.api.baseUrl}/oshipedia/$_currentGroupId/suggestions'),
-    );
-    if (response.statusCode != 200) {
-      throw Exception('提案キューの取得に失敗しました');
-    }
-    final data = jsonDecode(utf8.decode(response.bodyBytes));
-    return data is Map
-        ? (data['suggestions'] as List<dynamic>? ?? const [])
-        : const [];
-  }
-
-  Future<bool> _reviewSuggestion(int id, bool approve) async {
-    final token = await widget.api.getToken();
-    final response = await http.post(
-      Uri.parse(
-        '${widget.api.baseUrl}/oshipedia/$_currentGroupId/suggestions/$id/'
-        '${approve ? 'approve' : 'reject'}',
-      ),
-      headers: {
-        'Content-Type': 'application/json',
-        if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
-      },
-    );
-    if (response.statusCode == 409) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('データが変更されたため競合しました。キューを更新しました。')),
-        );
-      }
-      await _load();
-      return false;
-    }
-    if (response.statusCode != 200) {
-      throw Exception('提案の${approve ? '承認' : '却下'}に失敗しました');
-    }
-    return true;
-  }
-
   Future<void> _showCreateSuggestion([Map<String, dynamic>? initial]) async {
     if (_currentGroupId == null || !_canEditCurrentGroup) return;
     final source = TextEditingController();
@@ -377,7 +337,9 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     if (submitted != true) return;
     final token = await widget.api.getToken();
     final response = await http.post(
-      Uri.parse('${widget.api.baseUrl}/oshipedia/$_currentGroupId/suggestions'),
+      Uri.parse(
+        '${widget.api.baseUrl}/oshipedia/$_currentGroupId/edit-requests',
+      ),
       headers: {
         'Content-Type': 'application/json',
         if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
@@ -401,186 +363,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('修正提案の送信に失敗しました')));
     }
-  }
-
-  Future<void> _showSuggestionQueue() async {
-    if (_currentGroupId == null) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (sheetContext, setSheetState) {
-          return FutureBuilder<List<dynamic>>(
-            future: _fetchSuggestions(),
-            builder: (context, snapshot) {
-              final suggestions = snapshot.data ?? const [];
-              return SafeArea(
-                child: SizedBox(
-                  height: MediaQuery.of(context).size.height * 0.75,
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            const Expanded(
-                              child: Text(
-                                '提案キュー',
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              onPressed: () => Navigator.pop(sheetContext),
-                              icon: const Icon(Icons.close),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Divider(height: 1),
-                      if (snapshot.connectionState == ConnectionState.waiting)
-                        const Expanded(
-                          child: Center(child: CircularProgressIndicator()),
-                        )
-                      else if (snapshot.hasError)
-                        Expanded(
-                          child: Center(child: Text(snapshot.error.toString())),
-                        )
-                      else if (suggestions.isEmpty)
-                        const Expanded(
-                          child: Center(child: Text('保留中の提案はありません')),
-                        )
-                      else
-                        Expanded(
-                          child: ListView.separated(
-                            padding: const EdgeInsets.all(12),
-                            itemCount: suggestions.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(height: 8),
-                            itemBuilder: (context, index) {
-                              final item = _map(suggestions[index]);
-                              return Card(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(12),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '${_text(item['target_type'])} / '
-                                        '${_text(item['field_name'])}',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Container(
-                                        width: double.infinity,
-                                        padding: const EdgeInsets.all(8),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFF8FAFC),
-                                          borderRadius: BorderRadius.circular(
-                                            6,
-                                          ),
-                                          border: Border.all(
-                                            color: const Color(0xFFCBD5E1),
-                                          ),
-                                        ),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              '変更前\n${_text(item['current_value']).isEmpty ? '(空欄)' : _text(item['current_value'])}',
-                                            ),
-                                            const Divider(),
-                                            Text(
-                                              '変更後\n${_text(item['proposed_value'])}',
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                color: Color(0xFF047857),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      if (_text(item['reason']).isNotEmpty)
-                                        Text('理由: ${_text(item['reason'])}'),
-                                      if (_text(item['source_url']).isNotEmpty)
-                                        Text(
-                                          '出典: ${_text(item['source_url'])}',
-                                        ),
-                                      if (_text(item['source_note']).isNotEmpty)
-                                        Text(
-                                          '根拠: ${_text(item['source_note'])}',
-                                        ),
-                                      if (_text(item['conflict_reason'])
-                                          .isNotEmpty)
-                                        Chip(
-                                          avatar: const Icon(
-                                            Icons.warning_amber,
-                                            size: 16,
-                                          ),
-                                          label: Text(
-                                            '競合: ${_text(item['conflict_reason'])}',
-                                          ),
-                                          backgroundColor: const Color(
-                                            0xFFFEE2E2,
-                                          ),
-                                        ),
-                                      const SizedBox(height: 8),
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.end,
-                                        children: [
-                                          TextButton(
-                                            onPressed: _canEditCurrentGroup
-                                                ? () async {
-                                                    await _reviewSuggestion(
-                                                      (item['id'] as num)
-                                                          .toInt(),
-                                                      false,
-                                                    );
-                                                    setSheetState(() {});
-                                                    await _load();
-                                                  }
-                                                : null,
-                                            child: const Text('却下'),
-                                          ),
-                                          FilledButton(
-                                            onPressed: _canEditCurrentGroup
-                                                ? () async {
-                                                    await _reviewSuggestion(
-                                                      (item['id'] as num)
-                                                          .toInt(),
-                                                      true,
-                                                    );
-                                                    setSheetState(() {});
-                                                    await _load();
-                                                  }
-                                                : null,
-                                            child: const Text('承認'),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          );
-        },
-      ),
-    );
   }
 
   Map<String, dynamic>? _oshiEntryForGroup(int? groupId) {
@@ -1749,11 +1531,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                         : null,
                     icon: const Icon(Icons.edit_note_outlined),
                     label: const Text('修正提案'),
-                  ),
-                  TextButton.icon(
-                    onPressed: _showSuggestionQueue,
-                    icon: const Icon(Icons.inbox_outlined),
-                    label: const Text('提案キュー'),
                   ),
                 ],
               ),
