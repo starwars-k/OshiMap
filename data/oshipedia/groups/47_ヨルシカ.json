@@ -4,17 +4,158 @@
   "agency_category": "band",
   "source": "seed",
   "profile": {
-    "lead_summary": "コンポーザーのn-bunaとボーカルのsuisによるロックバンド。文学的なモチーフと緻密なバンドサウンド、ストーリー性を重視したライブ演出が特徴。",
+    "lead_summary": "コンポーザーのn-bunaとボーカルのsuisによるロックバンド。",
     "formed_year": "2017",
-    "debut_year": "2017",
-    "agency": "UNIVERSAL MUSIC JAPAN",
-    "label": "UNIVERSAL MUSIC JAPAN",
+    "debut_year": "2019",
+    "agency": "レインボーエンタテインメント",
+    "label": "Polydor Records",
     "fan_name": "",
     "official_url": "https://yorushika.com/"
   },
   "members": [
-    { "name": "n-buna", "member_color_name": "", "member_color_hex": "", "role": "コンポーザー" },
-    { "name": "suis", "member_color_name": "", "member_color_hex": "", "role": "ボーカル" }
+    {
+      "name": "n-buna",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "ギター・コンポーザー"
+    },
+    {
+      "name": "suis",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "ボーカル"
+    }
   ],
-  "lives": []
+  "lives": [
+    {
+      "title": "LIVE TOUR 2026「一人称」",
+      "dates": [
+        {
+          "event_date": "2026-03-21",
+          "venue": "ゼビオアリーナ仙台",
+          "city": "宮城",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2026-03-22",
+          "venue": "ゼビオアリーナ仙台",
+          "city": "宮城",
+          "notes": "",
+          "sort_order": 2,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-18",
+          "venue": "大阪城ホール",
+          "city": "大阪",
+          "notes": "",
+          "sort_order": 3,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-19",
+          "venue": "大阪城ホール",
+          "city": "大阪",
+          "notes": "",
+          "sort_order": 4,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-30",
+          "venue": "日本ガイシホール",
+          "city": "愛知",
+          "notes": "",
+          "sort_order": 5,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-31",
+          "venue": "日本ガイシホール",
+          "city": "愛知",
+          "notes": "",
+          "sort_order": 6,
+          "verified": true
+        },
+        {
+          "event_date": "2026-07-29",
+          "venue": "横浜アリーナ",
+          "city": "神奈川",
+          "notes": "",
+          "sort_order": 7,
+          "verified": true
+        },
+        {
+          "event_date": "2026-07-30",
+          "venue": "横浜アリーナ",
+          "city": "神奈川",
+          "notes": "",
+          "sort_order": 8,
+          "verified": true
+        },
+        {
+          "event_date": "2026-08-04",
+          "venue": "マリンメッセ福岡A館",
+          "city": "福岡",
+          "notes": "",
+          "sort_order": 9,
+          "verified": true
+        },
+        {
+          "event_date": "2026-08-05",
+          "venue": "マリンメッセ福岡A館",
+          "city": "福岡",
+          "notes": "",
+          "sort_order": 10,
+          "verified": true
+        },
+        {
+          "event_date": "2026-09-15",
+          "venue": "LaLa arena TOKYO-BAY",
+          "city": "千葉",
+          "notes": "",
+          "sort_order": 11,
+          "verified": true
+        },
+        {
+          "event_date": "2026-09-16",
+          "venue": "LaLa arena TOKYO-BAY",
+          "city": "千葉",
+          "notes": "",
+          "sort_order": 12,
+          "verified": true
+        }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "LIVE TOUR 2025「盗作 再演」",
+      "dates": [
+        {
+          "event_date": "2025-09-06",
+          "venue": "",
+          "city": "",
+          "notes": "ツアー期間開始（2025-09-06〜2025-10-01）",
+          "sort_order": 1,
+          "verified": false
+        }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "LIVE TOUR 2024「前世」",
+      "dates": [
+        {
+          "event_date": "2024-10-18",
+          "venue": "",
+          "city": "",
+          "notes": "ツアー期間開始（2024-10-18〜2024-12-15）",
+          "sort_order": 1,
+          "verified": false
+        }
+      ],
+      "setlist": []
+    }
+  ]
 }
