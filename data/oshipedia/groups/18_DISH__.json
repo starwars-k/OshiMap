@@ -1,16 +1,46 @@
 {
-  "group_id": 125,
+  "group_id": 18,
   "name": "DISH//",
   "agency_category": "band",
   "source": "seed",
   "profile": {
-    "formed_year": "",
-    "debut_year": "",
-    "agency": "",
-    "label": "",
-    "fan_name": "",
-    "official_url": ""
+    "lead_summary": "EBiDAN発の4人組ダンスロックバンド。バンド演奏とダンスパフォーマンスを融合させた熱量の高いライブと、叙情的な楽曲表現が特徴。",
+    "formed_year": "2011",
+    "debut_year": "2013",
+    "agency": "スターダストプロモーション",
+    "label": "Sony Music Labels",
+    "fan_name": "スラッシャー",
+    "official_url": "https://dish-web.com/"
   },
-  "members": [],
-  "lives": []
+  "members": [
+    { "name": "北村匠海", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・ギター" },
+    { "name": "矢部昌暉", "member_color_name": "", "member_color_hex": "", "role": "コーラス・ギター" },
+    { "name": "橘柊生", "member_color_name": "", "member_color_hex": "", "role": "DJ・キーボード" },
+    { "name": "泉大智", "member_color_name": "", "member_color_hex": "", "role": "ドラム" }
+  ],
+  "lives": [
+    {
+      "title": "DISH// HALL TOUR 2026 “aRange”",
+      "event_date": "2026-04-23",
+      "venue": "さいたま市文化センター大ホール ほか全8会場",
+      "description": "2026年ホールツアー（追加公演含む）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2026-04-23", "venue": "さいたま市文化センター大ホール", "city": "埼玉県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-04-24", "venue": "さいたま市文化センター大ホール", "city": "埼玉県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-05-10", "venue": "Niterra日本特殊陶業市民会館フォレストホール", "city": "愛知県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-05-17", "venue": "福岡サンパレス ホテル＆ホール", "city": "福岡県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-05-29", "venue": "広島上野学園ホール", "city": "広島県", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-06-05", "venue": "仙台サンプラザホール", "city": "宮城県", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-06-11", "venue": "大阪国際会議場 メインホール", "city": "大阪府", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2026-06-12", "venue": "大阪国際会議場 メインホール", "city": "大阪府", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2026-06-16", "venue": "Kanadevia Hall", "city": "東京都", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2026-06-17", "venue": "Kanadevia Hall", "city": "東京都", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2026-07-03", "venue": "カナモトホール（札幌市民ホール）", "city": "北海道", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2026-07-08", "venue": "LINE CUBE SHIBUYA", "city": "東京都", "notes": "追加公演", "sort_order": 12, "verified": true },
+        { "event_date": "2026-07-16", "venue": "LINE CUBE SHIBUYA", "city": "東京都", "notes": "", "sort_order": 13, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
 }

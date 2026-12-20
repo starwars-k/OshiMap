@@ -4,13 +4,33 @@
   "agency_category": "EBiDAN",
   "source": "seed",
   "profile": {
-    "formed_year": "",
-    "debut_year": "",
-    "agency": "",
-    "label": "",
-    "fan_name": "",
-    "official_url": ""
+    "lead_summary": "EBiDAN発の5人組ボーカルダンスグループ。変幻自在なコンセプトワークと劇場型・参加型のライブ演出が特徴。",
+    "formed_year": "2014",
+    "debut_year": "2015",
+    "agency": "スターダストプロモーション",
+    "label": "SDR / Victor Entertainment",
+    "fan_name": "み！るきーず",
+    "official_url": "https://sd-milk.com/"
   },
-  "members": [],
-  "lives": []
+  "members": [
+    { "name": "佐野勇斗", "member_color_name": "ピーチヒップピンク", "member_color_hex": "", "role": "メンバー" },
+    { "name": "塩﨑太智", "member_color_name": "サファイアブルー", "member_color_hex": "", "role": "メンバー" },
+    { "name": "曽野舜太", "member_color_name": "ハッピーレッド", "member_color_hex": "", "role": "メンバー" },
+    { "name": "山中柔太朗", "member_color_name": "クリスタルホワイト", "member_color_hex": "", "role": "メンバー" },
+    { "name": "吉田仁人", "member_color_name": "きらめきイエロー", "member_color_hex": "", "role": "メンバー" }
+  ],
+  "lives": [
+    {
+      "title": "M!LK CONCERT TOUR 2025 “M!X”",
+      "event_date": "2025-04-26",
+      "venue": "愛知県芸術劇場 大ホール ほか全6会場",
+      "description": "2025年コンサートツアー",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2025-04-26", "venue": "愛知県芸術劇場 大ホール", "city": "愛知県", "notes": "ツアー初日", "sort_order": 1, "verified": true },
+        { "event_date": "2025-07-20", "venue": "ワールド記念ホール", "city": "兵庫県", "notes": "ツアーファイナル", "sort_order": 2, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
 }

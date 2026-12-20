@@ -1,16 +1,61 @@
 {
-  "group_id": 118,
+  "group_id": 11,
   "name": "King & Prince",
   "agency_category": "idol",
   "source": "seed",
   "profile": {
-    "formed_year": "",
-    "debut_year": "",
-    "agency": "",
-    "label": "",
-    "fan_name": "",
-    "official_url": ""
+    "lead_summary": "2人組ボーイズグループ。王道ポップスからR&B・ダンスナンバーまで幅広く表現するボーカルワークと、ドラマチックなステージ演出が特徴。",
+    "formed_year": "2015",
+    "debut_year": "2018",
+    "agency": "STARTO ENTERTAINMENT",
+    "label": "UNIVERSAL MUSIC",
+    "fan_name": "Tiara",
+    "official_url": "https://starto.jp/s/p/artist/41"
   },
-  "members": [],
-  "lives": []
+  "members": [
+    { "name": "永瀬廉", "member_color_name": "漆黒", "member_color_hex": "", "role": "メンバー" },
+    { "name": "髙橋海人", "member_color_name": "ひまわりイエロー", "member_color_hex": "", "role": "メンバー" }
+  ],
+  "lives": [
+    {
+      "title": "King & Prince LIVE TOUR 24-25 ~Re:ERA~",
+      "event_date": "2024-10-26",
+      "venue": "LaLa arena TOKYO-BAY ほか全9会場",
+      "description": "2024-2025年アリーナツアー（抜粋・確認分）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2024-10-26", "venue": "LaLa arena TOKYO-BAY", "city": "千葉県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2024-10-27", "venue": "LaLa arena TOKYO-BAY", "city": "千葉県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2024-12-08", "venue": "朱鷺メッセ 新潟コンベンションセンター", "city": "新潟県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2025-01-18", "venue": "セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2025-01-19", "venue": "セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2025-01-24", "venue": "Asueアリーナ大阪", "city": "大阪府", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2025-01-25", "venue": "Asueアリーナ大阪", "city": "大阪府", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2025-01-26", "venue": "Asueアリーナ大阪", "city": "大阪府", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2025-02-08", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2025-02-09", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2025-02-15", "venue": "北海きたえーる", "city": "北海道", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2025-02-16", "venue": "北海きたえーる", "city": "北海道", "notes": "", "sort_order": 12, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "King & Prince DOME TOUR 2026 STARRING",
+      "event_date": "2026-01-17",
+      "venue": "みずほPayPayドーム福岡 ほか全4大ドーム",
+      "description": "2026年4大ドームツアー（全8公演）",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2026-01-17", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-01-18", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-01-25", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-01-26", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-02-18", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-02-19", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-03-28", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2026-03-29", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 8, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
 }

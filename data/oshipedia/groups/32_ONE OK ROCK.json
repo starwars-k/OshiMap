@@ -1,16 +1,62 @@
 {
-  "group_id": 139,
+  "group_id": 32,
   "name": "ONE OK ROCK",
   "agency_category": "band",
   "source": "seed",
   "profile": {
-    "formed_year": "",
-    "debut_year": "",
-    "agency": "",
-    "label": "",
+    "lead_summary": "2005年結成のロックバンド。エモやオルタナティブ、モダンロックを軸としたダイナミックなサウンドと国内外のアリーナ・スタジアム公演が特徴。",
+    "formed_year": "2005",
+    "debut_year": "2007",
+    "agency": "10969 Inc.",
+    "label": "Fueled by Ramen",
     "fan_name": "",
-    "official_url": ""
+    "official_url": "https://www.oneokrock.com/jp/about"
   },
-  "members": [],
-  "lives": []
+  "members": [
+    { "name": "TAKA", "member_color_name": "", "member_color_hex": "", "role": "ボーカル" },
+    { "name": "TORU", "member_color_name": "", "member_color_hex": "", "role": "ギター" },
+    { "name": "RYOTA", "member_color_name": "", "member_color_hex": "", "role": "ベース" },
+    { "name": "TOMOYA", "member_color_name": "", "member_color_hex": "", "role": "ドラムス" }
+  ],
+  "lives": [
+    {
+      "title": "ONE OK ROCK DETOX Asia Tour 2026",
+      "event_date": "2026-02-21",
+      "venue": "Impact Arena, Muang Thong Thani ほかアジア各地",
+      "description": "2026年アジアツアー（確認分）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2026-02-21", "venue": "Impact Arena, Muang Thong Thani", "city": "タイ（バンコク）", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-02-27", "venue": "Jamsil Arena", "city": "韓国（ソウル）", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-02-28", "venue": "Jamsil Arena", "city": "韓国（ソウル）", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-03-04", "venue": "SM Mall of Asia Arena", "city": "フィリピン（マニラ）", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-03-08", "venue": "Singapore Indoor Stadium", "city": "シンガポール", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-04-25", "venue": "Taipei Dome", "city": "台湾（台北）", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-04-29", "venue": "Axiata Arena", "city": "マレーシア（クアラルンプール）", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2026-05-02", "venue": "Central Harbourfront Event Space", "city": "香港", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2026-05-03", "venue": "Central Harbourfront Event Space", "city": "香港", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2026-05-09", "venue": "Shanghai Hongkou Football Stadium", "city": "中国（上海）", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2026-05-16", "venue": "Beach City International Stadium", "city": "インドネシア（ジャカルタ）", "notes": "", "sort_order": 11, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "ONE OK ROCK DETOX JAPAN TOUR FINAL 2026",
+      "event_date": "2026-08-11",
+      "venue": "IGアリーナ ほか全4会場",
+      "description": "日本凱旋ツアー（アリーナ＆スタジアム・全8公演）",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2026-08-11", "venue": "IGアリーナ", "city": "愛知県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-08-12", "venue": "IGアリーナ", "city": "愛知県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-08-18", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-08-19", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-08-25", "venue": "宮城セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-08-26", "venue": "宮城セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-09-05", "venue": "ZOZOマリンスタジアム", "city": "千葉県", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2026-09-06", "venue": "ZOZOマリンスタジアム", "city": "千葉県", "notes": "", "sort_order": 8, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
 }

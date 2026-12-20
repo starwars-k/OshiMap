@@ -1,16 +1,52 @@
 {
-  "group_id": 127,
+  "group_id": 20,
   "name": "さくらしめじ",
-  "agency_category": "idol",
+  "agency_category": "duo",
   "source": "seed",
   "profile": {
-    "formed_year": "",
-    "debut_year": "",
-    "agency": "",
-    "label": "",
-    "fan_name": "",
-    "official_url": ""
+    "lead_summary": "EBiDAN発のアコースティックギターデュオ。田中雅功と髙田彪我による弾き語り・フォーク〜ポップス寄りの楽曲と等身大のステージングが特徴。",
+    "formed_year": "2014",
+    "debut_year": "2015",
+    "agency": "スターダストプロモーション",
+    "label": "SDR",
+    "fan_name": "6スタ14時集合で。",
+    "official_url": "https://sakurashimeji.com/"
   },
-  "members": [],
-  "lives": []
+  "members": [
+    { "name": "田中雅功", "member_color_name": "", "member_color_hex": "", "role": "ギター・ボーカル" },
+    { "name": "髙田彪我", "member_color_name": "", "member_color_hex": "", "role": "ギター・ボーカル" }
+  ],
+  "lives": [
+    {
+      "title": "Sakurashimeji 桜TOUR 2026",
+      "event_date": "2026-02-21",
+      "venue": "LIVE VANQUISH ほか全9会場",
+      "description": "2人だけの弾き語り全国ツアー",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2026-02-21", "venue": "LIVE VANQUISH", "city": "広島県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-02-23", "venue": "GORILLA HALL OSAKA", "city": "大阪府", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-03-01", "venue": "誰も知らない劇場", "city": "宮城県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-03-06", "venue": "高松DIME", "city": "香川県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-03-08", "venue": "DRUM LOGOS", "city": "福岡県", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-03-14", "venue": "浅草花劇場", "city": "東京都", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-03-15", "venue": "浅草花劇場", "city": "東京都", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2026-03-21", "venue": "NAGANO CLUB JUNK BOX", "city": "長野県", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2026-03-22", "venue": "KANDA SQUARE HALL", "city": "東京都", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2026-03-28", "venue": "DIAMOND HALL", "city": "愛知県", "notes": "", "sort_order": 10, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Sakurashimeji Live Tour 2026「声」",
+      "event_date": "2026-12-05",
+      "venue": "渋谷ストリーム ホール ほか",
+      "description": "2026年ライブツアー（追加公演含む）",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2026-12-05", "venue": "渋谷ストリーム ホール", "city": "東京都", "notes": "追加公演", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
 }
