@@ -381,7 +381,17 @@ func (h *WikiHandler) GetOshipedia(c *gin.Context) {
 			}
 		}
 	}
-	c.JSON(http.StatusOK, gin.H{"group": gin.H{"id": groupID, "name": name}, "profile": profile, "members": members, "lives": lives, "spots": spots, "audit_issues": auditOshipedia(profile, members, lives)})
+	auditIssues := []gin.H{}
+	if userID, ok := c.Get("user_id"); ok {
+		if uid, valid := userID.(int64); valid && uid > 0 {
+			var role string
+			if err := h.DB.QueryRowContext(ctx, `SELECT role FROM users WHERE id=$1`, uid).Scan(&role); err == nil &&
+				(role == "admin" || role == "moderator") {
+				auditIssues = auditOshipedia(profile, members, lives)
+			}
+		}
+	}
+	c.JSON(http.StatusOK, gin.H{"group": gin.H{"id": groupID, "name": name}, "profile": profile, "members": members, "lives": lives, "spots": spots, "audit_issues": auditIssues})
 }
 
 func nullableInt(v sql.NullInt64) interface{} {

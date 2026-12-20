@@ -1482,10 +1482,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     final members = _list('members');
     final lives = _list('lives');
     final spots = _list('spots');
-    final auditIssues = _list('audit_issues')
-        .map(_map)
-        .where((issue) => _text(issue['message']).isNotEmpty)
-        .toList();
     final groupName = _text(group['name']).isEmpty
         ? '選択中の推しグループ'
         : _text(group['name']);
@@ -1547,85 +1543,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 ],
               ),
             ),
-            if (auditIssues.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF7ED),
-                  border: Border.all(color: const Color(0xFFF59E0B)),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      '品質監査で改善候補が見つかりました',
-                      style: TextStyle(
-                        color: Color(0xFF9A3412),
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    ...[
-                      for (final severity in ['error', 'warning', 'info'])
-                        ...auditIssues
-                            .where(
-                              (issue) => _text(issue['severity']) == severity,
-                            )
-                            .map((issue) {
-                              final colors = severity == 'error'
-                                  ? const [Color(0xFFFEE2E2), Color(0xFFB91C1C)]
-                                  : severity == 'warning'
-                                  ? const [Color(0xFFFFEDD5), Color(0xFFC2410C)]
-                                  : const [
-                                      Color(0xFFDBEAFE),
-                                      Color(0xFF1D4ED8),
-                                    ];
-                              return Padding(
-                                padding: const EdgeInsets.only(top: 6),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 7,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: colors[0],
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: Text(
-                                        severity.toUpperCase(),
-                                        style: TextStyle(
-                                          color: colors[1],
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: InkWell(
-                                        onTap: _canEditCurrentGroup
-                                            ? () => _showCreateSuggestion(issue)
-                                            : null,
-                                        child: Text(
-                                          _text(issue['message']),
-                                          style: TextStyle(color: colors[1]),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }),
-                    ],
-                  ],
-                ),
-              ),
-            ],
             if (!_canEditCurrentGroup) ...[
               const SizedBox(height: 8),
               Container(
