@@ -11,6 +11,62 @@ import 'package:flutter/services.dart';
 import 'api_client.dart';
 import 'main.dart' show hexToColor;
 
+const _profileLayoutLabels = <String, String>{
+  'card_theme': 'カードテーマ',
+  'song_format': '好きな楽曲の表示',
+  'live_format': 'ライブ履歴の表示',
+  'stat_format': '記録数値の表示',
+  'card_aspect': 'カード縦横比',
+};
+const _profileLayoutDescriptions = <String, String>{
+  'card_theme': 'プロフィールカード全体の紙質や枠の雰囲気',
+  'song_format': '登録した楽曲の見せ方',
+  'live_format': '参加したライブ・好きなライブの見せ方',
+  'stat_format': '訪問数・推し歴などの見せ方',
+  'card_aspect': 'カード・保存画像の比率',
+};
+const _profileLayoutOptions = <String, Map<String, String>>{
+  'card_theme': {
+    'notebook': '推しノート',
+    'polaroid': 'チェキ・ポラロイド風',
+    'ticket': 'ライブチケット風',
+  },
+  'song_format': {
+    'polaroid_grid': 'チェキ風グリッド',
+    'cd_shelf': 'CD棚',
+    'list': 'シンプルリスト',
+  },
+  'live_format': {'ticket': 'チケット風', 'stamp_list': 'スタンプ一覧'},
+  'stat_format': {'stamp': 'スタンプ風', 'label': 'ラベル風'},
+  'card_aspect': {'story': 'ストーリー縦長（9:16）', 'auto': '内容に合わせる（自動）'},
+};
+const _profileLayoutOptionDescriptions = <String, Map<String, String>>{
+  'card_theme': {
+    'notebook': '罫線と左の綴じアクセントが入った手帳風デザイン',
+    'polaroid': '太い白枠とやわらかい影の写真フレーム風',
+    'ticket': '切り取り線とパンチ穴のあるチケット風',
+  },
+  'song_format': {
+    'polaroid_grid': 'ジャケット写真を2列カードで並べて表示',
+    'cd_shelf': '横スクロールのケース風カードで並べて表示',
+    'list': 'サムネイル付きの縦リストで見やすく表示',
+  },
+  'live_format': {
+    'ticket': 'ミシン目と半券カラーの横長チケットで表示',
+    'stamp_list': '日付バッジ付きのコンパクトな行で一覧表示',
+  },
+  'stat_format': {'stamp': '枠付きの押印風バッジで強調表示', 'label': 'すっきり並んだシンプルなチップで表示'},
+  'card_aspect': {'story': 'SNSストーリーズ投稿向けの縦長比率', 'auto': '項目量に合わせて高さを自動調整'},
+};
+const _profileSectionLabels = <String, String>{
+  'header': 'ヘッダー（名前・推し）',
+  'bio': '自己紹介',
+  'stats': '記録（訪問・ライブ・推し歴）',
+  'favorite_songs': '好きな楽曲',
+  'attended_lives': '参加したライブ',
+  'favorite_lives': '好きなライブ',
+};
+
 @JS('eval')
 external JSAny jsEval(JSString code);
 
@@ -44,6 +100,468 @@ class ProfileTab extends StatefulWidget {
 
   @override
   State<ProfileTab> createState() => _ProfileTabState();
+}
+
+class OshiProfileCard extends StatelessWidget {
+  final Color theme;
+  final bool isDark;
+  final Map<String, dynamic> config;
+  final Map<String, dynamic> layout;
+  final String username;
+  final String bio;
+  final List groups;
+  final List songs;
+  final List lives;
+  final List attendedLives;
+  final int visited;
+  final int wants;
+  final int liveCount;
+  final int oshiDays;
+  final bool readOnly;
+
+  const OshiProfileCard({
+    super.key,
+    required this.theme,
+    required this.isDark,
+    required this.config,
+    required this.layout,
+    required this.username,
+    required this.bio,
+    required this.groups,
+    required this.songs,
+    required this.lives,
+    required this.attendedLives,
+    required this.visited,
+    required this.wants,
+    required this.liveCount,
+    required this.oshiDays,
+    this.readOnly = false,
+  });
+
+  bool show(String key) => config[key] != false;
+
+  @override
+  Widget build(BuildContext context) {
+    final cardTheme = layout['card_theme']?.toString() ?? 'notebook';
+    final aspect = layout['card_aspect']?.toString() ?? 'story';
+    final defaults = const [
+      'header',
+      'bio',
+      'stats',
+      'favorite_songs',
+      'attended_lives',
+      'favorite_lives',
+    ];
+    final rawOrder = layout['section_order'] is List
+        ? List<String>.from(layout['section_order'] as List)
+        : <String>[];
+    final order = <String>[];
+    for (final key in [...rawOrder, ...defaults]) {
+      if (defaults.contains(key) && !order.contains(key)) order.add(key);
+    }
+    final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final muted = isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569);
+    final inner = Container(
+      width: double.infinity,
+      constraints: BoxConstraints(
+        maxWidth: aspect == 'story' ? 420 : 620,
+        minHeight: aspect == 'story' ? 680 : 0,
+      ),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF111827) : Colors.white,
+        borderRadius: BorderRadius.circular(
+          cardTheme == 'polaroid' ? 4 : (cardTheme == 'ticket' ? 12 : 18),
+        ),
+        border: cardTheme == 'ticket'
+            ? Border.all(color: theme, width: 2)
+            : (cardTheme == 'notebook'
+                  ? const Border(
+                      left: BorderSide(color: Color(0xFFE91E63), width: 4),
+                    )
+                  : null),
+        boxShadow: cardTheme == 'polaroid'
+            ? [
+                const BoxShadow(
+                  color: Color(33000000),
+                  blurRadius: 12,
+                  offset: Offset(0, 6),
+                ),
+              ]
+            : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final key in order)
+            if (key == 'header')
+              _headerSection(show, username, groups, textColor)
+            else if (key == 'bio' && bio.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(bio, style: TextStyle(color: muted)),
+              )
+            else if (key == 'stats')
+              _statsSection(layout, textColor)
+            else if (key == 'favorite_songs' &&
+                show('show_favorite_songs') &&
+                songs.isNotEmpty)
+              _songsSection(
+                layout['song_format']?.toString() ?? 'polaroid_grid',
+                textColor,
+                muted,
+              )
+            else if (key == 'attended_lives' &&
+                show('show_attended_lives') &&
+                attendedLives.isNotEmpty)
+              _livesSection(
+                layout['live_format']?.toString() ?? 'ticket',
+                textColor,
+                muted,
+                attendedLives,
+                true,
+              )
+            else if (key == 'favorite_lives' &&
+                show('show_favorite_lives') &&
+                lives.isNotEmpty)
+              _livesSection(
+                layout['live_format']?.toString() ?? 'ticket',
+                textColor,
+                muted,
+                lives,
+                false,
+              ),
+        ],
+      ),
+    );
+    return Container(
+      width: double.infinity,
+      constraints: BoxConstraints(maxWidth: aspect == 'story' ? 420 : 620),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [theme, theme.withValues(alpha: 0.75)],
+        ),
+        borderRadius: BorderRadius.circular(cardTheme == 'polaroid' ? 6 : 24),
+      ),
+      child: inner,
+    );
+  }
+
+  Widget _headerSection(
+    bool Function(String) show,
+    String username,
+    List groups,
+    Color textColor,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (show('show_username'))
+          Text(
+            username,
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: textColor,
+            ),
+          ),
+        if (show('show_groups') || show('show_members')) ...[
+          const SizedBox(height: 10),
+          for (final raw in groups.take(12))
+            Text(
+              (() {
+                final oshi = Map<String, dynamic>.from(raw as Map);
+                final group = oshi['group_name']?.toString() ?? '';
+                final member = oshi['member_name']?.toString() ?? '';
+                return show('show_groups')
+                    ? (show('show_members') && member.isNotEmpty
+                          ? '$group / $member'
+                          : group)
+                    : member;
+              })(),
+              style: TextStyle(color: textColor),
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _statsSection(Map<String, dynamic> layout, Color textColor) {
+    final stamp = layout['stat_format']?.toString() == 'stamp';
+    final stats = <Widget>[
+      if (show('show_visited_count')) Text('訪問 $visited'),
+      if (show('show_want_count')) Text('行きたい $wants'),
+      if (show('show_live_count')) Text('ライブ $liveCount'),
+      if (show('show_oshi_days')) Text('推し歴 ${oshiDays}日'),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: stamp
+          ? Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: stats
+                  .map(
+                    (w) => Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: theme, width: 2),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: DefaultTextStyle(
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: textColor,
+                        ),
+                        child: w,
+                      ),
+                    ),
+                  )
+                  .toList(),
+            )
+          : Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: stats
+                  .map(
+                    (w) => Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: theme.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: DefaultTextStyle(
+                        style: TextStyle(color: textColor),
+                        child: w,
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+    );
+  }
+
+  Widget _songsSection(String format, Color textColor, Color muted) {
+    Widget card(dynamic raw) {
+      final song = Map<String, dynamic>.from(raw as Map);
+      final image = song['artwork_url']?.toString();
+      if (format == 'cd_shelf') {
+        return Container(
+          width: 120,
+          margin: const EdgeInsets.only(right: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (image?.isNotEmpty == true)
+                Image.network(
+                  image!,
+                  width: 120,
+                  height: 120,
+                  fit: BoxFit.cover,
+                ),
+              Text(
+                song['title']?.toString() ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: textColor),
+              ),
+            ],
+          ),
+        );
+      }
+      if (format == 'list') {
+        return ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: image?.isNotEmpty == true
+              ? Image.network(image!, width: 44, height: 44, fit: BoxFit.cover)
+              : null,
+          title: Text(
+            song['title']?.toString() ?? '',
+            style: TextStyle(color: textColor),
+          ),
+          subtitle: Text(
+            song['artist']?.toString() ?? '',
+            style: TextStyle(color: muted),
+          ),
+        );
+      }
+      return Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1F2937) : Colors.white,
+          borderRadius: BorderRadius.circular(4),
+          boxShadow: const [BoxShadow(color: Color(22000000), blurRadius: 4)],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (image?.isNotEmpty == true)
+              AspectRatio(
+                aspectRatio: 1,
+                child: Image.network(image!, fit: BoxFit.cover),
+              ),
+            const SizedBox(height: 4),
+            Text(
+              song['title']?.toString() ?? '',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: textColor),
+            ),
+            Text(
+              song['artist']?.toString() ?? '',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, color: muted),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '好きな楽曲',
+            style: TextStyle(fontWeight: FontWeight.bold, color: textColor),
+          ),
+          const SizedBox(height: 6),
+          if (format == 'cd_shelf')
+            SizedBox(
+              height: 150,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: songs.take(20).map(card).toList(),
+              ),
+            )
+          else if (format == 'polaroid_grid')
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              childAspectRatio: 0.82,
+              children: songs.take(20).map(card).toList(),
+            )
+          else
+            Column(children: songs.take(20).map(card).toList()),
+        ],
+      ),
+    );
+  }
+
+  Widget _livesSection(
+    String format,
+    Color textColor,
+    Color muted,
+    List items,
+    bool attended,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            attended ? '参加したライブ' : '好きなライブ',
+            style: TextStyle(fontWeight: FontWeight.bold, color: textColor),
+          ),
+          const SizedBox(height: 6),
+          for (final raw in items.take(100)) ...[
+            Builder(
+              builder: (context) {
+                final live = Map<String, dynamic>.from(raw as Map);
+                final date = live['event_date']?.toString() ?? '';
+                final title =
+                    '${live['group_name'] ?? ''} / ${live['title'] ?? ''}';
+                final venue =
+                    live['venue']?.toString() ??
+                    live['location_name']?.toString() ??
+                    '';
+                if (format == 'ticket') {
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: theme),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 78,
+                          child: Text(
+                            date,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: theme,
+                            ),
+                          ),
+                        ),
+                        Container(height: 44, width: 1, color: theme),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(title, style: TextStyle(color: textColor)),
+                              Text(
+                                venue,
+                                style: TextStyle(fontSize: 12, color: muted),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          date,
+                          style: TextStyle(fontSize: 12, color: theme),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '$title  $venue',
+                          style: TextStyle(color: textColor),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 class _ProfileTabState extends State<ProfileTab> {
@@ -359,16 +877,58 @@ class _ProfileTabState extends State<ProfileTab> {
                   'stat_format': ['stamp', 'label'],
                   'card_aspect': ['story', 'auto'],
                 }.entries)
-                  DropdownButtonFormField<String>(
-                    initialValue: draftLayout[entry.key]?.toString(),
-                    decoration: InputDecoration(labelText: entry.key),
-                    items: entry.value
-                        .map((v) => DropdownMenuItem(value: v, child: Text(v)))
-                        .toList(),
-                    onChanged: (v) =>
-                        setSheetState(() => draftLayout[entry.key] = v),
+                  Builder(
+                    builder: (context) {
+                      final selected = draftLayout[entry.key]?.toString();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _profileLayoutLabels[entry.key] ?? entry.key,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          Text(
+                            _profileLayoutDescriptions[entry.key] ?? '',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          DropdownButtonFormField<String>(
+                            initialValue: entry.value.contains(selected)
+                                ? selected
+                                : entry.value.first,
+                            items: entry.value
+                                .map(
+                                  (v) => DropdownMenuItem(
+                                    value: v,
+                                    child: Text(
+                                      _profileLayoutOptions[entry.key]?[v] ?? v,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (v) =>
+                                setSheetState(() => draftLayout[entry.key] = v),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4, bottom: 8),
+                            child: Text(
+                              _profileLayoutOptionDescriptions[entry
+                                      .key]?[draftLayout[entry.key]
+                                          ?.toString() ??
+                                      entry.value.first] ??
+                                  '',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 const Divider(),
+                const Text(
+                  'セクション表示順',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const Text('上下ボタンで表示順を変更できます', style: TextStyle(fontSize: 12)),
                 ...List.generate(
                   (draftLayout['section_order'] as List).length,
                   (index) {
@@ -378,7 +938,7 @@ class _ProfileTabState extends State<ProfileTab> {
                       key: ValueKey(key),
                       dense: true,
                       leading: const Icon(Icons.drag_handle),
-                      title: Text(key),
+                      title: Text(_profileSectionLabels[key] ?? key),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -396,7 +956,11 @@ class _ProfileTabState extends State<ProfileTab> {
                             icon: const Icon(Icons.arrow_upward),
                           ),
                           IconButton(
-                            onPressed: index == 5
+                            onPressed:
+                                index ==
+                                    (draftLayout['section_order'] as List)
+                                            .length -
+                                        1
                                 ? null
                                 : () => setSheetState(() {
                                     final order = List<String>.from(
@@ -1037,260 +1601,43 @@ class _ProfileTabState extends State<ProfileTab> {
   }
 
   Widget _profileCard({required bool readOnly, Map<String, dynamic>? public}) {
-    final config = public?['display_config'] is Map
-        ? Map<String, dynamic>.from(public!['display_config'] as Map)
-        : Map<String, dynamic>.from(_config);
-    bool show(String key) => config[key] != true ? false : true;
-    final username =
-        public?['username']?.toString() ??
-        widget.me?['username']?.toString() ??
-        '';
-    final bio = public?['bio']?.toString() ?? _bio;
-    final theme = readOnly && public?['theme_color'] != null
-        ? hexToColor(public!['theme_color'].toString())
-        : widget.themeColor;
-    final oshiDays = public?['oshi_days'] as num?;
-    final visited = public?['visited_count'] as num?;
-    final wants = public?['want_count'] as num?;
-    final liveCount = public?['live_count'] as num?;
-    final osis = public?['groups'] is List
-        ? public!['groups'] as List
-        : widget.userOshis;
-    final songs = public?['favorite_songs'] is List
-        ? public!['favorite_songs'] as List
-        : _songs;
-    final lives = public?['favorite_lives'] is List
-        ? public!['favorite_lives'] as List
-        : _lives;
-    final attendedLives = public?['attended_lives'] is List
-        ? public!['attended_lives'] as List
+    final publicLayout = public?['layout_options'] is Map
+        ? Map<String, dynamic>.from(public!['layout_options'] as Map)
+        : (readOnly ? const <String, dynamic>{} : _layoutOptions);
+    final publicAttended = public?['attended_lives'] is List
+        ? List<dynamic>.from(public!['attended_lives'] as List)
         : _attendedLives;
-    final isDark = readOnly ? true : widget.isDarkMode;
-    return RepaintBoundary(
-      key: readOnly ? null : _cardKey,
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 620),
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [theme, theme.withValues(alpha: 0.75)],
-          ),
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF111827) : Colors.white,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (!readOnly && !_capturingCard)
-                Align(
-                  alignment: Alignment.topRight,
-                  child: Wrap(
-                    spacing: 2,
-                    children: [
-                      IconButton(
-                        tooltip: 'シェア',
-                        visualDensity: VisualDensity.compact,
-                        onPressed: _share,
-                        icon: const Icon(Icons.share),
-                      ),
-                      IconButton(
-                        tooltip: 'PNG保存',
-                        visualDensity: VisualDensity.compact,
-                        onPressed: _showPngPreviewDialog,
-                        icon: const Icon(Icons.download),
-                      ),
-                      IconButton(
-                        tooltip: 'リンクコピー',
-                        visualDensity: VisualDensity.compact,
-                        onPressed: () async {
-                          await Clipboard.setData(
-                            ClipboardData(text: _profileUrl),
-                          );
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('リンクをコピーしました')),
-                            );
-                          }
-                        },
-                        icon: const Icon(Icons.link),
-                      ),
-                    ],
-                  ),
-                ),
-              if (show('show_username'))
-                Text(
-                  username,
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : const Color(0xFF0F172A),
-                  ),
-                ),
-              if (bio.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  bio,
-                  style: TextStyle(
-                    color: isDark
-                        ? const Color(0xFFCBD5E1)
-                        : const Color(0xFF475569),
-                  ),
-                ),
-              ],
-              if (show('show_groups') || show('show_members')) ...[
-                const SizedBox(height: 14),
-                ...osis.take(12).map((raw) {
-                  final oshi = Map<String, dynamic>.from(raw as Map);
-                  final group = oshi['group_name']?.toString() ?? '';
-                  final member = oshi['member_name']?.toString() ?? '';
-                  if (!show('show_groups') && !show('show_members'))
-                    return const SizedBox.shrink();
-                  final text = show('show_groups')
-                      ? (show('show_members') && member.isNotEmpty
-                            ? '$group / $member'
-                            : group)
-                      : member;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Text(
-                      text,
-                      style: TextStyle(
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
-                      ),
-                    ),
-                  );
-                }),
-              ],
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (show('show_visited_count'))
-                    Chip(
-                      label: Text('訪問 ${visited?.toInt() ?? _visitedCount}'),
-                    ),
-                  if (show('show_want_count'))
-                    Chip(label: Text('行きたい ${wants?.toInt() ?? _wantCount}')),
-                  if (show('show_live_count'))
-                    Chip(
-                      label: Text('ライブ ${(liveCount?.toInt() ?? _liveCount)}'),
-                    ),
-                  if (show('show_oshi_days'))
-                    Chip(
-                      label: Text('推し歴 ${(oshiDays?.toInt() ?? _oshiDays)}日'),
-                    ),
-                ],
-              ),
-              if (show('show_favorite_songs') && songs.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(
-                  '好きな楽曲',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : const Color(0xFF0F172A),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                ...songs.take(20).map((raw) {
-                  final song = Map<String, dynamic>.from(raw as Map);
-                  return ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: song['artwork_url']?.toString().isNotEmpty == true
-                        ? Image.network(
-                            song['artwork_url'].toString(),
-                            width: 44,
-                            height: 44,
-                          )
-                        : null,
-                    title: Text(
-                      song['title']?.toString() ?? '',
-                      style: TextStyle(
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
-                      ),
-                    ),
-                    subtitle: Text(
-                      song['artist']?.toString() ?? '',
-                      style: TextStyle(
-                        color: isDark
-                            ? const Color(0xFFCBD5E1)
-                            : const Color(0xFF475569),
-                      ),
-                    ),
-                  );
-                }),
-              ],
-              if (show('show_favorite_lives') && lives.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(
-                  '好きなライブ',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : const Color(0xFF0F172A),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                ...lives.take(20).map((raw) {
-                  final live = Map<String, dynamic>.from(raw as Map);
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Text(
-                      '${live['group_name'] ?? ''} / ${live['title'] ?? ''}  ${live['event_date'] ?? ''} ${live['venue'] ?? live['location_name'] ?? ''}',
-                      style: TextStyle(
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
-                      ),
-                    ),
-                  );
-                }),
-              ],
-              if (show('show_attended_lives') && attendedLives.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                const Text(
-                  '参加したライブ',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                ...attendedLives.take(100).map((raw) {
-                  final live = Map<String, dynamic>.from(raw as Map);
-                  return Text(
-                    '${live['group_name'] ?? ''} / ${live['title'] ?? ''}  ${live['event_date'] ?? ''} ${live['venue'] ?? live['location_name'] ?? ''}',
-                  );
-                }),
-              ],
-              if (show('show_attended_lives') && attendedLives.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(
-                  '参加したライブ',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : const Color(0xFF0F172A),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                ...attendedLives.take(100).map((raw) {
-                  final live = Map<String, dynamic>.from(raw as Map);
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Text(
-                      '${live['group_name'] ?? ''} / ${live['title'] ?? ''}  ${live['event_date'] ?? ''} ${live['venue'] ?? live['location_name'] ?? ''}',
-                      style: TextStyle(
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
-                      ),
-                    ),
-                  );
-                }),
-              ],
-            ],
-          ),
-        ),
-      ),
+    return OshiProfileCard(
+      theme: readOnly && public?['theme_color'] != null
+          ? hexToColor(public!['theme_color'].toString())
+          : widget.themeColor,
+      isDark: readOnly ? true : widget.isDarkMode,
+      config: public?['display_config'] is Map
+          ? Map<String, dynamic>.from(public!['display_config'] as Map)
+          : Map<String, dynamic>.from(_config),
+      layout: publicLayout,
+      username:
+          public?['username']?.toString() ??
+          widget.me?['username']?.toString() ??
+          '',
+      bio: public?['bio']?.toString() ?? _bio,
+      groups: public?['groups'] is List
+          ? public!['groups'] as List
+          : widget.userOshis,
+      songs: public?['favorite_songs'] is List
+          ? public!['favorite_songs'] as List
+          : _songs,
+      lives: public?['favorite_lives'] is List
+          ? public!['favorite_lives'] as List
+          : _lives,
+      attendedLives: publicAttended,
+      visited: (public?['visited_count'] as num?)?.toInt() ?? _visitedCount,
+      wants: (public?['want_count'] as num?)?.toInt() ?? _wantCount,
+      liveCount: (public?['live_count'] as num?)?.toInt() ?? _liveCount,
+      oshiDays: (public?['oshi_days'] as num?)?.toInt() ?? _oshiDays,
+      readOnly: readOnly,
     );
   }
-
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
@@ -1373,7 +1720,6 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     final layout = _data!['layout_options'] is Map
         ? Map<String, dynamic>.from(_data!['layout_options'] as Map)
         : <String, dynamic>{};
-    bool show(String key) => config[key] == true;
     final groups = _data!['groups'] is List
         ? _data!['groups'] as List
         : <dynamic>[];
@@ -1387,103 +1733,26 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
         ? _data!['attended_lives'] as List
         : <dynamic>[];
     return Scaffold(
-      appBar: AppBar(title: const Text('OshiMap プロフィール')),
+      appBar: AppBar(title: const Text('推しマップ プロフィール')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Center(
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 620),
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [theme, theme.withValues(alpha: 0.75)],
-              ),
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF111827) : Colors.white,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (show('show_username'))
-                    Text(
-                      _data!['username']?.toString() ?? '',
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  if ((_data!['bio']?.toString() ?? '').isNotEmpty)
-                    Text(_data!['bio'].toString()),
-                  if (show('show_groups') || show('show_members'))
-                    ...groups.take(12).map((raw) {
-                      final oshi = Map<String, dynamic>.from(raw as Map);
-                      final member = oshi['member_name']?.toString() ?? '';
-                      final group = oshi['group_name']?.toString() ?? '';
-                      final text = show('show_groups')
-                          ? (show('show_members') && member.isNotEmpty
-                                ? '$group / $member'
-                                : group)
-                          : member;
-                      return Text(text);
-                    }),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      if (show('show_visited_count'))
-                        Chip(label: Text('訪問 ${_data!['visited_count'] ?? 0}')),
-                      if (show('show_want_count'))
-                        Chip(label: Text('行きたい ${_data!['want_count'] ?? 0}')),
-                      if (show('show_live_count'))
-                        Chip(label: Text('ライブ ${_data!['live_count'] ?? 0}')),
-                      if (show('show_oshi_days'))
-                        Chip(label: Text('推し歴 ${_data!['oshi_days'] ?? 0}日')),
-                    ],
-                  ),
-                  if (show('show_favorite_songs') && songs.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    const Text(
-                      '好きな楽曲',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    ...songs.map((raw) {
-                      final song = Map<String, dynamic>.from(raw as Map);
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading:
-                            song['artwork_url']?.toString().isNotEmpty == true
-                            ? Image.network(
-                                song['artwork_url'].toString(),
-                                width: 44,
-                                height: 44,
-                              )
-                            : null,
-                        title: Text(song['title']?.toString() ?? ''),
-                        subtitle: Text(song['artist']?.toString() ?? ''),
-                      );
-                    }),
-                  ],
-                  if (show('show_favorite_lives') && lives.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    const Text(
-                      '好きなライブ',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    ...lives.map((raw) {
-                      final live = Map<String, dynamic>.from(raw as Map);
-                      return Text(
-                        '${live['group_name'] ?? ''} / ${live['title'] ?? ''} ${live['event_date'] ?? ''} ${live['venue'] ?? live['location_name'] ?? ''}',
-                      );
-                    }),
-                  ],
-                ],
-              ),
-            ),
+          child: OshiProfileCard(
+            theme: theme,
+            isDark: isDark,
+            config: config,
+            layout: layout,
+            username: _data!['username']?.toString() ?? '',
+            bio: _data!['bio']?.toString() ?? '',
+            groups: groups,
+            songs: songs,
+            lives: lives,
+            attendedLives: attendedLives,
+            visited: (_data!['visited_count'] as num?)?.toInt() ?? 0,
+            wants: (_data!['want_count'] as num?)?.toInt() ?? 0,
+            liveCount: (_data!['live_count'] as num?)?.toInt() ?? 0,
+            oshiDays: (_data!['oshi_days'] as num?)?.toInt() ?? 0,
+            readOnly: true,
           ),
         ),
       ),

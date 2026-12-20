@@ -159,6 +159,72 @@ class OshiGroupCarousel extends StatelessWidget {
   }
 }
 
+class _TimelinePhotoCarousel extends StatefulWidget {
+  final List<String> photos;
+  final Color themeColor;
+  const _TimelinePhotoCarousel({
+    required this.photos,
+    required this.themeColor,
+  });
+
+  @override
+  State<_TimelinePhotoCarousel> createState() => _TimelinePhotoCarouselState();
+}
+
+class _TimelinePhotoCarouselState extends State<_TimelinePhotoCarousel> {
+  int photoIndex = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        SizedBox(
+          height: 280,
+          child: PageView.builder(
+            itemCount: widget.photos.length,
+            onPageChanged: (i) => setState(() => photoIndex = i),
+            itemBuilder: (_, i) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: GestureDetector(
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => Dialog(
+                      child: InteractiveViewer(
+                        child: Image.network(widget.photos[i]),
+                      ),
+                    ),
+                  ),
+                  child: Image.network(widget.photos[i], fit: BoxFit.cover),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(
+            widget.photos.length,
+            (i) => Container(
+              width: i == photoIndex ? 16 : 6,
+              height: 6,
+              margin: const EdgeInsets.symmetric(horizontal: 2),
+              decoration: BoxDecoration(
+                color: i == photoIndex
+                    ? widget.themeColor
+                    : Colors.grey.shade400,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class OshiMapApp extends StatefulWidget {
   const OshiMapApp({super.key});
 
@@ -2620,7 +2686,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
     );
     if (publicProfileId != null && publicProfileId > 0) {
       return MaterialApp(
-        title: 'OshiMap プロフィール',
+        title: '推しマップ プロフィール',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(useMaterial3: true, brightness: Brightness.light),
         home: PublicProfileScreen(api: _api, userId: publicProfileId),
@@ -3055,20 +3121,10 @@ class _AuthScreenState extends State<AuthScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: 64,
-                          height: 64,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors: [Color(0xFFFF69B4), Color(0xFFE91E63)],
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.location_on_rounded,
-                            color: Colors.white,
-                            size: 34,
-                          ),
+                        const Icon(
+                          Icons.location_on_rounded,
+                          color: Color(0xFFF46198),
+                          size: 68,
                         ),
                         const SizedBox(height: 10),
                         const Text(
@@ -3817,6 +3873,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     if (_mapFilter != 'OFFICIAL') {
       markers.addAll(
         _pins
+            .where((pin) {
+              final map = pin as Map<String, dynamic>;
+              return map['latitude'] != null && map['longitude'] != null;
+            })
             .where((pin) {
               final map = pin as Map<String, dynamic>;
               if (_mapFilter == 'VISITED') return map['status'] == 'VISITED';
@@ -5156,7 +5216,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     String spotType = 'EVENT_SPOT';
     bool isSaving = false;
     String? errorMessage;
-    String visibility = 'PUBLIC';
+    final prefs = await SharedPreferences.getInstance();
+    String visibility = prefs.getString('last_post_visibility') ?? 'PUBLIC';
     List<({String name, Uint8List bytes})> selectedImages = [];
 
     setState(() {
@@ -5395,6 +5456,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                           visibility: visibility,
                           photoUrls: uploadedUrls,
                         );
+                        await prefs.setString('last_post_visibility', visibility);
                         if (ctx.mounted) Navigator.of(ctx).pop();
                         await _loadPinsAndRankings();
                         final me = await widget.api.getMe();
@@ -7342,6 +7404,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     final textController = TextEditingController();
     final placeController = TextEditingController();
     final selectedImages = <({String name, Uint8List bytes})>[];
+    final prefs = await SharedPreferences.getInstance();
+    String visibility = prefs.getString('last_post_visibility') ?? 'PUBLIC';
+    bool isSaving = false;
     double? lat;
     double? lng;
     await showModalBottomSheet<void>(
@@ -7366,7 +7431,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: textController,
-                    maxLines: 5,
+                    minLines: 2,
+                    maxLines: 4,
+                    onChanged: (_) => setSheetState(() {}),
                     decoration: const InputDecoration(
                       labelText: '本文',
                       hintText: '推し活の思い出を入力',
@@ -7375,7 +7442,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
-                    onPressed: selectedImages.length >= 4
+                    onPressed: isSaving || selectedImages.length >= 4
                         ? null
                         : () async {
                             final files = await ImagePicker().pickMultiImage(
@@ -7395,6 +7462,68 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                     icon: const Icon(Icons.add_photo_alternate),
                     label: Text('写真を追加 (${selectedImages.length}/4)'),
                   ),
+                  if (selectedImages.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final entry in selectedImages.asMap().entries)
+                          Stack(
+                            children: [
+                              GestureDetector(
+                                onTap: () => showDialog<void>(
+                                  context: context,
+                                  builder: (_) => Dialog(
+                                    child: InteractiveViewer(
+                                      child: Image.memory(entry.value.bytes),
+                                    ),
+                                  ),
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Image.memory(
+                                    entry.value.bytes,
+                                    width: 76,
+                                    height: 76,
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                right: 2,
+                                top: 2,
+                                child: IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                  onPressed: isSaving
+                                      ? null
+                                      : () => setSheetState(() {
+                                          selectedImages.removeAt(entry.key);
+                                        }),
+                                  icon: const CircleAvatar(
+                                    radius: 10,
+                                    backgroundColor: Colors.black54,
+                                    child: Icon(Icons.close, size: 14, color: Colors.white),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(value: 'PUBLIC', label: Text('全体へ共有')),
+                      ButtonSegment(value: 'PRIVATE', label: Text('自身のみ')),
+                    ],
+                    selected: {visibility},
+                    onSelectionChanged: isSaving
+                        ? null
+                        : (values) => setSheetState(() => visibility = values.first),
+                  ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: placeController,
@@ -7406,15 +7535,6 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                     ),
                     onChanged: (_) => setSheetState(() {}),
                   ),
-                  if (lat != null && lng != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        placeController.text.isNotEmpty
-                            ? '場所: ${placeController.text}'
-                            : '位置: 設定済み',
-                      ),
-                    ),
                   const SizedBox(height: 16),
                   Row(
                     children: [
@@ -7428,8 +7548,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                       Expanded(
                         child: FilledButton(
                           onPressed:
-                              textController.text.trim().isEmpty &&
-                                  selectedImages.isEmpty
+                              isSaving ||
+                              (textController.text.trim().isEmpty &&
+                                  selectedImages.isEmpty)
                               ? null
                               : () async {
                                   final groupId = _activeGroupId;
@@ -7438,6 +7559,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                     _showError('推しグループを選択してください');
                                     return;
                                   }
+                                  setSheetState(() => isSaving = true);
                                   try {
                                     final photoUrls = <String>[];
                                     for (final image in selectedImages) {
@@ -7448,39 +7570,19 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                         ),
                                       );
                                     }
-                                    if (lat != null && lng != null) {
-                                      await widget.api.createPin(
-                                        groupId: groupId,
-                                        placeName:
-                                            placeController.text.trim().isEmpty
-                                            ? '投稿場所'
-                                            : placeController.text.trim(),
-                                        lat: lat ?? 0,
-                                        lng: lng ?? 0,
-                                        status: 'VISITED',
-                                        memo: textController.text.trim().isEmpty
-                                            ? null
-                                            : textController.text.trim(),
-                                        photoUrls: photoUrls,
-                                      );
-                                    } else {
-                                      _pins = [
-                                        ..._pins,
-                                        <String, dynamic>{
-                                          'id': -DateTime.now()
-                                              .millisecondsSinceEpoch,
-                                          'group_id': groupId,
-                                          'username':
-                                              _me?['username'] ?? 'ユーザー',
-                                          'place_name': '',
-                                          'memo': textController.text.trim(),
-                                          'photos': photoUrls,
-                                          'status': 'VISITED',
-                                          'like_count': 0,
-                                        },
-                                      ];
-                                      if (mounted) setState(() {});
-                                    }
+                                    await widget.api.createPin(
+                                      groupId: groupId,
+                                      placeName: placeController.text.trim(),
+                                      lat: lat,
+                                      lng: lng,
+                                      status: 'VISITED',
+                                      memo: textController.text.trim().isEmpty
+                                          ? null
+                                          : textController.text.trim(),
+                                      visibility: visibility,
+                                      photoUrls: photoUrls,
+                                    );
+                                    await prefs.setString('last_post_visibility', visibility);
                                     if (!ctx.mounted) return;
                                     Navigator.pop(ctx);
                                     await _loadPinsAndRankings();
@@ -7508,6 +7610,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         ),
       ),
     );
+    textController.dispose();
+    placeController.dispose();
   }
 
   Widget _buildTimelineTab() {
@@ -7586,7 +7690,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               CircleAvatar(backgroundColor: widget.themeColor.withValues(alpha: 0.16), child: Text((pin['username']?.toString().isNotEmpty == true ? pin['username'].toString()[0] : 'U'), style: TextStyle(color: widget.themeColor, fontWeight: FontWeight.bold))),
               const SizedBox(width: 10),
               Expanded(child: Text(pin['username']?.toString() ?? 'ユーザー', style: const TextStyle(fontWeight: FontWeight.bold))),
-              Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: (visited ? widget.themeColor : Colors.amber).withValues(alpha: 0.16), borderRadius: BorderRadius.circular(20)), child: Text(visited ? '訪問済み' : '行きたい', style: TextStyle(fontSize: 11, color: visited ? widget.themeColor : Colors.brown))),
+              if (pin['latitude'] != null && pin['longitude'] != null)
+                Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: (visited ? widget.themeColor : Colors.amber).withValues(alpha: 0.16), borderRadius: BorderRadius.circular(20)), child: Text(visited ? '訪問済み' : '行きたい', style: TextStyle(fontSize: 11, color: visited ? widget.themeColor : Colors.brown))),
+              if (pin['visibility'] == 'PRIVATE')
+                Container(margin: const EdgeInsets.only(left: 6), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(20)), child: const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.lock_outline, size: 12), SizedBox(width: 3), Text('自身のみ', style: TextStyle(fontSize: 11))])),
               if (_currentUserId != null && pin['user_id'] == _currentUserId) IconButton(tooltip: '削除', icon: const Icon(Icons.delete_outline), onPressed: () => _deletePinWithUndo(pin)),
             ]),
             const SizedBox(height: 10),
@@ -7594,16 +7701,13 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               if (photos.length == 1)
                 ClipRRect(borderRadius: BorderRadius.circular(14), child: GestureDetector(onTap: () => showDialog<void>(context: context, builder: (_) => Dialog(child: InteractiveViewer(child: Image.network(photos.first)))), child: Image.network(photos.first, height: 280, width: double.infinity, fit: BoxFit.cover)))
               else
-                StatefulBuilder(builder: (context, setPhotoState) {
-                  int photoIndex = 0;
-                  return Column(children: [
-                    SizedBox(height: 280, child: PageView.builder(itemCount: photos.length, onPageChanged: (i) => setPhotoState(() => photoIndex = i), itemBuilder: (_, i) => Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.network(photos[i], fit: BoxFit.cover))))),
-                    const SizedBox(height: 6),
-                    Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(photos.length, (i) => Container(width: i == photoIndex ? 16 : 6, height: 6, margin: const EdgeInsets.symmetric(horizontal: 2), decoration: BoxDecoration(color: i == photoIndex ? widget.themeColor : Colors.grey.shade400, borderRadius: BorderRadius.circular(3))))),
-                  ]);
-                }),
+                _TimelinePhotoCarousel(
+                  photos: photos,
+                  themeColor: widget.themeColor,
+                ),
             const SizedBox(height: 10),
-            Row(children: [const Icon(Icons.place, size: 17), const SizedBox(width: 4), Expanded(child: Text(pin['place_name']?.toString() ?? pin['title']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.bold)))]),
+            if ((pin['place_name']?.toString() ?? pin['title']?.toString() ?? '').isNotEmpty)
+              Row(children: [const Icon(Icons.place, size: 17), const SizedBox(width: 4), Expanded(child: Text(pin['place_name']?.toString() ?? pin['title']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.bold)))]),
             if ((pin['memo']?.toString() ?? '').isNotEmpty) ...[const SizedBox(height: 6), Text(pin['memo'].toString(), style: const TextStyle(height: 1.45))],
             const SizedBox(height: 10),
                 Row(
@@ -7646,7 +7750,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                         },
                       ),
                     const Spacer(),
-                    TextButton(
+                    if (pin['latitude'] != null && pin['longitude'] != null)
+                      TextButton(
                       onPressed: () {
                         setState(() => _tabIndex = 1);
                         _mapManuallyDragged = true;
@@ -8646,9 +8751,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                     Column(
                       children: [
                         if (!_isMapInteracting)
-                          AnimatedSize(
-                            duration: const Duration(milliseconds: 180),
-                            child: Padding(
+                          Padding(
                               padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
                               child: TextField(
                                 focusNode: _searchFocusNode,
@@ -8731,7 +8834,6 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                                 },
                               ),
                             ),
-                          ),
                         if (_showMapSearchHistory &&
                             _mapSearchHistory.isNotEmpty)
                           Container(
@@ -8885,73 +8987,60 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                             ),
                           ),
                         if (!_isMapInteracting)
-                          AnimatedSize(
-                            duration: const Duration(milliseconds: 180),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                SizedBox(
-                                  width: double.infinity,
-                                  height: 52,
-                                  child: SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 8,
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                child: Row(
+                                  children: [
+                                    IconButton(
+                                      tooltip: '地図の操作方法',
+                                      icon: const Icon(Icons.info_outline),
+                                      onPressed: () => setState(() => _showMapTapInstruction = !_showMapTapInstruction),
                                     ),
-                                    child: Row(
-                                      children: [
-                                        IconButton(
-                                          tooltip: '地図の操作方法',
-                                          icon: const Icon(Icons.info_outline),
-                                          onPressed: () => setState(
-                                            () => _showMapTapInstruction =
-                                                !_showMapTapInstruction,
-                                          ),
-                                        ),
-                                        for (final filter in const {
+                                    for (final filter in const {
                                           'ALL': 'すべて',
                                           'OFFICIAL': '公式スポット',
                                           'VISITED': '訪問済み',
                                           'WANT_TO_GO': '行きたい',
                                           'MINE': '自分の投稿',
                                         }.entries)
-                                          Padding(
-                                            padding: const EdgeInsets.only(
-                                              right: 8,
-                                            ),
-                                            child: ChoiceChip(
-                                              label: Text(
-                                                filter.value,
-                                                maxLines: 1,
-                                                softWrap: false,
+                                      Builder(builder: (context) {
+                                        final selected = _mapFilter == filter.key;
+                                        final color = Theme.of(context).colorScheme.primary;
+                                        return Padding(
+                                          padding: const EdgeInsets.only(right: 8),
+                                          child: InkWell(
+                                            borderRadius: BorderRadius.circular(20),
+                                            onTap: () => setState(() => _mapFilter = filter.key),
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                              decoration: BoxDecoration(
+                                                color: selected ? color.withValues(alpha: 0.14) : null,
+                                                borderRadius: BorderRadius.circular(20),
+                                                border: Border.all(color: selected ? color : Colors.grey.shade400),
                                               ),
-                                              selected:
-                                                  _mapFilter == filter.key,
-                                              onSelected: (_) => setState(
-                                                () => _mapFilter = filter.key,
-                                              ),
+                                              child: Text(filter.value, softWrap: false, overflow: TextOverflow.visible),
                                             ),
                                           ),
-                                      ],
-                                    ),
+                                        );
+                                      }),
+                                  ],
+                                ),
+                              ),
+                              if (_showMapTapInstruction)
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  color: Colors.white,
+                                  child: const Text(
+                                    '地図をタップして場所や近くのスポットを表示します',
+                                    style: TextStyle(fontSize: 13),
                                   ),
                                 ),
-                                if (_showMapTapInstruction)
-                                  Container(
-                                    width: double.infinity,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 8,
-                                    ),
-                                    color: Colors.white,
-                                    child: const Text(
-                                      '地図をタップして場所や近くのスポットを表示します',
-                                      style: TextStyle(fontSize: 13),
-                                    ),
-                                  ),
-                              ],
-                            ),
+                            ],
                           ),
                         Expanded(
                           child: GlobeMapWidget(
@@ -9066,49 +9155,34 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
       ),
       bottomNavigationBar: _isMapInteracting && _tabIndex == 1
           ? null
-          : AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
-              child: SafeArea(
-                top: false,
-                child: NavigationBar(
-                  height: 64,
-                  selectedIndex: _tabIndex,
-                  onDestinationSelected: (idx) {
-                    if (idx == 2) {
-                      _oshipediaGroupId = null;
-                    }
-                    if (idx == 0) {
-                      _oshiActivityTab = 0;
-                    }
-                    if (idx != 1) {
-                      _placeSearchController.clear();
-                      _placeSearchResults = [];
-                      _isSearchingPlace = false;
-                    }
-                    setState(() => _tabIndex = idx);
-                    _loadPinsAndRankings();
-                    _suppressMapTaps(800);
-                    if (idx == 1) _moveToCurrentLocation();
-                  },
-                  destinations: const [
-                    NavigationDestination(
-                      icon: Icon(Icons.favorite),
-                      label: '推し活',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.map),
-                      label: '推しマップ',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.menu_book),
-                      label: 'Oshipedia',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.settings),
-                      label: '設定',
-                    ),
-                  ],
-                ),
+          : SafeArea(
+              top: false,
+              child: NavigationBar(
+                height: 64,
+                selectedIndex: _tabIndex,
+                onDestinationSelected: (idx) {
+                  if (idx == 2) {
+                    _oshipediaGroupId = null;
+                  }
+                  if (idx == 0) {
+                    _oshiActivityTab = 0;
+                  }
+                  if (idx != 1) {
+                    _placeSearchController.clear();
+                    _placeSearchResults = [];
+                    _isSearchingPlace = false;
+                  }
+                  setState(() => _tabIndex = idx);
+                  _loadPinsAndRankings();
+                  _suppressMapTaps(800);
+                  if (idx == 1) _moveToCurrentLocation();
+                },
+                destinations: const [
+                  NavigationDestination(icon: Icon(Icons.favorite), label: '推し活'),
+                  NavigationDestination(icon: Icon(Icons.map), label: '推しマップ'),
+                  NavigationDestination(icon: Icon(Icons.menu_book), label: 'Oshipedia'),
+                  NavigationDestination(icon: Icon(Icons.settings), label: '設定'),
+                ],
               ),
             ),
     );

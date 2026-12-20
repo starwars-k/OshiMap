@@ -1043,9 +1043,9 @@ class ApiClient {
 
   Future<JsonMap> createPin({
     required int groupId,
-    required String placeName,
-    required double lat,
-    required double lng,
+    String placeName = '',
+    double? lat,
+    double? lng,
     required String status,
     String? memo,
     String visibility = 'PUBLIC',

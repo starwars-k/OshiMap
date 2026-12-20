@@ -23,6 +23,7 @@ extension type OshiGlobe(JSObject _) implements JSObject {
   external void flyTo(String viewId, double lat, double lng, double zoom);
   external void jumpTo(String viewId, double lat, double lng, double zoom);
   external void setPointerEvents(String viewId, bool enabled);
+  external void destroy(String viewId);
   external void recordAffinity(String category, String area);
   external void getCurrentPosition(JSFunction onSuccess, JSFunction onError);
 }
@@ -45,15 +46,18 @@ class GlobeMapController {
     final safeLat = _validLat(lat);
     final safeLng = _validLng(lng);
     final clampedZoom = _validZoom(zoom).clamp(minZoom, maxZoom).toDouble();
-    if (_viewId != null) oshiGlobe.flyTo(_viewId!, safeLat, safeLng, clampedZoom);
+    if (_viewId != null)
+      oshiGlobe.flyTo(_viewId!, safeLat, safeLng, clampedZoom);
   }
 
   void jumpTo(double lat, double lng, {double zoom = 12.5}) {
     final safeLat = _validLat(lat);
     final safeLng = _validLng(lng);
     final clampedZoom = _validZoom(zoom).clamp(minZoom, maxZoom).toDouble();
-    if (_viewId != null) oshiGlobe.jumpTo(_viewId!, safeLat, safeLng, clampedZoom);
+    if (_viewId != null)
+      oshiGlobe.jumpTo(_viewId!, safeLat, safeLng, clampedZoom);
   }
+
   static void recordAffinity(String category, String area) {
     oshiGlobe.recordAffinity(category, area);
   }
@@ -121,8 +125,6 @@ class GlobeMapWidget extends StatefulWidget {
 }
 
 class _GlobeMapWidgetState extends State<GlobeMapWidget> {
-  static const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-  static const tileAttribution = '© OpenStreetMap contributors';
   static const overpassUrl = 'https://overpass-api.de/api/interpreter';
   static const overpassFallbackUrl =
       'https://overpass.kumi.systems/api/interpreter';
@@ -162,6 +164,11 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
     _wheelTimer?.cancel();
     _dragEndTimer?.cancel();
     _overpassDebounce?.cancel();
+    if (_registered) {
+      try {
+        oshiGlobe.destroy(_viewType);
+      } catch (_) {}
+    }
     super.dispose();
   }
 
@@ -226,6 +233,7 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
   void _syncPins() {
     final pins = widget.pins
         .map((pin) => Map<String, dynamic>.from(pin as Map))
+        .where((pin) => pin['latitude'] != null && pin['longitude'] != null)
         .toList();
     if (widget.currentLat != null && widget.currentLng != null) {
       pins.add({
@@ -393,31 +401,6 @@ class _GlobeMapWidgetState extends State<GlobeMapWidget> {
       ignoring: !widget.interactive,
       child: HtmlElementView(viewType: _viewType),
     );
-    if (tileUrl.isEmpty) {
-      return mapListener;
-    }
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        mapListener,
-        Positioned(
-          left: 8,
-          bottom: 8,
-          child: IgnorePointer(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.88),
-                borderRadius: BorderRadius.circular(3),
-              ),
-              child: Text(
-                tileAttribution,
-                style: const TextStyle(fontSize: 10, color: Colors.black87),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
+    return SizedBox.expand(child: mapListener);
   }
 }

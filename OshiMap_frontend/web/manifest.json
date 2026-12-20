@@ -3,9 +3,9 @@
     "short_name": "推しマップ",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#10183A",
+    "theme_color": "#10183A",
+    "description": "推し活と聖地巡礼をひとつに - 推しマップ",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

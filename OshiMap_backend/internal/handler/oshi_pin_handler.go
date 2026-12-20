@@ -656,7 +656,7 @@ func (h *OshiPinHandler) GetPins(c *gin.Context) {
 	groupID, _ := strconv.ParseInt(groupIDStr, 10, 64)
 
 	rows, err := h.Pool.Query(context.Background(), `
-		SELECT p.id, p.user_id, u.username, p.place_name, p.latitude, p.longitude,
+		SELECT p.id, p.user_id, u.username, p.group_id, COALESCE(p.place_name, ''), p.latitude, p.longitude,
 		       p.status, p.memo, p.is_public, p.visibility, p.likes_count,
 		       COALESCE((SELECT array_agg(image_url ORDER BY display_order) FROM pin_photos WHERE pin_id = p.id), '{}'),
 		       COALESCE((SELECT reaction_type FROM pin_likes WHERE pin_id=p.id AND user_id=$2), '')
@@ -679,21 +679,21 @@ func (h *OshiPinHandler) GetPins(c *gin.Context) {
 		var id, ownerID int64
 		var likesCount int
 		var username, placeName, status string
+		var groupID int64
 		var memo *string
-		var lat, lng float64
+		var lat, lng *float64
 		var isPublic bool
 		var visibility string
 		var photos []string
 		var myReaction string
 
-		if err := rows.Scan(&id, &ownerID, &username, &placeName, &lat, &lng, &status, &memo, &isPublic, &visibility, &likesCount, &photos, &myReaction); err == nil {
+		if err := rows.Scan(&id, &ownerID, &username, &groupID, &placeName, &lat, &lng, &status, &memo, &isPublic, &visibility, &likesCount, &photos, &myReaction); err == nil {
 			if photos == nil {
 				photos = []string{}
 			}
 			reactionCounts := map[string]int{"like": 0, "clap": 0, "sparkle": 0, "cry": 0, "party": 0}
 			countRows, countErr := h.Pool.Query(context.Background(), `SELECT reaction_type, COUNT(*) FROM pin_likes WHERE pin_id=$1 GROUP BY reaction_type`, id)
 			if countErr == nil {
-				defer countRows.Close()
 				for countRows.Next() {
 					var reactionType string
 					var count int
@@ -701,11 +701,13 @@ func (h *OshiPinHandler) GetPins(c *gin.Context) {
 						reactionCounts[reactionType] = count
 					}
 				}
+				countRows.Close()
 			}
 			pins = append(pins, gin.H{
 				"id":         id,
 				"user_id":    ownerID,
 				"username":   username,
+				"group_id":   groupID,
 				"place_name": placeName,
 				"image_url": func() string {
 					if len(photos) > 0 {
@@ -883,9 +885,9 @@ func (h *OshiPinHandler) CreateOfficialSpot(c *gin.Context) {
 type CreatePinRequest struct {
 	GroupID        int64    `json:"group_id" binding:"required"`
 	OfficialSpotID *int64   `json:"official_spot_id"`
-	PlaceName      string   `json:"place_name" binding:"required"`
-	Latitude       *float64 `json:"latitude" binding:"required"`
-	Longitude      *float64 `json:"longitude" binding:"required"`
+	PlaceName      string   `json:"place_name"`
+	Latitude       *float64 `json:"latitude"`
+	Longitude      *float64 `json:"longitude"`
 	Status         string   `json:"status"` // VISITED or WANT_TO_GO
 	VisitedDate    *string  `json:"visited_date"`
 	Memo           *string  `json:"memo"`
@@ -906,6 +908,18 @@ func (h *OshiPinHandler) CreatePin(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Maximum 4 photos allowed per pin"})
 		return
 	}
+	if (req.Latitude == nil) != (req.Longitude == nil) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Latitude and longitude must be provided together"})
+		return
+	}
+	memo := ""
+	if req.Memo != nil {
+		memo = strings.TrimSpace(*req.Memo)
+	}
+	if req.Latitude == nil && req.Longitude == nil && memo == "" && len(req.PhotoURLs) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "A locationless post requires a memo or photo"})
+		return
+	}
 	if req.Status == "" {
 		req.Status = "VISITED"
 	}
@@ -917,6 +931,7 @@ func (h *OshiPinHandler) CreatePin(c *gin.Context) {
 		return
 	}
 	req.IsPublic = req.Visibility == "PUBLIC"
+	req.PlaceName = strings.TrimSpace(req.PlaceName)
 
 	ctx := context.Background()
 	tx, err := h.Pool.Begin(ctx)
@@ -930,7 +945,7 @@ func (h *OshiPinHandler) CreatePin(c *gin.Context) {
 	err = tx.QueryRow(ctx, `
 		INSERT INTO map_pins (user_id, group_id, official_spot_id, place_name, latitude, longitude, status, visited_date, memo, is_public, visibility)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id
-	`, userID, req.GroupID, req.OfficialSpotID, req.PlaceName, *req.Latitude, *req.Longitude, req.Status, req.VisitedDate, req.Memo, req.IsPublic, req.Visibility).Scan(&pinID)
+	`, userID, req.GroupID, req.OfficialSpotID, req.PlaceName, req.Latitude, req.Longitude, req.Status, req.VisitedDate, req.Memo, req.IsPublic, req.Visibility).Scan(&pinID)
 	if err != nil {
 		log.Printf("CreatePin DB error: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create pin: " + err.Error()})

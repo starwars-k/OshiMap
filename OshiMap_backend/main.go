@@ -254,6 +254,16 @@ func main() {
 	if _, err := sqlDB.ExecContext(ctx, `ALTER TABLE map_pins ADD COLUMN IF NOT EXISTS visibility VARCHAR(20) NOT NULL DEFAULT 'PUBLIC';`); err != nil {
 		log.Fatalf("Unable to ensure map pin visibility schema: %v\n", err)
 	}
+	for _, statement := range []string{
+		`ALTER TABLE map_pins ALTER COLUMN latitude DROP NOT NULL;`,
+		`ALTER TABLE map_pins ALTER COLUMN longitude DROP NOT NULL;`,
+		`ALTER TABLE map_pins ALTER COLUMN place_name DROP NOT NULL;`,
+		`ALTER TABLE map_pins ALTER COLUMN place_name SET DEFAULT '';`,
+	} {
+		if _, err := sqlDB.ExecContext(ctx, statement); err != nil {
+			log.Printf("Warning: unable to apply map pin nullable column migration (skipping): %v", err)
+		}
+	}
 
 	r := gin.Default()
 
