@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"crypto/subtle"
 	"net/http"
 	"os"
 
@@ -14,14 +15,24 @@ type AdminHandler struct {
 
 func AdminKeyMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		expected := os.Getenv("ADMIN_API_KEY")
-		provided := c.GetHeader("X-Admin-Key")
-		if expected == "" || provided != expected {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized admin key"})
+		if !validAdminKey(c.GetHeader("X-Admin-Key")) {
+			abortAdminUnauthorized(c)
 			return
 		}
 		c.Next()
 	}
+}
+
+func validAdminKey(provided string) bool {
+	expected := os.Getenv("ADMIN_API_KEY")
+	if expected == "" || provided == "" {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(provided), []byte(expected)) == 1
+}
+
+func abortAdminUnauthorized(c *gin.Context) {
+	c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 }
 
 func (h *AdminHandler) GetDashboardStats(c *gin.Context) {
@@ -49,9 +60,17 @@ func (h *AdminHandler) GetDashboardStats(c *gin.Context) {
 	for rows.Next() {
 		var date string
 		var count int
-		if err := rows.Scan(&date, &count); err == nil {
-			dailyUsers = append(dailyUsers, gin.H{"date": date, "count": count})
+		if err := rows.Scan(&date, &count); err != nil {
+			rows.Close()
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch dashboard stats"})
+			return
 		}
+		dailyUsers = append(dailyUsers, gin.H{"date": date, "count": count})
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch dashboard stats"})
+		return
 	}
 	rows.Close()
 
@@ -64,16 +83,24 @@ func (h *AdminHandler) GetDashboardStats(c *gin.Context) {
 	for rows.Next() {
 		var month string
 		var count int
-		if err := rows.Scan(&month, &count); err == nil {
-			monthlyUsers = append(monthlyUsers, gin.H{"month": month, "count": count})
+		if err := rows.Scan(&month, &count); err != nil {
+			rows.Close()
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch dashboard stats"})
+			return
 		}
+		monthlyUsers = append(monthlyUsers, gin.H{"month": month, "count": count})
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch dashboard stats"})
+		return
 	}
 	rows.Close()
 
 	c.JSON(http.StatusOK, gin.H{
 		"total_users": totalUsers, "total_pins": totalPins,
 		"total_official_spots": totalOfficialSpots,
-		"daily_users": dailyUsers, "monthly_users": monthlyUsers,
+		"daily_users":          dailyUsers, "monthly_users": monthlyUsers,
 	})
 }
 
@@ -131,8 +158,8 @@ func (h *AdminHandler) UpdateSettings(c *gin.Context) {
 
 func (h *AdminHandler) CreateGroup(c *gin.Context) {
 	var req struct {
-		Name           string `json:"name" binding:"required"`
-		ThemeColorHex  string `json:"theme_color_hex" binding:"required"`
+		Name          string `json:"name" binding:"required"`
+		ThemeColorHex string `json:"theme_color_hex" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -151,10 +178,10 @@ func (h *AdminHandler) CreateGroup(c *gin.Context) {
 
 func (h *AdminHandler) CreateMember(c *gin.Context) {
 	var req struct {
-		GroupID         int64  `json:"group_id" binding:"required"`
-		Name            string `json:"name" binding:"required"`
-		MemberColorHex  string `json:"member_color_hex" binding:"required"`
-		DisplayOrder    int    `json:"display_order"`
+		GroupID        int64  `json:"group_id" binding:"required"`
+		Name           string `json:"name" binding:"required"`
+		MemberColorHex string `json:"member_color_hex" binding:"required"`
+		DisplayOrder   int    `json:"display_order"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -214,14 +241,14 @@ func (h *AdminHandler) GetOfficialSpots(c *gin.Context) {
 			return
 		}
 		spots = append(spots, gin.H{
-			"id": id,
-			"group_id": groupID,
-			"group_name": groupName,
-			"spot_type": spotType,
-			"title": title,
+			"id":          id,
+			"group_id":    groupID,
+			"group_name":  groupName,
+			"spot_type":   spotType,
+			"title":       title,
 			"description": description,
-			"latitude": latitude,
-			"longitude": longitude,
+			"latitude":    latitude,
+			"longitude":   longitude,
 		})
 	}
 	c.JSON(http.StatusOK, spots)

@@ -660,15 +660,6 @@ func (h *WikiHandler) CreateSuggestion(c *gin.Context) {
 	err = tx.QueryRowContext(ctx, `INSERT INTO oshipedia_suggestions(group_id,target_type,target_id,field_name,current_value,proposed_value,reason,source_url,source_note,base_value_hash,source_type,decision_mode,ai_confidence) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'user_request','manual',$11) RETURNING id`, groupID, req.TargetType, req.TargetID, req.FieldName, currentValue, req.ProposedValue, req.Reason, req.SourceURL, req.SourceNote, hash, confidence).Scan(&id)
 	status := "pending"
 	decisionMode := "manual"
-	if err == nil {
-		applied, applyErr := judgeAndApplySuggestion(ctx, tx, id, groupID, confidence)
-		if applyErr != nil {
-			err = applyErr
-		} else if applied {
-			status = "approved"
-			decisionMode = "ai_auto"
-		}
-	}
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create suggestion"})
 		return
@@ -810,6 +801,9 @@ func applySuggestionTx(ctx context.Context, tx *sql.Tx, id, groupID int64) error
 	if baseHash != "" && hashSuggestionValue(currentValue) != baseHash {
 		return fmt.Errorf("hash conflict")
 	}
+	if strings.TrimSpace(currentValue) != "" {
+		return fmt.Errorf("target is already populated")
+	}
 	switch targetType {
 	case "profile":
 		_, err = tx.ExecContext(ctx, `INSERT INTO oshi_group_profiles(group_id,`+columns[targetType][field]+`) VALUES($1,$2) ON CONFLICT(group_id) DO UPDATE SET `+columns[targetType][field]+`=EXCLUDED.`+columns[targetType][field]+`,updated_at=NOW()`, groupID, proposed)
@@ -846,12 +840,15 @@ func judgeAndApplySuggestion(ctx context.Context, tx *sql.Tx, id, groupID int64,
 		_, err := tx.ExecContext(ctx, `UPDATE oshipedia_suggestions SET decision_mode='manual',ai_confidence=$1 WHERE id=$2 AND status='pending'`, confidence, id)
 		return false, err
 	}
-	var targetType, field, proposed, reason, sourceURL string
+	var targetType, field, proposed, reason, sourceURL, sourceType, decisionMode string
 	if err := tx.QueryRowContext(ctx,
-		`SELECT target_type,field_name,proposed_value,reason,source_url
+		`SELECT target_type,field_name,proposed_value,reason,source_url,source_type,decision_mode
 		 FROM oshipedia_suggestions WHERE id=$1 AND group_id=$2 AND status='pending'`,
-		id, groupID).Scan(&targetType, &field, &proposed, &reason, &sourceURL); err != nil {
+		id, groupID).Scan(&targetType, &field, &proposed, &reason, &sourceURL, &sourceType, &decisionMode); err != nil {
 		return false, err
+	}
+	if !autopilotGatePassed(confidence, sourceType, decisionMode) {
+		return false, nil
 	}
 	judged := suggestionConfidence(suggestionRequest{
 		TargetType: targetType, FieldName: field, ProposedValue: proposed,
@@ -871,6 +868,12 @@ func judgeAndApplySuggestion(ctx context.Context, tx *sql.Tx, id, groupID int64,
 		`UPDATE oshipedia_suggestions SET status='approved',decision_mode='ai_auto',ai_confidence=$1,reviewed_at=NOW(),applied_at=NOW()
 		 WHERE id=$2 AND group_id=$3 AND status='pending'`, judged, id, groupID)
 	return err == nil, err
+}
+
+func autopilotGatePassed(confidence float64, sourceType, decisionMode string) bool {
+	return sourceType == "ai_autopilot" &&
+		decisionMode == "ai_auto" &&
+		confidence >= autoApprovalThreshold
 }
 
 func (h *WikiHandler) ApproveSuggestion(c *gin.Context) {
@@ -1018,8 +1021,9 @@ func (h *WikiHandler) AutoSync(c *gin.Context) {
 		}
 		pending, queryErr := tx.QueryContext(ctx,
 			`SELECT id,ai_confidence FROM oshipedia_suggestions
-			 WHERE group_id=$1 AND status='pending' AND (decision_mode='manual' OR decision_mode='ai_auto')
-			 ORDER BY id`, groupID)
+			 WHERE group_id=$1 AND status='pending' AND source_type='ai_autopilot'
+			 AND decision_mode='ai_auto' AND ai_confidence >= $2
+			 ORDER BY id`, groupID, autoApprovalThreshold)
 		if queryErr != nil {
 			tx.Rollback()
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to evaluate candidates"})

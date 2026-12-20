@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"crypto/subtle"
 	"net/http"
 	"os"
 	"strings"
@@ -21,7 +22,8 @@ var ownerTokenCache = struct {
 func AdminMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		adminKey := os.Getenv("ADMIN_API_KEY")
-		if adminKey != "" && c.GetHeader("X-Admin-Key") == adminKey {
+		providedKey := c.GetHeader("X-Admin-Key")
+		if adminKey != "" && providedKey != "" && subtle.ConstantTimeCompare([]byte(providedKey), []byte(adminKey)) == 1 {
 			c.Next()
 			return
 		}
@@ -58,7 +60,7 @@ func AdminMiddleware() gin.HandlerFunc {
 
 		req, err := http.NewRequest(http.MethodGet, verifyURL, nil)
 		if err != nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid owner token"})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 			return
 		}
 		req.Header.Set("Authorization", "Bearer "+token)
@@ -66,13 +68,13 @@ func AdminMiddleware() gin.HandlerFunc {
 		client := &http.Client{Timeout: 10 * time.Second}
 		resp, err := client.Do(req)
 		if err != nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid owner token"})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 			return
 		}
 		defer resp.Body.Close()
 
 		if resp.StatusCode != http.StatusOK {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid owner token"})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 			return
 		}
 
