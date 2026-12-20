@@ -1,0 +1,60 @@
+{
+  "group_id": 25,
+  "name": "RADWIMPS",
+  "agency_category": "band",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "2001年結成のロックバンド。叙情的なリリックとオルタナティブ〜ポップを横断するサウンド、映画音楽や大型ツアーでの表現力が特徴。",
+    "formed_year": "2001",
+    "debut_year": "2003",
+    "agency": "有限会社ボクチン（voque ting）",
+    "label": "EMI Records / Muzinto Records",
+    "fan_name": "ボクンチ",
+    "official_url": "https://radwimps.jp/"
+  },
+  "members": [
+    { "name": "野田洋次郎", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・ギター・ピアノ" },
+    { "name": "武田祐介", "member_color_name": "", "member_color_hex": "", "role": "ベース・コーラス" },
+    { "name": "山口智史", "member_color_name": "", "member_color_hex": "", "role": "ドラムス・コーラス" }
+  ],
+  "lives": [
+    {
+      "title": "RADWIMPS 20th ANNIVERSARY LIVE TOUR",
+      "event_date": "2025-10-18",
+      "venue": "広島グリーンアリーナ ほか全9会場",
+      "description": "結成20周年記念アリーナツアー",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2025-10-18", "venue": "広島グリーンアリーナ（広島県立総合体育館）", "city": "広島県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2025-10-19", "venue": "広島グリーンアリーナ（広島県立総合体育館）", "city": "広島県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2025-10-23", "venue": "ゼビオアリーナ仙台", "city": "宮城県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2025-10-24", "venue": "ゼビオアリーナ仙台", "city": "宮城県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2025-11-01", "venue": "長野ビッグハット", "city": "長野県", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2025-11-02", "venue": "長野ビッグハット", "city": "長野県", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2025-11-06", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2025-11-22", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2025-11-23", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2025-11-24", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2025-12-02", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2025-12-03", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 12, "verified": true },
+        { "event_date": "2025-12-14", "venue": "ポートメッセなごや 第1展示館", "city": "愛知県", "notes": "", "sort_order": 13, "verified": true },
+        { "event_date": "2025-12-20", "venue": "あなぶきアリーナ香川", "city": "香川県", "notes": "", "sort_order": 14, "verified": true },
+        { "event_date": "2025-12-21", "venue": "あなぶきアリーナ香川", "city": "香川県", "notes": "", "sort_order": 15, "verified": true },
+        { "event_date": "2025-12-26", "venue": "有明アリーナ", "city": "東京都", "notes": "", "sort_order": 16, "verified": true },
+        { "event_date": "2025-12-27", "venue": "有明アリーナ", "city": "東京都", "notes": "", "sort_order": 17, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "RADWIMPS Official Fan Club Tour 2026 “ユーリンチー”",
+      "event_date": "2026-05-29",
+      "venue": "公式ファンクラブツアー（詳細日程は要照合）",
+      "description": "2026年ファンクラブツアー",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2026-05-29", "venue": "未確定（要公式照合）", "city": "", "notes": "公式サイトの案内日ベース", "sort_order": 1, "verified": false }
+      ],
+      "setlist": []
+    }
+  ]
+}

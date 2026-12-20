@@ -4,13 +4,37 @@
   "agency_category": "EBiDAN",
   "source": "seed",
   "profile": {
-    "formed_year": "",
-    "debut_year": "",
-    "agency": "",
-    "label": "",
-    "fan_name": "",
-    "official_url": ""
+    "lead_summary": "EBiDAN発の7人組ボーカルダンスグループ。文学的・哲学的な歌詞世界と前衛的・シアトリカルなパフォーマンスが特徴。",
+    "formed_year": "2019",
+    "debut_year": "2019",
+    "agency": "スターダストプロモーション",
+    "label": "SDR / UNIVERSAL MUSIC",
+    "fan_name": "観測者",
+    "official_url": "https://genjibu.jp/"
   },
-  "members": [],
-  "lives": []
+  "members": [
+    { "name": "大倉空人", "member_color_name": "黄色", "member_color_hex": "", "role": "メンバー" },
+    { "name": "小泉光咲", "member_color_name": "白", "member_color_hex": "", "role": "メンバー" },
+    { "name": "桜木雅哉", "member_color_name": "ピンク", "member_color_hex": "", "role": "メンバー" },
+    { "name": "長野凌大", "member_color_name": "青", "member_color_hex": "", "role": "メンバー" },
+    { "name": "武藤潤", "member_color_name": "赤", "member_color_hex": "", "role": "メンバー" },
+    { "name": "杢代和人", "member_color_name": "緑", "member_color_hex": "", "role": "メンバー" },
+    { "name": "吉澤要人", "member_color_name": "紫", "member_color_hex": "", "role": "リーダー・メンバー" }
+  ],
+  "lives": [
+    {
+      "title": "ARENA TOUR 2026 仮ノ現",
+      "event_date": "2026-06-27",
+      "venue": "ワールド記念ホール ほか全2会場",
+      "description": "初のアリーナツアー（全6公演）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2026-06-27", "venue": "ワールド記念ホール", "city": "兵庫県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-06-28", "venue": "ワールド記念ホール", "city": "兵庫県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-07-04", "venue": "有明アリーナ", "city": "東京都", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-07-05", "venue": "有明アリーナ", "city": "東京都", "notes": "ツアーファイナル", "sort_order": 4, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
 }

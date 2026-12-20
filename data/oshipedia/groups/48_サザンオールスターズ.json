@@ -1,0 +1,23 @@
+{
+  "group_id": 48,
+  "name": "サザンオールスターズ",
+  "agency_category": "band",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "桑田佳祐を中心とする国民的ロックバンド。ポップ、ロック、歌謡、ラテンまで幅広い音楽性と圧倒的なライブ動員力を誇る。",
+    "formed_year": "1978",
+    "debut_year": "1978",
+    "agency": "アミューズ",
+    "label": "Taishita / Victor Entertainment",
+    "fan_name": "",
+    "official_url": "https://southernallstars.jp/"
+  },
+  "members": [
+    { "name": "桑田佳祐", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・ギター" },
+    { "name": "関口和之", "member_color_name": "", "member_color_hex": "", "role": "ベース" },
+    { "name": "松田弘", "member_color_name": "", "member_color_hex": "", "role": "ドラムス" },
+    { "name": "原由子", "member_color_name": "", "member_color_hex": "", "role": "キーボード・ボーカル" },
+    { "name": "野沢秀行", "member_color_name": "", "member_color_hex": "", "role": "パーカッション" }
+  ],
+  "lives": []
+}

@@ -1,0 +1,70 @@
+{
+  "group_id": 12,
+  "name": "timelesz",
+  "agency_category": "idol",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "前身グループを経て新体制へ移行したボーイズグループ。エモーショナルなボーカルワークと一体感のあるステージ演出が特徴。",
+    "formed_year": "2011",
+    "debut_year": "2011",
+    "agency": "STARTO ENTERTAINMENT",
+    "label": "Over The Top",
+    "fan_name": "secondz",
+    "official_url": "https://ovtp.jp/timelesz"
+  },
+  "members": [
+    { "name": "佐藤勝利", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
+    { "name": "菊池風磨", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
+    { "name": "松島聡", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
+    { "name": "寺西拓人", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
+    { "name": "原嘉孝", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
+    { "name": "橋本将生", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
+    { "name": "篠塚大輝", "member_color_name": "", "member_color_hex": "", "role": "メンバー" }
+  ],
+  "lives": [
+    {
+      "title": "We're timelesz LIVE TOUR 2025-2026 episode 1 FAM DOME",
+      "event_date": "2025-12-26",
+      "venue": "京セラドーム大阪 ほか全2会場",
+      "description": "2025-2026年ドームツアー",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2025-12-26", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2025-12-27", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-01-07", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-01-08", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-02-04", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-02-05", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 6, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "We're timelesz LIVE TOUR 2026 episode 2 MOMENTUM",
+      "event_date": "2026-05-16",
+      "venue": "Aichi Sky Expo ホールA ほか全8都市",
+      "description": "2026年全国アリーナツアー（全28公演）",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2026-05-16", "venue": "Aichi Sky Expo ホールA", "city": "愛知県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-05-17", "venue": "Aichi Sky Expo ホールA", "city": "愛知県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-05-30", "venue": "エコパアリーナ", "city": "静岡県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-05-31", "venue": "エコパアリーナ", "city": "静岡県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-06-12", "venue": "ららアリーナ 東京ベイ", "city": "千葉県", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-06-13", "venue": "ららアリーナ 東京ベイ", "city": "千葉県", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-06-14", "venue": "ららアリーナ 東京ベイ", "city": "千葉県", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2026-06-30", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2026-07-01", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2026-07-02", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2026-07-25", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2026-07-26", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "notes": "", "sort_order": 12, "verified": true },
+        { "event_date": "2026-07-31", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 13, "verified": true },
+        { "event_date": "2026-08-01", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 14, "verified": true },
+        { "event_date": "2026-08-15", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 15, "verified": true },
+        { "event_date": "2026-08-16", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 16, "verified": true },
+        { "event_date": "2026-08-29", "venue": "セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 17, "verified": true },
+        { "event_date": "2026-08-30", "venue": "セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 18, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "group_id": 26,
+  "name": "SEKAI NO OWARI",
+  "agency_category": "band",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "4人組バンド。ファンタジックな世界観とポップ〜エレクトロ・ロックまで幅広いサウンド、大型ドーム・アリーナ公演での美術演出が特徴。",
+    "formed_year": "2007",
+    "debut_year": "2011",
+    "agency": "TOKYO FANTASY",
+    "label": "Virgin Music / UNIVERSAL MUSIC",
+    "fan_name": "R.A.I.N.S / S.N.O.W.S",
+    "official_url": "https://sekainoowari.jp/"
+  },
+  "members": [
+    { "name": "Nakajin", "member_color_name": "", "member_color_hex": "", "role": "サウンドプロデュース・ギター" },
+    { "name": "Fukase", "member_color_name": "", "member_color_hex": "", "role": "ボーカル" },
+    { "name": "Saori", "member_color_name": "", "member_color_hex": "", "role": "ピアノ・ステージプロデュース" },
+    { "name": "DJ LOVE", "member_color_name": "", "member_color_hex": "", "role": "DJ" }
+  ],
+  "lives": [
+    {
+      "title": "SEKAI NO OWARI DOME TOUR 2026「THE CINEMA」",
+      "event_date": "2026-07-11",
+      "venue": "京セラドーム大阪 ほか",
+      "description": "メジャーデビュー15周年記念ドームツアー（確認分）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2026-07-11", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-07-12", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-08-15", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-08-16", "venue": "東京ドーム", "city": "東京都", "notes": "映像収録あり", "sort_order": 4, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "SEKAI NO OWARI FANCLUB LIVE 2026「INSTANT RADIO ~(The) Last Christmas~」",
+      "event_date": "2026-12-20",
+      "venue": "ファンクラブ限定ライブ",
+      "description": "2026年ファンクラブライブ（生配信実施）",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2026-12-20", "venue": "未確定（要公式照合）", "city": "", "notes": "FC限定生配信案内ベース", "sort_order": 1, "verified": false }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "SEKAI NO OWARI ARENA TOUR 2027「Thunder」",
+      "event_date": "2027-01-01",
+      "venue": "全国アリーナツアー（追加公演あり・要公式照合）",
+      "description": "2027年アリーナツアー",
+      "sort_order": 12,
+      "dates": [
+        { "event_date": "2027-01-01", "venue": "未確定（要公式照合）", "city": "", "notes": "兵庫・神奈川追加公演含む", "sort_order": 1, "verified": false }
+      ],
+      "setlist": []
+    }
+  ]
+}

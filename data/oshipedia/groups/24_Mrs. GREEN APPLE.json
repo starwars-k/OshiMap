@@ -1,0 +1,94 @@
+{
+  "group_id": 24,
+  "name": "Mrs. GREEN APPLE",
+  "agency_category": "band",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "大森元貴・若井滉斗・藤澤涼架による3人組ポップロックバンド。緻密なソングライティングと圧倒的なスケール感のドーム・アリーナ公演が特徴。",
+    "formed_year": "2013",
+    "debut_year": "2015",
+    "agency": "Project-MGA",
+    "label": "EMI Records",
+    "fan_name": "JAM'S",
+    "official_url": "https://mrsgreenapple.com/"
+  },
+  "members": [
+    { "name": "大森元貴", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・ギター" },
+    { "name": "若井滉斗", "member_color_name": "", "member_color_hex": "", "role": "ギター" },
+    { "name": "藤澤涼架", "member_color_name": "", "member_color_hex": "", "role": "キーボード" }
+  ],
+  "lives": [
+    {
+      "title": "MGA MAGICAL 10 YEARS ANNIVERSARY LIVE 〜FJORD〜",
+      "event_date": "2025-07-26",
+      "venue": "山下ふ頭特設会場",
+      "description": "デビュー10周年記念ライブ（2DAYS）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2025-07-26", "venue": "山下ふ頭特設会場", "city": "神奈川県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2025-07-27", "venue": "山下ふ頭特設会場", "city": "神奈川県", "notes": "生中継・ライブビューイング実施", "sort_order": 2, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Mrs. GREEN APPLE DOME TOUR 2025 \"BABEL no TOH\"",
+      "event_date": "2025-10-25",
+      "venue": "バンテリンドーム ナゴヤ ほか全5大ドーム",
+      "description": "2025年5大ドームツアー",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2025-10-25", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2025-10-26", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2025-11-01", "venue": "大和ハウス プレミストドーム", "city": "北海道", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2025-11-02", "venue": "大和ハウス プレミストドーム", "city": "北海道", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2025-11-08", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2025-11-09", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2025-11-15", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2025-11-16", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2025-12-15", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2025-12-16", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2025-12-19", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2025-12-20", "venue": "東京ドーム", "city": "東京都", "notes": "開場・開演時間変更あり", "sort_order": 12, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Mrs. GREEN APPLE Ringo Jam Tour “SHADOWS”",
+      "event_date": "2026-09-30",
+      "venue": "あなぶきアリーナ香川 ほか全国13会場",
+      "description": "2026年FC限定アリーナツアー（確認分）",
+      "sort_order": 12,
+      "dates": [
+        { "event_date": "2026-09-30", "venue": "あなぶきアリーナ香川", "city": "香川県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-10-01", "venue": "あなぶきアリーナ香川", "city": "香川県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-10-06", "venue": "広島グリーンアリーナ", "city": "広島県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-10-07", "venue": "広島グリーンアリーナ", "city": "広島県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-10-14", "venue": "LaLa arena TOKYO-BAY", "city": "千葉県", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-10-15", "venue": "LaLa arena TOKYO-BAY", "city": "千葉県", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-10-23", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2026-10-24", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2026-10-28", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2026-10-29", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2026-11-04", "venue": "SAGAアリーナ", "city": "佐賀県", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2026-11-05", "venue": "SAGAアリーナ", "city": "佐賀県", "notes": "", "sort_order": 12, "verified": true },
+        { "event_date": "2026-11-13", "venue": "サンドーム福井", "city": "福井県", "notes": "", "sort_order": 13, "verified": true },
+        { "event_date": "2026-11-14", "venue": "サンドーム福井", "city": "福井県", "notes": "", "sort_order": 14, "verified": true },
+        { "event_date": "2026-11-18", "venue": "長野市若里多目的スポーツアリーナ（ビッグハット）", "city": "長野県", "notes": "", "sort_order": 15, "verified": true },
+        { "event_date": "2026-11-19", "venue": "長野市若里多目的スポーツアリーナ（ビッグハット）", "city": "長野県", "notes": "", "sort_order": 16, "verified": true },
+        { "event_date": "2026-11-28", "venue": "LaLa arena TOKYO-BAY", "city": "千葉県", "notes": "", "sort_order": 17, "verified": true },
+        { "event_date": "2026-11-29", "venue": "LaLa arena TOKYO-BAY", "city": "千葉県", "notes": "", "sort_order": 18, "verified": true },
+        { "event_date": "2026-12-02", "venue": "GLION ARENA KOBE", "city": "兵庫県", "notes": "", "sort_order": 19, "verified": true },
+        { "event_date": "2026-12-03", "venue": "GLION ARENA KOBE", "city": "兵庫県", "notes": "", "sort_order": 20, "verified": true },
+        { "event_date": "2026-12-09", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 21, "verified": true },
+        { "event_date": "2026-12-10", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 22, "verified": true },
+        { "event_date": "2026-12-15", "venue": "宮城セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 23, "verified": true },
+        { "event_date": "2026-12-16", "venue": "宮城セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 24, "verified": true },
+        { "event_date": "2026-12-19", "venue": "ぴあアリーナMM", "city": "神奈川県", "notes": "", "sort_order": 25, "verified": true },
+        { "event_date": "2026-12-20", "venue": "ぴあアリーナMM", "city": "神奈川県", "notes": "", "sort_order": 26, "verified": true },
+        { "event_date": "2026-12-27", "venue": "Aichi Sky Expo", "city": "愛知県", "notes": "", "sort_order": 27, "verified": true },
+        { "event_date": "2026-12-28", "venue": "Aichi Sky Expo", "city": "愛知県", "notes": "", "sort_order": 28, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
+}

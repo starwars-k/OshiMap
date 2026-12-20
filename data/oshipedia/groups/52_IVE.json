@@ -1,0 +1,38 @@
+{
+  "group_id": 52,
+  "name": "IVE",
+  "agency_category": "idol",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "STARSHIPエンターテインメント所属の6人組ガールズグループ。洗練されたポップサウンドと堂々としたステージング、ドーム規模のワールドツアー展開が特徴。",
+    "formed_year": "2021",
+    "debut_year": "2021",
+    "agency": "STARSHIPエンターテインメント",
+    "label": "STARSHIP / Sony Music Labels",
+    "fan_name": "DIVE",
+    "official_url": "https://ive-official.jp/"
+  },
+  "members": [
+    { "name": "YUJIN", "member_color_name": "", "member_color_hex": "", "role": "リーダー・ボーカル" },
+    { "name": "GAEUL", "member_color_name": "", "member_color_hex": "", "role": "ラップ・ダンス" },
+    { "name": "REI", "member_color_name": "", "member_color_hex": "", "role": "ラップ・ボーカル" },
+    { "name": "WONYOUNG", "member_color_name": "", "member_color_hex": "", "role": "ボーカル" },
+    { "name": "LIZ", "member_color_name": "", "member_color_hex": "", "role": "メインボーカル" },
+    { "name": "LEESEO", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・ダンス" }
+  ],
+  "lives": [
+    {
+      "title": "IVE WORLD TOUR 'SHOW WHAT I AM' IN JAPAN",
+      "event_date": "2026-04-18",
+      "venue": "京セラドーム大阪・東京ドーム",
+      "description": "2度目のワールドツアー日本公演（京セラドーム大阪2DAYS・東京ドーム）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2026-04-18", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-04-19", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-06-24", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 3, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
+}

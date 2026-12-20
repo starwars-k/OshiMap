@@ -1,0 +1,53 @@
+{
+  "group_id": 37,
+  "name": "藤井風",
+  "agency_category": "artist",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "岡山県出身のシンガーソングライター・ピアニスト。ソウルやR&B、ポップスを融合した楽曲と圧倒的なピアノ表現力、国内外でのライブ展開が特徴。",
+    "formed_year": "2019",
+    "debut_year": "2020",
+    "agency": "HEHN RECORDS",
+    "label": "UNIVERSAL SIGMA / Republic Records",
+    "fan_name": "",
+    "official_url": "https://fujiikaze.com/"
+  },
+  "members": [
+    { "name": "藤井風", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・ピアノ・作詞・作曲" }
+  ],
+  "lives": [
+    {
+      "title": "Fujii Kaze \"Pre: Prema Tour\"",
+      "event_date": "2026-07-16",
+      "venue": "真駒内セキスイハイムアイスアリーナ ほか全3会場",
+      "description": "2026年国内アリーナツアー（全6公演）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2026-07-16", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-07-17", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-07-28", "venue": "広島グリーンアリーナ", "city": "広島県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-07-29", "venue": "広島グリーンアリーナ", "city": "広島県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-08-04", "venue": "サンドーム福井", "city": "福井県", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-08-05", "venue": "サンドーム福井", "city": "福井県", "notes": "", "sort_order": 6, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Fujii Kaze Prema World Tour",
+      "event_date": "2026-11-14",
+      "venue": "みずほPayPayドーム福岡 ほか日本ドーム公演",
+      "description": "2026年ワールドツアー（日本ドーム公演確認分）",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2026-11-14", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-11-15", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-12-10", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-12-12", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-12-13", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-12-19", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-12-20", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 7, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
+}

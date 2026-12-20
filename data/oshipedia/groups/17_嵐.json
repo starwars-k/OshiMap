@@ -1,0 +1,49 @@
+{
+  "group_id": 17,
+  "name": "嵐",
+  "agency_category": "idol",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "5人組ボーイズグループ。王道ポップスからダンスナンバー、大型ドーム・スタジアム演出まで幅広い表現力と親しみやすさが特徴。",
+    "formed_year": "1999",
+    "debut_year": "1999",
+    "agency": "STARTO ENTERTAINMENT",
+    "label": "J Storm",
+    "fan_name": "",
+    "official_url": "https://starto.jp/s/p/artist/10"
+  },
+  "members": [
+    { "name": "大野智", "member_color_name": "青", "member_color_hex": "", "role": "メンバー" },
+    { "name": "櫻井翔", "member_color_name": "赤", "member_color_hex": "", "role": "メンバー" },
+    { "name": "相葉雅紀", "member_color_name": "緑", "member_color_hex": "", "role": "メンバー" },
+    { "name": "二宮和也", "member_color_name": "黄", "member_color_hex": "", "role": "メンバー" },
+    { "name": "松本潤", "member_color_name": "紫", "member_color_hex": "", "role": "メンバー" }
+  ],
+  "lives": [
+    {
+      "title": "ARASHI LIVE TOUR 2026 「We are ARASHI」",
+      "event_date": "2026-03-13",
+      "venue": "大和ハウス プレミストドーム ほか全5大ドーム",
+      "description": "5大ドームツアー（全15公演）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2026-03-13", "venue": "大和ハウス プレミストドーム", "city": "北海道", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-03-14", "venue": "大和ハウス プレミストドーム", "city": "北海道", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-03-15", "venue": "大和ハウス プレミストドーム", "city": "北海道", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-04-01", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-04-02", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-04-06", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-04-07", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2026-04-08", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2026-04-24", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2026-04-25", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2026-04-26", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2026-05-15", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 12, "verified": true },
+        { "event_date": "2026-05-16", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 13, "verified": true },
+        { "event_date": "2026-05-17", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 14, "verified": true },
+        { "event_date": "2026-05-31", "venue": "東京ドーム", "city": "東京都", "notes": "最終公演・生配信実施", "sort_order": 15, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
+}

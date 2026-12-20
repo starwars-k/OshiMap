@@ -1,0 +1,45 @@
+{
+  "group_id": 30,
+  "name": "YOASOBI",
+  "agency_category": "band",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "コンポーザーのAyaseとボーカルのikuraによる「小説を音楽にするユニット」。疾走感あるエレクトロポップとストーリーテリング、国内外での大型公演が特徴。",
+    "formed_year": "2019",
+    "debut_year": "2019",
+    "agency": "Echoes",
+    "label": "Echoes / Sony Music Labels",
+    "fan_name": "YOA'S",
+    "official_url": "https://www.yoasobi-music.jp/"
+  },
+  "members": [
+    { "name": "Ayase", "member_color_name": "", "member_color_hex": "", "role": "コンポーザー" },
+    { "name": "ikura", "member_color_name": "", "member_color_hex": "", "role": "ボーカル" }
+  ],
+  "lives": [
+    {
+      "title": "YOASOBI 11-CITY ASIA-OCEANIA TOUR 2026-2027 超惑星 “SUPER PLANET”",
+      "event_date": "2026-10-24",
+      "venue": "京セラドーム大阪 ほかドーム・スタジアム公演",
+      "description": "2026-2027年アジア・オセアニアツアー（確認分）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2026-10-24", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-10-25", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-11-07", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-11-08", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-11-14", "venue": "大和ハウス プレミストドーム", "city": "北海道", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-11-15", "venue": "大和ハウス プレミストドーム", "city": "北海道", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-11-29", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2026-12-05", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2026-12-06", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2027-01-09", "venue": "台北ドーム", "city": "台湾（台北）", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2027-01-10", "venue": "台北ドーム", "city": "台湾（台北）", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2027-02-20", "venue": "ナショナルスタジアム", "city": "シンガポール", "notes": "", "sort_order": 12, "verified": true },
+        { "event_date": "2027-03-17", "venue": "Rod Laver Arena", "city": "オーストラリア（メルボルン）", "notes": "", "sort_order": 13, "verified": true },
+        { "event_date": "2027-03-19", "venue": "Afterpay Arena", "city": "オーストラリア（シドニー）", "notes": "", "sort_order": 14, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
+}

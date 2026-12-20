@@ -1,0 +1,98 @@
+{
+  "group_id": 36,
+  "name": "Vaundy",
+  "agency_category": "artist",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "作詞・作曲・編曲からアートワークや映像演出まで手がけるマルチアーティスト。J-POP、R&B、ロック、ファンクを横断する楽曲とライブ表現が特徴。",
+    "formed_year": "2019",
+    "debut_year": "2019",
+    "agency": "SDR",
+    "label": "SDR",
+    "fan_name": "VAWS",
+    "official_url": "https://vaundy.jp/"
+  },
+  "members": [
+    { "name": "Vaundy", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・マルチクリエイター" }
+  ],
+  "lives": [
+    {
+      "title": "Vaundy DOME TOUR 2026 “SILENCE”",
+      "event_date": "2026-02-07",
+      "venue": "みずほPayPayドーム福岡 ほか全4大ドーム",
+      "description": "4大ドームツアー（全7公演）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2026-02-07", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-02-08", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "追加公演", "sort_order": 2, "verified": true },
+        { "event_date": "2026-02-14", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-02-15", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-03-14", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-03-15", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-03-28", "venue": "大和ハウス プレミストドーム", "city": "北海道", "notes": "", "sort_order": 7, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Vaundy ASIA ARENA TOUR 2026 “HORO”",
+      "event_date": "2026-09-05",
+      "venue": "幕張メッセ国際展示場9〜11ホール ほかアジア公演",
+      "description": "2026年アジアアリーナツアー（確認分）",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2026-09-05", "venue": "幕張メッセ国際展示場9〜11ホール", "city": "千葉県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-09-06", "venue": "幕張メッセ国際展示場9〜11ホール", "city": "千葉県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-09-19", "venue": "INSPIRE ARENA", "city": "韓国（ソウル／仁川）", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-09-20", "venue": "INSPIRE ARENA", "city": "韓国（ソウル／仁川）", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-10-03", "venue": "AsiaWorld-Arena", "city": "香港", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-10-24", "venue": "北九州メッセ", "city": "福岡県", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-10-25", "venue": "北九州メッセ", "city": "福岡県", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2026-10-31", "venue": "台北アリーナ", "city": "台湾（台北）", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2026-11-01", "venue": "台北アリーナ", "city": "台湾（台北）", "notes": "", "sort_order": 9, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Vaundy JAPAN ARENA TOUR 2027-2028",
+      "event_date": "2027-08-14",
+      "venue": "GLION ARENA KOBE ほか全国アリーナツアー",
+      "description": "2027-2028年アリーナツアー（確認分）",
+      "sort_order": 12,
+      "dates": [
+        { "event_date": "2027-08-14", "venue": "GLION ARENA KOBE", "city": "兵庫県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2027-08-15", "venue": "GLION ARENA KOBE", "city": "兵庫県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2027-08-28", "venue": "日本ガイシホール", "city": "愛知県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2027-08-29", "venue": "日本ガイシホール", "city": "愛知県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2027-09-19", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2027-09-20", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2027-09-25", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2027-09-26", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2027-10-02", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2027-10-03", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2027-10-16", "venue": "広島グリーンアリーナ", "city": "広島県", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2027-10-17", "venue": "広島グリーンアリーナ", "city": "広島県", "notes": "", "sort_order": 12, "verified": true },
+        { "event_date": "2027-10-23", "venue": "朱鷺メッセ・新潟コンベンションセンター", "city": "新潟県", "notes": "", "sort_order": 13, "verified": true },
+        { "event_date": "2027-10-24", "venue": "朱鷺メッセ・新潟コンベンションセンター", "city": "新潟県", "notes": "", "sort_order": 14, "verified": true },
+        { "event_date": "2027-11-20", "venue": "盛岡タカヤアリーナ", "city": "岩手県", "notes": "", "sort_order": 15, "verified": true },
+        { "event_date": "2027-11-21", "venue": "盛岡タカヤアリーナ", "city": "岩手県", "notes": "", "sort_order": 16, "verified": true },
+        { "event_date": "2027-11-27", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 17, "verified": true },
+        { "event_date": "2027-11-28", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 18, "verified": true },
+        { "event_date": "2027-12-04", "venue": "LaLa arena TOKYO-BAY", "city": "千葉県", "notes": "追加公演", "sort_order": 19, "verified": true },
+        { "event_date": "2027-12-05", "venue": "LaLa arena TOKYO-BAY", "city": "千葉県", "notes": "追加公演", "sort_order": 20, "verified": true },
+        { "event_date": "2027-12-11", "venue": "サンドーム福井", "city": "福井県", "notes": "", "sort_order": 21, "verified": true },
+        { "event_date": "2027-12-12", "venue": "サンドーム福井", "city": "福井県", "notes": "", "sort_order": 22, "verified": true },
+        { "event_date": "2028-01-09", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 23, "verified": true },
+        { "event_date": "2028-01-10", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 24, "verified": true },
+        { "event_date": "2028-01-15", "venue": "IGアリーナ", "city": "愛知県", "notes": "", "sort_order": 25, "verified": true },
+        { "event_date": "2028-01-16", "venue": "IGアリーナ", "city": "愛知県", "notes": "", "sort_order": 26, "verified": true },
+        { "event_date": "2028-01-22", "venue": "グランメッセ熊本", "city": "熊本県", "notes": "", "sort_order": 27, "verified": true },
+        { "event_date": "2028-01-23", "venue": "グランメッセ熊本", "city": "熊本県", "notes": "", "sort_order": 28, "verified": true },
+        { "event_date": "2028-02-05", "venue": "あなぶきアリーナ香川", "city": "香川県", "notes": "", "sort_order": 29, "verified": true },
+        { "event_date": "2028-02-06", "venue": "あなぶきアリーナ香川", "city": "香川県", "notes": "", "sort_order": 30, "verified": true },
+        { "event_date": "2028-02-26", "venue": "ゼビオアリーナ仙台", "city": "宮城県", "notes": "", "sort_order": 31, "verified": true },
+        { "event_date": "2028-02-27", "venue": "ゼビオアリーナ仙台", "city": "宮城県", "notes": "", "sort_order": 32, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "group_id": 27,
+  "name": "Official髭男dism",
+  "agency_category": "band",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "島根県松江市発の4人組ピアノポップバンド。緻密なメロディとソウル・ファンク・ロックを横断するアレンジ、ライブでの一体感が特徴。",
+    "formed_year": "2012",
+    "debut_year": "2015",
+    "agency": "ラストラム・ミュージックエンタテインメント",
+    "label": "ポニーキャニオン / IRORI Records",
+    "fan_name": "Stand By You / BROTHERS",
+    "official_url": "https://higedan.com/"
+  },
+  "members": [
+    { "name": "藤原聡", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・ピアノ" },
+    { "name": "小笹大輔", "member_color_name": "", "member_color_hex": "", "role": "ギター" },
+    { "name": "楢﨑誠", "member_color_name": "", "member_color_hex": "", "role": "ベース・サックス" },
+    { "name": "松浦匡希", "member_color_name": "", "member_color_hex": "", "role": "ドラムス" }
+  ],
+  "lives": [
+    {
+      "title": "OFFICIAL HIGE DANDISM one-man tour FOUR-RE:ISM",
+      "event_date": "2025-12-10",
+      "venue": "Zepp Fukuoka ほか全5会場",
+      "description": "FC限定Zeppツアー（2025-2026年）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2025-12-10", "venue": "Zepp Fukuoka", "city": "福岡県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2025-12-11", "venue": "Zepp Fukuoka", "city": "福岡県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2025-12-15", "venue": "Zepp Osaka Bayside", "city": "大阪府", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2025-12-16", "venue": "Zepp Osaka Bayside", "city": "大阪府", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2025-12-22", "venue": "Zepp DiverCity (TOKYO)", "city": "東京都", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2025-12-23", "venue": "Zepp DiverCity (TOKYO)", "city": "東京都", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-01-13", "venue": "Zepp Sapporo", "city": "北海道", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2026-01-14", "venue": "Zepp Sapporo", "city": "北海道", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2026-01-21", "venue": "Zepp Nagoya", "city": "愛知県", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2026-01-22", "venue": "Zepp Nagoya", "city": "愛知県", "notes": "", "sort_order": 10, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "OFFICIAL HIGE DANDISM one-man tour 2026",
+      "event_date": "2026-04-04",
+      "venue": "仙台サンプラザホール ほか全国ツアー",
+      "description": "2026年ホール＆アリーナツアー",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2026-04-04", "venue": "仙台サンプラザホール", "city": "宮城県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-04-05", "venue": "仙台サンプラザホール", "city": "宮城県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-04-17", "venue": "福岡サンパレス", "city": "福岡県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-04-18", "venue": "福岡サンパレス", "city": "福岡県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-04-25", "venue": "高知県立県民文化ホール オレンジホール", "city": "高知県", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-04-27", "venue": "愛媛県県民文化会館 メインホール", "city": "愛媛県", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-05-03", "venue": "新潟県民会館 大ホール", "city": "新潟県", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2026-05-04", "venue": "新潟県民会館 大ホール", "city": "新潟県", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2026-05-10", "venue": "iichikoグランシアタ", "city": "大分県", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2026-05-12", "venue": "アルカスSASEBO 大ホール", "city": "長崎県", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2026-05-21", "venue": "やまぎん県民ホール", "city": "山形県", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2026-05-23", "venue": "あきた芸術劇場ミルハス 大ホール", "city": "秋田県", "notes": "", "sort_order": 12, "verified": true },
+        { "event_date": "2026-05-30", "venue": "広島文化学園HBGホール", "city": "広島県", "notes": "", "sort_order": 13, "verified": true },
+        { "event_date": "2026-05-31", "venue": "広島文化学園HBGホール", "city": "広島県", "notes": "", "sort_order": 14, "verified": true },
+        { "event_date": "2026-06-11", "venue": "帯広市民文化ホール", "city": "北海道", "notes": "", "sort_order": 15, "verified": true },
+        { "event_date": "2026-06-13", "venue": "コーチャンフォー釧路文化ホール", "city": "北海道", "notes": "", "sort_order": 16, "verified": true },
+        { "event_date": "2026-06-20", "venue": "札幌文化芸術劇場 hitaru", "city": "北海道", "notes": "", "sort_order": 17, "verified": true },
+        { "event_date": "2026-06-21", "venue": "札幌文化芸術劇場 hitaru", "city": "北海道", "notes": "", "sort_order": 18, "verified": true },
+        { "event_date": "2026-07-03", "venue": "Niterra日本特殊陶業市民会館 フォレストホール", "city": "愛知県", "notes": "", "sort_order": 19, "verified": true },
+        { "event_date": "2026-07-04", "venue": "Niterra日本特殊陶業市民会館 フォレストホール", "city": "愛知県", "notes": "", "sort_order": 20, "verified": true },
+        { "event_date": "2026-07-11", "venue": "SGC HALL ARIAKE", "city": "東京都", "notes": "", "sort_order": 21, "verified": true },
+        { "event_date": "2026-07-12", "venue": "SGC HALL ARIAKE", "city": "東京都", "notes": "", "sort_order": 22, "verified": true },
+        { "event_date": "2026-07-18", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 23, "verified": true },
+        { "event_date": "2026-07-19", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 24, "verified": true },
+        { "event_date": "2026-07-25", "venue": "Kアリーナ横浜", "city": "神奈川県", "notes": "", "sort_order": 25, "verified": true },
+        { "event_date": "2026-07-26", "venue": "Kアリーナ横浜", "city": "神奈川県", "notes": "", "sort_order": 26, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "OFFICIAL HIGE DANDISM Asia Tour 2026",
+      "event_date": "2026-08-08",
+      "venue": "KSPO DOME ほかアジア4都市",
+      "description": "2026年アジアツアー",
+      "sort_order": 12,
+      "dates": [
+        { "event_date": "2026-08-08", "venue": "KSPO DOME", "city": "韓国（ソウル）", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-08-09", "venue": "KSPO DOME", "city": "韓国（ソウル）", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-08-21", "venue": "The Star Theatre", "city": "シンガポール", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-08-29", "venue": "Taipei Arena", "city": "台湾（台北）", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-08-30", "venue": "Taipei Arena", "city": "台湾（台北）", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-09-06", "venue": "UOB LIVE", "city": "タイ（バンコク）", "notes": "", "sort_order": 6, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
+}

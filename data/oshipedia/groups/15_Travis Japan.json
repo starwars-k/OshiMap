@@ -1,0 +1,70 @@
+{
+  "group_id": 15,
+  "name": "Travis Japan",
+  "agency_category": "idol",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "シンクロ率の高いダンスとグローバル展開を軸とする7人組ボーイズグループ。R&B・ポップス・ダンスナンバーを横断するステージングが特徴。",
+    "formed_year": "2012",
+    "debut_year": "2022",
+    "agency": "STARTO ENTERTAINMENT",
+    "label": "Capitol Records / UNIVERSAL MUSIC",
+    "fan_name": "",
+    "official_url": "https://starto.jp/s/p/artist/60"
+  },
+  "members": [
+    { "name": "宮近海斗", "member_color_name": "赤", "member_color_hex": "", "role": "リーダー・メンバー" },
+    { "name": "中村海人", "member_color_name": "緑", "member_color_hex": "", "role": "メンバー" },
+    { "name": "七五三掛龍也", "member_color_name": "ピンク", "member_color_hex": "", "role": "メンバー" },
+    { "name": "川島如恵留", "member_color_name": "白", "member_color_hex": "", "role": "メンバー" },
+    { "name": "吉澤閑也", "member_color_name": "黄", "member_color_hex": "", "role": "メンバー" },
+    { "name": "松田元太", "member_color_name": "青", "member_color_hex": "", "role": "メンバー" },
+    { "name": "松倉海斗", "member_color_name": "オレンジ", "member_color_hex": "", "role": "メンバー" }
+  ],
+  "lives": [
+    {
+      "title": "Travis Japan World Tour 2025 VIIsual",
+      "event_date": "2025-07-27",
+      "venue": "The Grove of Anaheim ほか海外公演",
+      "description": "2025年ワールドツアー（抜粋・確認分）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2025-07-27", "venue": "The Grove of Anaheim", "city": "アメリカ（アナハイム）", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2025-09-06", "venue": "Zepp New Taipei", "city": "台湾（新北）", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2025-09-07", "venue": "Zepp New Taipei", "city": "台湾（新北）", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2025-09-09", "venue": "AsiaWorld-Expo, Runway 11", "city": "香港", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2025-09-27", "venue": "Thunder Dome Muang Thong Thani", "city": "タイ（バンコク）", "notes": "", "sort_order": 5, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Travis Japan Concert Tour 2026's travelers",
+      "event_date": "2026-01-04",
+      "venue": "横浜アリーナ ほか全8会場",
+      "description": "2026年アリーナツアー",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2026-01-04", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-01-05", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-01-06", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-01-07", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-02-07", "venue": "サンドーム福井", "city": "福井県", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-02-08", "venue": "サンドーム福井", "city": "福井県", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-02-21", "venue": "北海きたえーる", "city": "北海道", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2026-02-22", "venue": "北海きたえーる", "city": "北海道", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2026-03-11", "venue": "日本ガイシ スポーツプラザ ガイシホール", "city": "愛知県", "notes": "追加公演", "sort_order": 9, "verified": true },
+        { "event_date": "2026-03-12", "venue": "日本ガイシ スポーツプラザ ガイシホール", "city": "愛知県", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2026-03-27", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2026-03-28", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 12, "verified": true },
+        { "event_date": "2026-04-25", "venue": "エコパアリーナ", "city": "静岡県", "notes": "", "sort_order": 13, "verified": true },
+        { "event_date": "2026-04-26", "venue": "エコパアリーナ", "city": "静岡県", "notes": "", "sort_order": 14, "verified": true },
+        { "event_date": "2026-05-05", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 15, "verified": true },
+        { "event_date": "2026-05-06", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 16, "verified": true },
+        { "event_date": "2026-05-22", "venue": "ららアリーナ 東京ベイ", "city": "千葉県", "notes": "", "sort_order": 17, "verified": true },
+        { "event_date": "2026-05-23", "venue": "ららアリーナ 東京ベイ", "city": "千葉県", "notes": "", "sort_order": 18, "verified": true },
+        { "event_date": "2026-05-24", "venue": "ららアリーナ 東京ベイ", "city": "千葉県", "notes": "", "sort_order": 19, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
+}

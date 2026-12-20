@@ -1,0 +1,20 @@
+{
+  "group_id": 47,
+  "name": "ヨルシカ",
+  "agency_category": "band",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "コンポーザーのn-bunaとボーカルのsuisによるロックバンド。文学的なモチーフと緻密なバンドサウンド、ストーリー性を重視したライブ演出が特徴。",
+    "formed_year": "2017",
+    "debut_year": "2017",
+    "agency": "UNIVERSAL MUSIC JAPAN",
+    "label": "UNIVERSAL MUSIC JAPAN",
+    "fan_name": "",
+    "official_url": "https://yorushika.com/"
+  },
+  "members": [
+    { "name": "n-buna", "member_color_name": "", "member_color_hex": "", "role": "コンポーザー" },
+    { "name": "suis", "member_color_name": "", "member_color_hex": "", "role": "ボーカル" }
+  ],
+  "lives": []
+}

@@ -1,0 +1,66 @@
+{
+  "group_id": 43,
+  "name": "Snow Man",
+  "agency_category": "idol",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "9人組ボーイズグループ。アクロバットをルーツとした高いダンススキルとシンクロ率、バラエティでの親しみやすさとドーム規模のライブ演出が特徴。",
+    "formed_year": "2012",
+    "debut_year": "2020",
+    "agency": "STARTO ENTERTAINMENT",
+    "label": "MENT RECORDING",
+    "fan_name": "",
+    "official_url": "https://starto.jp/s/p/artist/43"
+  },
+  "members": [
+    { "name": "岩本照", "member_color_name": "", "member_color_hex": "", "role": "リーダー・パフォーマー" },
+    { "name": "深澤辰哉", "member_color_name": "", "member_color_hex": "", "role": "パフォーマー" },
+    { "name": "ラウール", "member_color_name": "", "member_color_hex": "", "role": "パフォーマー" },
+    { "name": "渡辺翔太", "member_color_name": "", "member_color_hex": "", "role": "ボーカル" },
+    { "name": "向井康二", "member_color_name": "", "member_color_hex": "", "role": "パフォーマー" },
+    { "name": "阿部亮平", "member_color_name": "", "member_color_hex": "", "role": "パフォーマー" },
+    { "name": "目黒蓮", "member_color_name": "", "member_color_hex": "", "role": "パフォーマー" },
+    { "name": "宮舘涼太", "member_color_name": "", "member_color_hex": "", "role": "パフォーマー" },
+    { "name": "佐久間大介", "member_color_name": "", "member_color_hex": "", "role": "パフォーマー" }
+  ],
+  "lives": [
+    {
+      "title": "Snow Man Dome Tour 2025-2026 ON",
+      "event_date": "2025-11-15",
+      "venue": "大和ハウス プレミストドーム ほか全5大ドーム",
+      "description": "5大ドームツアー（全17公演）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2025-11-15", "venue": "大和ハウス プレミストドーム（札幌ドーム）", "city": "北海道", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2025-11-16", "venue": "大和ハウス プレミストドーム（札幌ドーム）", "city": "北海道", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2025-12-05", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2025-12-06", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2025-12-07", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2025-12-23", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2025-12-24", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2025-12-25", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2025-12-26", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2026-01-04", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2026-01-05", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2026-01-06", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 12, "verified": true },
+        { "event_date": "2026-01-07", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 13, "verified": true },
+        { "event_date": "2026-01-15", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 14, "verified": true },
+        { "event_date": "2026-01-16", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 15, "verified": true },
+        { "event_date": "2026-01-17", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 16, "verified": true },
+        { "event_date": "2026-01-18", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 17, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Snow Man DOME TOUR 2026-2027 ALL SUITE",
+      "event_date": "2026-10-30",
+      "venue": "全国ドームツアー（2026-2027年・詳細は要公式照合）",
+      "description": "2026-2027年ドームツアー",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2026-10-30", "venue": "未確定（要公式照合）", "city": "", "notes": "2026-10-30〜2027-01-07期間・特設サイトと要照合", "sort_order": 1, "verified": false }
+      ],
+      "setlist": []
+    }
+  ]
+}

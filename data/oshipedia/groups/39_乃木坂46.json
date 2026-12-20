@@ -1,0 +1,103 @@
+{
+  "group_id": 39,
+  "name": "乃木坂46",
+  "agency_category": "idol",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "秋元康プロデュースのアイドルグループ。清楚で洗練された世界観と楽曲の豊かさ、バースデーライブや神宮球場公演など大型ライブの完成度が特徴。",
+    "formed_year": "2011",
+    "debut_year": "2012",
+    "agency": "乃木坂46LLC",
+    "label": "Sony Music Records",
+    "fan_name": "",
+    "official_url": "https://www.nogizaka46.com/"
+  },
+  "members": [],
+  "lives": [
+    {
+      "title": "14th YEAR BIRTHDAY LIVE",
+      "event_date": "2026-05-19",
+      "venue": "東京ドーム",
+      "description": "デビュー14周年記念ライブ（3DAYS・梅澤美波卒業コンサート含む）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2026-05-19", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-05-20", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-05-21", "venue": "東京ドーム", "city": "東京都", "notes": "梅澤美波 卒業コンサート", "sort_order": 3, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "乃木坂46 真夏の全国ツアー2026",
+      "event_date": "2026-06-13",
+      "venue": "サンドーム福井 ほか全国ツアー",
+      "description": "2026年夏の全国ツアー（確認分）",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2026-06-13", "venue": "サンドーム福井", "city": "福井県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-06-14", "venue": "サンドーム福井", "city": "福井県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-06-24", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-06-25", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-07-04", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-07-05", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-07-11", "venue": "広島グリーンアリーナ", "city": "広島県", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2026-07-12", "venue": "広島グリーンアリーナ", "city": "広島県", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2026-07-15", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2026-07-16", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2026-07-25", "venue": "セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2026-07-26", "venue": "セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 12, "verified": true },
+        { "event_date": "2026-08-08", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 13, "verified": true },
+        { "event_date": "2026-08-09", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "吉田綾乃クリスティー 卒業セレモニー", "sort_order": 14, "verified": true },
+        { "event_date": "2026-08-20", "venue": "明治神宮野球場", "city": "東京都", "notes": "", "sort_order": 15, "verified": true },
+        { "event_date": "2026-08-21", "venue": "明治神宮野球場", "city": "東京都", "notes": "", "sort_order": 16, "verified": true },
+        { "event_date": "2026-08-22", "venue": "明治神宮野球場", "city": "東京都", "notes": "", "sort_order": 17, "verified": true },
+        { "event_date": "2026-08-23", "venue": "明治神宮野球場", "city": "東京都", "notes": "", "sort_order": 18, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "乃木坂46 6期生全国ツアー2026",
+      "event_date": "2026-10-26",
+      "venue": "KT Zepp Yokohama ほか全11公演",
+      "description": "6期生による単独全国ツアー（FINAL日本武道館含む）",
+      "sort_order": 12,
+      "dates": [
+        { "event_date": "2026-10-26", "venue": "KT Zepp Yokohama", "city": "神奈川県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-10-27", "venue": "KT Zepp Yokohama", "city": "神奈川県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-11-10", "venue": "Zepp Sapporo", "city": "北海道", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-11-11", "venue": "Zepp Sapporo", "city": "北海道", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-11-17", "venue": "Zepp Osaka Bayside", "city": "大阪府", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-11-18", "venue": "Zepp Osaka Bayside", "city": "大阪府", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-11-24", "venue": "Zepp Nagoya", "city": "愛知県", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2026-11-25", "venue": "Zepp Nagoya", "city": "愛知県", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2026-12-01", "venue": "Zepp Fukuoka", "city": "福岡県", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2026-12-02", "venue": "Zepp Fukuoka", "city": "福岡県", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2026-12-16", "venue": "日本武道館", "city": "東京都", "notes": "FINAL", "sort_order": 11, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "乃木坂46 43rdSGアンダーライブ",
+      "event_date": "2026-12-17",
+      "venue": "日本武道館",
+      "description": "43rdシングルアンダーライブ（2DAYS）",
+      "sort_order": 13,
+      "dates": [
+        { "event_date": "2026-12-17", "venue": "日本武道館", "city": "東京都", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-12-18", "venue": "日本武道館", "city": "東京都", "notes": "", "sort_order": 2, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "乃木坂46 大感謝祭2026",
+      "event_date": "2026-12-19",
+      "venue": "日本武道館",
+      "description": "2026年末イベント（15周年発表実施）",
+      "sort_order": 14,
+      "dates": [
+        { "event_date": "2026-12-19", "venue": "日本武道館", "city": "東京都", "notes": "", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
+}
