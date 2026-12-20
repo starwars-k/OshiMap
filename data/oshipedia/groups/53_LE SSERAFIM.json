@@ -1,0 +1,23 @@
+{
+  "group_id": 53,
+  "name": "LE SSERAFIM",
+  "agency_category": "idol",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "SOURCE MUSIC所属の5人組ガールズグループ。強い意志と挑戦をテーマに音楽とパフォーマンスを発信する。",
+    "formed_year": "2022",
+    "debut_year": "2022",
+    "agency": "SOURCE MUSIC",
+    "label": "SOURCE MUSIC",
+    "fan_name": "",
+    "official_url": "https://www.le-sserafim.jp/"
+  },
+  "members": [
+    {"name": "KIM CHAEWON", "member_color_hex": "", "verified": true},
+    {"name": "SAKURA", "member_color_hex": "", "verified": true},
+    {"name": "HUH YUNJIN", "member_color_hex": "", "verified": true},
+    {"name": "KAZUHA", "member_color_hex": "", "verified": true},
+    {"name": "HONG EUNCHAE", "member_color_hex": "", "verified": true}
+  ],
+  "lives": []
+}

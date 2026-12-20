@@ -5,15 +5,235 @@
     "agency_category": "EBiDAN",
     "source": "seed",
     "profile": {
-      "formed_year": "",
-      "debut_year": "",
-      "agency": "",
-      "label": "",
-      "fan_name": "",
-      "official_url": ""
+      "formed_year": "2014",
+      "debut_year": "2015",
+      "agency": "スターダストプロモーション",
+      "label": "SDR",
+      "fan_name": "み！るきーず",
+      "official_url": "https://sd-milk.com/"
     },
-    "members": [],
-    "lives": []
+    "members": [
+      {
+        "name": "佐野勇斗",
+        "member_color_name": "ピーチヒップピンク",
+        "member_color_hex": "",
+        "role": "メンバー"
+      },
+      {
+        "name": "塩﨑太智",
+        "member_color_name": "サファイアブルー",
+        "member_color_hex": "",
+        "role": "メンバー"
+      },
+      {
+        "name": "曽野舜太",
+        "member_color_name": "ハッピーレッド",
+        "member_color_hex": "",
+        "role": "メンバー"
+      },
+      {
+        "name": "山中柔太朗",
+        "member_color_name": "クリスタルホワイト",
+        "member_color_hex": "",
+        "role": "メンバー"
+      },
+      {
+        "name": "吉田仁人",
+        "member_color_name": "きらめきイエロー",
+        "member_color_hex": "",
+        "role": "メンバー"
+      }
+    ],
+    "lives": [
+      {
+        "title": "M!LK CONCERT TOUR 2025 “M!X”",
+        "event_date": "2025-07-20",
+        "venue": "ワールド記念ホール",
+        "description": "2025年コンサートツアー（全6会場12公演予定）",
+        "sort_order": 10,
+        "dates": [
+          {
+            "event_date": "2025-04-26",
+            "venue": "愛知県芸術劇場 大ホール",
+            "city": "愛知県",
+            "notes": "ツアー初日",
+            "sort_order": 1,
+            "verified": true
+          },
+          {
+            "event_date": "2025-07-20",
+            "venue": "ワールド記念ホール",
+            "city": "兵庫県",
+            "notes": "ツアーファイナル",
+            "sort_order": 2,
+            "verified": true
+          }
+        ],
+        "setlist": [
+          {
+            "track_no": 1,
+            "song_title": "give you.",
+            "section_label": "本編",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 2,
+            "song_title": "エビバディグッジョブ！",
+            "section_label": "本編",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 3,
+            "song_title": "恋がはじまる",
+            "section_label": "本編",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 4,
+            "song_title": "topaz.",
+            "section_label": "本編",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 5,
+            "song_title": "LUCKY CALL",
+            "section_label": "本編",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 6,
+            "song_title": "Kiss Plan",
+            "section_label": "本編",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 7,
+            "song_title": "テレパシー",
+            "section_label": "本編",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 8,
+            "song_title": "ブンブンブン",
+            "section_label": "本編",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 9,
+            "song_title": "Break it down.",
+            "section_label": "本編",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 10,
+            "song_title": "Diary",
+            "section_label": "本編",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 11,
+            "song_title": "Weekend",
+            "section_label": "本編",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 12,
+            "song_title": "Buffalo Shuffle",
+            "section_label": "本編",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 13,
+            "song_title": "DEAR LIFE",
+            "section_label": "本編",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 14,
+            "song_title": "ブルーシャワー",
+            "section_label": "本編",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 15,
+            "song_title": "On your mark",
+            "section_label": "本編",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 16,
+            "song_title": "奇跡が空に恋を響かせた",
+            "section_label": "本編",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 17,
+            "song_title": "テルネロファイター",
+            "section_label": "本編",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 18,
+            "song_title": "Message",
+            "section_label": "本編",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 19,
+            "song_title": "イイじゃん",
+            "section_label": "本編",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 20,
+            "song_title": "イイじゃん",
+            "section_label": "ENCORE",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 21,
+            "song_title": "wan.",
+            "section_label": "ENCORE",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 22,
+            "song_title": "アオノオト",
+            "section_label": "ENCORE",
+            "notes": "",
+            "verified": true
+          },
+          {
+            "track_no": 23,
+            "song_title": "ハピダン",
+            "section_label": "ENCORE",
+            "notes": "",
+            "verified": true
+          }
+        ]
+      }
+    ]
   },
   {
     "group_id": 2,
@@ -370,18 +590,79 @@
   {
     "group_id": 131,
     "name": "Mrs. GREEN APPLE",
-    "agency_category": "band",
+    "agency_category": "BAND",
     "source": "seed",
     "profile": {
-      "formed_year": "",
-      "debut_year": "",
-      "agency": "",
-      "label": "",
-      "fan_name": "",
-      "official_url": ""
+      "formed_year": "2013",
+      "debut_year": "2015",
+      "agency": "Project MGA",
+      "label": "EMI Records / UNIVERSAL MUSIC",
+      "fan_name": "Ringo Jam",
+      "official_url": "https://mrsgreenapple.com/"
     },
-    "members": [],
-    "lives": []
+    "members": [
+      {
+        "name": "大森元貴",
+        "member_color_name": "",
+        "member_color_hex": "",
+        "role": "Vo. / Gt."
+      },
+      {
+        "name": "若井滉斗",
+        "member_color_name": "",
+        "member_color_hex": "",
+        "role": "Gt."
+      },
+      {
+        "name": "藤澤涼架",
+        "member_color_name": "",
+        "member_color_hex": "",
+        "role": "Key."
+      }
+    ],
+    "lives": [
+      {
+        "title": "Mrs. GREEN APPLE DOME TOUR 2025 “BABEL no TOH”",
+        "event_date": "2025-12-20",
+        "venue": "東京ドーム",
+        "description": "2025年ドームツアー例（全日程・セトリは公式発表/確認後に追記）",
+        "sort_order": 10,
+        "dates": [
+          {
+            "event_date": "2025-12-19",
+            "venue": "東京ドーム",
+            "city": "東京都",
+            "notes": "公演日例（要確認）",
+            "sort_order": 1,
+            "verified": false
+          },
+          {
+            "event_date": "2025-12-20",
+            "venue": "東京ドーム",
+            "city": "東京都",
+            "notes": "公演日例（要確認）",
+            "sort_order": 2,
+            "verified": false
+          }
+        ],
+        "setlist": [
+          {
+            "track_no": 1,
+            "song_title": "ライラック",
+            "section_label": "本編",
+            "notes": "サンプル枠（公演別の確定セトリに差し替え）",
+            "verified": false
+          },
+          {
+            "track_no": 2,
+            "song_title": "ケセラセラ",
+            "section_label": "本編",
+            "notes": "サンプル枠（公演別の確定セトリに差し替え）",
+            "verified": false
+          }
+        ]
+      }
+    ]
   },
   {
     "group_id": 132,

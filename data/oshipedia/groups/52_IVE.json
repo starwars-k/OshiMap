@@ -1,0 +1,24 @@
+{
+  "group_id": 52,
+  "name": "IVE",
+  "agency_category": "idol",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "STARSHIP Entertainment所属の6人組ガールズグループ。自分らしさを肯定するコンセプトを掲げる。",
+    "formed_year": "2021",
+    "debut_year": "2021",
+    "agency": "STARSHIP Entertainment",
+    "label": "STARSHIP Entertainment",
+    "fan_name": "",
+    "official_url": "https://ive-official.jp/"
+  },
+  "members": [
+    {"name": "ANYUJIN", "member_color_hex": "", "verified": true},
+    {"name": "GAEUL", "member_color_hex": "", "verified": true},
+    {"name": "REI", "member_color_hex": "", "verified": true},
+    {"name": "JANGWONYOUNG", "member_color_hex": "", "verified": true},
+    {"name": "LIZ", "member_color_hex": "", "verified": true},
+    {"name": "LEESEO", "member_color_hex": "", "verified": true}
+  ],
+  "lives": []
+}

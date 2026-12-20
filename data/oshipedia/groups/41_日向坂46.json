@@ -1,0 +1,52 @@
+{
+  "group_id": 41,
+  "name": "日向坂46",
+  "agency_category": "idol",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "「ハッピーオーラ」を掲げるアイドルグループ。爽やかで親しみやすい楽曲と全力のパフォーマンス、ひなくりなどの季節公演やアリーナツアーが特徴。",
+    "formed_year": "2015",
+    "debut_year": "2019",
+    "agency": "Seed & Flower合同会社",
+    "label": "Sony Music Records",
+    "fan_name": "おひさま",
+    "official_url": "https://hinatazaka46.com/"
+  },
+  "members": [],
+  "lives": [
+    {
+      "title": "日向坂46 ARENA TOUR 2025「MONSTER GROOVE」",
+      "event_date": "2025-09-20",
+      "venue": "セキスイハイムスーパーアリーナ ほか全国ツアー",
+      "description": "2025年アリーナツアー（確認分）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2025-09-20", "venue": "セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2025-09-21", "venue": "セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 2, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "日向坂46 ARENA TOUR「ひなくり2026」",
+      "event_date": "2026-11-21",
+      "venue": "ワールド記念ホール ほか全国3ヶ所",
+      "description": "2026年アリーナツアー（兵庫・ワールド記念ホールほか）",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2026-11-21", "venue": "ワールド記念ホール", "city": "兵庫県", "notes": "詳細日程は要公式照合", "sort_order": 1, "verified": false }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "おひさま感謝祭 2027",
+      "event_date": "2027-01-01",
+      "venue": "未確定（要公式照合）",
+      "description": "2027年スペシャル企画（特設サイト掲載）",
+      "sort_order": 12,
+      "dates": [
+        { "event_date": "2027-01-01", "venue": "未確定（要公式照合）", "city": "", "notes": "公式サイト特設サイトベース", "sort_order": 1, "verified": false }
+      ],
+      "setlist": []
+    }
+  ]
+}

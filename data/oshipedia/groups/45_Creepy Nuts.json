@@ -1,0 +1,32 @@
+{
+  "group_id": 45,
+  "name": "Creepy Nuts",
+  "agency_category": "artist",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "ラッパーのR-指定とDJ松永によるヒップホップユニット。圧倒的なスキルとフックの強い楽曲、国内外の大型フェス・アリーナ公演での熱量が特徴。",
+    "formed_year": "2013",
+    "debut_year": "2017",
+    "agency": "Sony Music Labels",
+    "label": "Sony Music Labels / Onenation",
+    "fan_name": "",
+    "official_url": "https://creepynuts.com/"
+  },
+  "members": [
+    { "name": "R-指定", "member_color_name": "", "member_color_hex": "", "role": "MC" },
+    { "name": "DJ松永", "member_color_name": "", "member_color_hex": "", "role": "DJ" }
+  ],
+  "lives": [
+    {
+      "title": "Creepy Nuts LIVE at TOKYO DOME",
+      "event_date": "2026-02-11",
+      "venue": "東京ドーム",
+      "description": "初の東京ドーム単独公演",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2026-02-11", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 1, "verified": false }
+      ],
+      "setlist": []
+    }
+  ]
+}

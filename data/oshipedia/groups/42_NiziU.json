@@ -1,0 +1,49 @@
+{
+  "group_id": 42,
+  "name": "NiziU",
+  "agency_category": "idol",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "オーディション企画「Nizi Project」から誕生した9人組ガールズグループ。ポップで華やかなダンスパフォーマンスと親しみやすいキャラクターが特徴。",
+    "formed_year": "2020",
+    "debut_year": "2020",
+    "agency": "JYP Entertainment / Sony Music Entertainment",
+    "label": "Epic Records Japan",
+    "fan_name": "WithU",
+    "official_url": "https://niziu.jype.com/profile"
+  },
+  "members": [
+    { "name": "MAKO", "member_color_name": "", "member_color_hex": "", "role": "リーダー・ボーカル・ダンス" },
+    { "name": "RIO", "member_color_name": "", "member_color_hex": "", "role": "ダンス・ボーカル" },
+    { "name": "MAYA", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・ダンス" },
+    { "name": "RIKU", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・ダンス" },
+    { "name": "AYAKA", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・ダンス" },
+    { "name": "MAYUKA", "member_color_name": "", "member_color_hex": "", "role": "ラップ・ボーカル" },
+    { "name": "RIMA", "member_color_name": "", "member_color_hex": "", "role": "ラップ・ボーカル" },
+    { "name": "MIIHI", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・ダンス" },
+    { "name": "NINA", "member_color_name": "", "member_color_hex": "", "role": "メインボーカル" }
+  ],
+  "lives": [
+    {
+      "title": "NiziU Live with U 2026-2027 “Who? U! NiziU Fes.”",
+      "event_date": "2026-11-22",
+      "venue": "GLION ARENA KOBE ほか全5会場",
+      "description": "2026-2027年ツアー（全11公演）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2026-11-22", "venue": "GLION ARENA KOBE", "city": "兵庫県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-11-23", "venue": "GLION ARENA KOBE", "city": "兵庫県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-11-28", "venue": "北海きたえーる", "city": "北海道", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-12-04", "venue": "ポートメッセなごや 第1展示館", "city": "愛知県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-12-05", "venue": "ポートメッセなごや 第1展示館", "city": "愛知県", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-12-19", "venue": "北九州メッセ", "city": "福岡県", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-12-20", "venue": "北九州メッセ", "city": "福岡県", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2027-01-20", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2027-01-21", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2027-01-23", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2027-01-24", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "notes": "", "sort_order": 11, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
+}
