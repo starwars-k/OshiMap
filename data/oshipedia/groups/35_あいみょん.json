@@ -1,0 +1,19 @@
+{
+  "group_id": 35,
+  "name": "あいみょん",
+  "agency_category": "artist",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "兵庫県出身のシンガーソングライター。ギター弾き語りを軸に、日常の感情を描く楽曲で知られる。",
+    "formed_year": "",
+    "debut_year": "2016",
+    "agency": "エンズエンターテイメント",
+    "label": "unBORDE",
+    "fan_name": "",
+    "official_url": "https://www.aimyong.net/"
+  },
+  "members": [
+    {"name": "あいみょん", "member_color_hex": "", "verified": true}
+  ],
+  "lives": []
+}

@@ -1,0 +1,44 @@
+{
+  "group_id": 50,
+  "name": "Perfume",
+  "agency_category": "idol",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "広島県出身の3人組テクノポップユニット。中田ヤスタカプロデュースの楽曲とMIKIKO演出によるシンクロダンス、映像・テクノロジー融合のライブ表現が特徴。",
+    "formed_year": "1999",
+    "debut_year": "2005",
+    "agency": "アミューズ",
+    "label": "Perfume Records",
+    "fan_name": "P.T.A.",
+    "official_url": "https://www.perfume-web.jp/profile/"
+  },
+  "members": [
+    { "name": "あ〜ちゃん（西脇綾香）", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・パフォーマンス" },
+    { "name": "かしゆか（樫野有香）", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・パフォーマンス" },
+    { "name": "のっち（大本彩乃）", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・パフォーマンス" }
+  ],
+  "lives": [
+    {
+      "title": "Perfume 10th Tour ZOZ5 “ネビュラロマンス” Episode 1",
+      "event_date": "2025-01-01",
+      "venue": "全国11ヶ所23公演（詳細は公式スケジュールと要照合）",
+      "description": "結成25周年・メジャーデビュー20周年イヤーのアリーナツアー",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2025-01-01", "venue": "未確定（要公式照合）", "city": "", "notes": "2026-05-27映像化作品収録ツアー・日程は公式要照合", "sort_order": 1, "verified": false }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Perfume ZO/Z5 Anniversary “ネビュラロマンス” Episode TOKYO DOME",
+      "event_date": "2025-09-01",
+      "venue": "東京ドーム",
+      "description": "アニバーサリー東京ドーム公演（2026-05-27映像化作品収録）",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2025-09-01", "venue": "東京ドーム", "city": "東京都", "notes": "個別公演日は公式要照合", "sort_order": 1, "verified": false }
+      ],
+      "setlist": []
+    }
+  ]
+}

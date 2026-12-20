@@ -1,0 +1,73 @@
+{
+  "group_id": 38,
+  "name": "優里",
+  "agency_category": "artist",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "エモーショナルな歌声とストレートなストーリーテリングを軸としたシンガーソングライター。アリーナ公演や弾き語りまで幅広いライブ展開が特徴。",
+    "formed_year": "2019",
+    "debut_year": "2019",
+    "agency": "THE NINTH APOLLO",
+    "label": "Ariola Japan",
+    "fan_name": "ゆーりんち",
+    "official_url": "https://www.yuuriweb.com/"
+  },
+  "members": [
+    { "name": "優里", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・作詞・作曲" }
+  ],
+  "lives": [
+    {
+      "title": "優里 2025年 秋〜冬 アリーナ公演（確認分）",
+      "event_date": "2025-09-06",
+      "venue": "国立代々木競技場 第一体育館 ほか各地",
+      "description": "2025年後半の単独・アリーナ公演（チケット販売履歴ベース）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2025-09-06", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2025-09-07", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2025-10-04", "venue": "広島グリーンアリーナ", "city": "広島県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2025-10-05", "venue": "広島グリーンアリーナ", "city": "広島県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2025-10-25", "venue": "Asue アリーナ大阪", "city": "大阪府", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2025-10-26", "venue": "Asue アリーナ大阪", "city": "大阪府", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2025-11-22", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2025-11-23", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2025-11-28", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2025-11-29", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2025-12-06", "venue": "静岡エコパアリーナ", "city": "静岡県", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2025-12-07", "venue": "静岡エコパアリーナ", "city": "静岡県", "notes": "", "sort_order": 12, "verified": true },
+        { "event_date": "2025-12-20", "venue": "Kアリーナ横浜", "city": "神奈川県", "notes": "", "sort_order": 13, "verified": true },
+        { "event_date": "2025-12-27", "venue": "沖縄コンベンションセンター 展示棟", "city": "沖縄県", "notes": "", "sort_order": 14, "verified": true },
+        { "event_date": "2025-12-28", "venue": "沖縄コンベンションセンター 展示棟", "city": "沖縄県", "notes": "", "sort_order": 15, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "YUURI ASIA TOUR 2025のリベンジ2026 / 行けなくてごめんね2026",
+      "event_date": "2026-04-30",
+      "venue": "キッセイ文化ホール ほか振替・追加公演",
+      "description": "2026年ホール公演（台風延期分の振替日程含む）",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2026-04-30", "venue": "キッセイ文化ホール", "city": "長野県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-05-01", "venue": "キッセイ文化ホール", "city": "長野県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-05-12", "venue": "仙台サンプラザホール", "city": "宮城県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-05-13", "venue": "リンクステーションホール青森", "city": "青森県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-10-05", "venue": "レクザムホール 大ホール", "city": "香川県", "notes": "2026-06-02公演の延期振替", "sort_order": 5, "verified": true },
+        { "event_date": "2026-10-06", "venue": "愛媛県県民文化会館 メインホール", "city": "愛媛県", "notes": "2026-06-03公演の延期振替", "sort_order": 6, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "優里 2026年 最後の単独公演",
+      "event_date": "2026-12-13",
+      "venue": "Kアリーナ横浜",
+      "description": "2026年末単独公演（追加公演含む）",
+      "sort_order": 12,
+      "dates": [
+        { "event_date": "2026-12-13", "venue": "Kアリーナ横浜", "city": "神奈川県", "notes": "追加公演", "sort_order": 1, "verified": true },
+        { "event_date": "2026-12-19", "venue": "Kアリーナ横浜", "city": "神奈川県", "notes": "2026年最後の単独公演", "sort_order": 2, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
+}

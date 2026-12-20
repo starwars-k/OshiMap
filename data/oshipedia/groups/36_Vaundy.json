@@ -1,0 +1,19 @@
+{
+  "group_id": 36,
+  "name": "Vaundy",
+  "agency_category": "artist",
+  "source": "seed",
+  "profile": {
+    "lead_summary": "作詞・作曲・編曲からアートワークや映像制作まで手がけるマルチクリエイター。",
+    "formed_year": "",
+    "debut_year": "2019",
+    "agency": "SDR",
+    "label": "SDR",
+    "fan_name": "",
+    "official_url": "https://vaundy.jp/"
+  },
+  "members": [
+    {"name": "Vaundy", "member_color_hex": "", "verified": true}
+  ],
+  "lives": []
+}
