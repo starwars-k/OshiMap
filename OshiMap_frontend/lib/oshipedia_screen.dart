@@ -451,6 +451,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   ];
 
   String _fanColorName(String value) {
+    if (value.trim().isEmpty) return 'なし';
     for (final preset in _fanColors) {
       if (value.toUpperCase() == preset['hex'] || value == preset['name']) {
         return preset['name']!;
@@ -1717,27 +1718,36 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                                 _cell(_text(map['name'])),
                                 Padding(
                                   padding: const EdgeInsets.all(8),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        width: 18,
-                                        height: 18,
-                                        decoration: BoxDecoration(
-                                          color: _parseColor(
-                                            _text(map['member_color_hex']),
-                                          ),
+                                  child:
+                                      _text(map['member_color_hex'])
+                                          .trim()
+                                          .isEmpty
+                                      ? const Text('なし')
+                                      : Row(
+                                          children: [
+                                            Container(
+                                              width: 18,
+                                              height: 18,
+                                              decoration: BoxDecoration(
+                                                color: _parseColor(
+                                                  _text(
+                                                    map['member_color_hex'],
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Expanded(
+                                              child: Text(
+                                                _fanColorName(
+                                                  _text(
+                                                    map['member_color_hex'],
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Expanded(
-                                        child: Text(
-                                          _fanColorName(
-                                            _text(map['member_color_hex']),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
                                 ),
                                 _cell(_text(map['birth_date'])),
                                 _cell(_text(map['position_role'])),
@@ -1766,7 +1776,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          if (_text(map['member_color_hex']).isNotEmpty)
+                          if (_text(map['member_color_hex']).trim().isNotEmpty)
                             Row(
                               children: [
                                 Container(
@@ -1784,7 +1794,9 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                                   _fanColorName(_text(map['member_color_hex'])),
                                 ),
                               ],
-                            ),
+                            )
+                          else
+                            const Text('なし'),
                           Text(
                             _text(map['profile_bio']).isEmpty
                                 ? 'プロフィール未登録'

@@ -323,7 +323,7 @@ func main() {
 			_, err := sqlDB.ExecContext(ctx, `
 				INSERT INTO oshi_members
 					(group_id, name, member_color_hex, display_order, birth_date, position_role, profile_bio)
-				SELECT g.id, $2::text, '#EC4899', $3::int, '', '', ''
+				SELECT g.id, $2::text, '', $3::int, '', '', ''
 				FROM oshi_groups g
 				WHERE LOWER(g.name) = LOWER($1::text)
 				  AND NOT EXISTS (
