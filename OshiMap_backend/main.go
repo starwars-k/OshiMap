@@ -61,6 +61,9 @@ func main() {
 			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 			reviewed_at TIMESTAMPTZ
 		);`,
+		`ALTER TABLE oshipedia_suggestions ADD COLUMN IF NOT EXISTS source_note TEXT NOT NULL DEFAULT '';`,
+		`ALTER TABLE oshipedia_suggestions ADD COLUMN IF NOT EXISTS base_value_hash TEXT NOT NULL DEFAULT '';`,
+		`ALTER TABLE oshipedia_suggestions ADD COLUMN IF NOT EXISTS conflict_reason TEXT NOT NULL DEFAULT '';`,
 		`CREATE INDEX IF NOT EXISTS idx_oshipedia_suggestions_group_status
 			ON oshipedia_suggestions(group_id, status);`,
 		`CREATE TABLE IF NOT EXISTS user_profiles (

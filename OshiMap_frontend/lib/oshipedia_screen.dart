@@ -1,3 +1,5 @@
+// ignore_for_file: curly_braces_in_flow_control_structures, deprecated_member_use, unnecessary_brace_in_string_interps, unnecessary_underscores, use_null_aware_elements, sized_box_for_whitespace
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -168,7 +170,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         : const [];
   }
 
-  Future<void> _reviewSuggestion(int id, bool approve) async {
+  Future<bool> _reviewSuggestion(int id, bool approve) async {
     final token = await widget.api.getToken();
     final response = await http.post(
       Uri.parse(
@@ -180,8 +182,224 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
       },
     );
+    if (response.statusCode == 409) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('データが変更されたため競合しました。キューを更新しました。')),
+        );
+      }
+      await _load();
+      return false;
+    }
     if (response.statusCode != 200) {
       throw Exception('提案の${approve ? '承認' : '却下'}に失敗しました');
+    }
+    return true;
+  }
+
+  Future<void> _showCreateSuggestion([Map<String, dynamic>? initial]) async {
+    if (_currentGroupId == null || !_canEditCurrentGroup) return;
+    final source = TextEditingController();
+    final note = TextEditingController();
+    final reason = TextEditingController();
+    final proposed = TextEditingController();
+    var targetType = _text(initial?['target_type']);
+    if (targetType.isEmpty) targetType = 'profile';
+    var targetId = (initial?['target_id'] as num?)?.toInt();
+    var field = _text(initial?['field_name']);
+    final fields = <String, List<String>>{
+      'profile': const [
+        'lead_summary',
+        'formed_year',
+        'agency_label',
+        'fan_name',
+        'official_url',
+        'biography',
+      ],
+      'member': const [
+        'name',
+        'member_color_hex',
+        'birth_date',
+        'position_role',
+        'profile_bio',
+      ],
+      'live': const ['title', 'event_date', 'venue', 'description'],
+    };
+    if (!fields[targetType]!.contains(field)) {
+      field = fields[targetType]!.first;
+    }
+
+    String currentValue() {
+      if (targetType == 'profile') {
+        return _text(_map(_data?['profile'])[field]);
+      }
+      final records = _list(targetType == 'member' ? 'members' : 'lives');
+      for (final record in records) {
+        final map = _map(record);
+        if ((map['id'] as num?)?.toInt() == targetId) return _text(map[field]);
+      }
+      return '';
+    }
+
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('修正提案を作成'),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: targetType,
+                    items: const [
+                      DropdownMenuItem(value: 'profile', child: Text('グループ')),
+                      DropdownMenuItem(value: 'member', child: Text('メンバー')),
+                      DropdownMenuItem(value: 'live', child: Text('ライブ')),
+                    ],
+                    onChanged: (value) {
+                      if (value == null) return;
+                      setDialogState(() {
+                        targetType = value;
+                        field = fields[value]!.first;
+                        final records = _list(
+                          value == 'member'
+                              ? 'members'
+                              : value == 'live'
+                              ? 'lives'
+                              : '',
+                        );
+                        targetId = value == 'profile'
+                            ? null
+                            : records.isEmpty
+                            ? null
+                            : (_map(records.first)['id'] as num?)?.toInt();
+                      });
+                    },
+                    decoration: const InputDecoration(labelText: '対象'),
+                  ),
+                  if (targetType != 'profile')
+                    DropdownButtonFormField<int>(
+                      initialValue: targetId,
+                      items: _list(targetType == 'member' ? 'members' : 'lives')
+                          .map((record) {
+                            final map = _map(record);
+                            return DropdownMenuItem<int>(
+                              value: (map['id'] as num).toInt(),
+                              child: Text(
+                                _text(
+                                  map[targetType == 'member'
+                                      ? 'name'
+                                      : 'title'],
+                                ),
+                              ),
+                            );
+                          })
+                          .toList(),
+                      onChanged: (value) =>
+                          setDialogState(() => targetId = value),
+                      decoration: const InputDecoration(labelText: '対象レコード'),
+                    ),
+                  DropdownButtonFormField<String>(
+                    initialValue: field,
+                    items: fields[targetType]!
+                        .map(
+                          (value) => DropdownMenuItem(
+                            value: value,
+                            child: Text(value),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) =>
+                        setDialogState(() => field = value ?? field),
+                    decoration: const InputDecoration(labelText: '項目'),
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '変更前: ${currentValue().isEmpty ? '(空欄)' : currentValue()}',
+                    ),
+                  ),
+                  TextField(
+                    controller: proposed,
+                    decoration: const InputDecoration(labelText: '変更後'),
+                    minLines: 1,
+                    maxLines: 4,
+                  ),
+                  TextField(
+                    controller: source,
+                    decoration: const InputDecoration(
+                      labelText: '出典URL（必須）',
+                      helperText: 'https:// から始まるURL',
+                    ),
+                  ),
+                  TextField(
+                    controller: reason,
+                    decoration: const InputDecoration(labelText: '理由'),
+                  ),
+                  TextField(
+                    controller: note,
+                    decoration: const InputDecoration(labelText: '根拠・補足'),
+                    minLines: 1,
+                    maxLines: 4,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('キャンセル'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (!_validHttpUrl(source.text) ||
+                    proposed.text.trim().isEmpty ||
+                    (reason.text.trim().isEmpty && note.text.trim().isEmpty) ||
+                    (targetType != 'profile' && targetId == null)) {
+                  ScaffoldMessenger.of(dialogContext).showSnackBar(
+                    const SnackBar(content: Text('変更後・出典URL・理由または根拠を入力してください')),
+                  );
+                  return;
+                }
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('提案する'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (submitted != true) return;
+    final token = await widget.api.getToken();
+    final response = await http.post(
+      Uri.parse('${widget.api.baseUrl}/oshipedia/$_currentGroupId/suggestions'),
+      headers: {
+        'Content-Type': 'application/json',
+        if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'target_type': targetType,
+        'target_id': targetId,
+        'field_name': field,
+        'current_value': currentValue(),
+        'proposed_value': proposed.text.trim(),
+        'reason': reason.text.trim(),
+        'source_url': source.text.trim(),
+        'source_note': note.text.trim(),
+      }),
+    );
+    if (!mounted) return;
+    if (response.statusCode == 201) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('修正提案を送信しました')));
+    } else {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('修正提案の送信に失敗しました')));
     }
   }
 
@@ -258,17 +476,59 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                                         ),
                                       ),
                                       const SizedBox(height: 6),
-                                      Text(
-                                        '現在: ${_text(item['current_value'])}',
-                                      ),
-                                      Text(
-                                        '提案: ${_text(item['proposed_value'])}',
+                                      Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.all(8),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFF8FAFC),
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                          border: Border.all(
+                                            color: const Color(0xFFCBD5E1),
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              '変更前\n${_text(item['current_value']).isEmpty ? '(空欄)' : _text(item['current_value'])}',
+                                            ),
+                                            const Divider(),
+                                            Text(
+                                              '変更後\n${_text(item['proposed_value'])}',
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFF047857),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                       if (_text(item['reason']).isNotEmpty)
                                         Text('理由: ${_text(item['reason'])}'),
                                       if (_text(item['source_url']).isNotEmpty)
                                         Text(
                                           '出典: ${_text(item['source_url'])}',
+                                        ),
+                                      if (_text(item['source_note']).isNotEmpty)
+                                        Text(
+                                          '根拠: ${_text(item['source_note'])}',
+                                        ),
+                                      if (_text(item['conflict_reason'])
+                                          .isNotEmpty)
+                                        Chip(
+                                          avatar: const Icon(
+                                            Icons.warning_amber,
+                                            size: 16,
+                                          ),
+                                          label: Text(
+                                            '競合: ${_text(item['conflict_reason'])}',
+                                          ),
+                                          backgroundColor: const Color(
+                                            0xFFFEE2E2,
+                                          ),
                                         ),
                                       const SizedBox(height: 8),
                                       Row(
@@ -1429,8 +1689,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     final lives = _list('lives');
     final spots = _list('spots');
     final auditIssues = _list('audit_issues')
-        .map((issue) => _text(issue))
-        .where((issue) => issue.isNotEmpty)
+        .map(_map)
+        .where((issue) => _text(issue['message']).isNotEmpty)
         .toList();
     final groupName = _text(group['name']).isEmpty
         ? '選択中の推しグループ'
@@ -1481,10 +1741,21 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
             ),
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _showSuggestionQueue,
-                icon: const Icon(Icons.inbox_outlined),
-                label: const Text('提案キュー'),
+              child: Row(
+                children: [
+                  TextButton.icon(
+                    onPressed: _canEditCurrentGroup
+                        ? () => _showCreateSuggestion()
+                        : null,
+                    icon: const Icon(Icons.edit_note_outlined),
+                    label: const Text('修正提案'),
+                  ),
+                  TextButton.icon(
+                    onPressed: _showSuggestionQueue,
+                    icon: const Icon(Icons.inbox_outlined),
+                    label: const Text('提案キュー'),
+                  ),
+                ],
               ),
             ),
             if (auditIssues.isNotEmpty) ...[
@@ -1507,12 +1778,61 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    ...auditIssues.map(
-                      (issue) => Text(
-                        '• $issue',
-                        style: const TextStyle(color: Color(0xFF9A3412)),
-                      ),
-                    ),
+                    ...[
+                      for (final severity in ['error', 'warning', 'info'])
+                        ...auditIssues
+                            .where(
+                              (issue) => _text(issue['severity']) == severity,
+                            )
+                            .map((issue) {
+                              final colors = severity == 'error'
+                                  ? const [Color(0xFFFEE2E2), Color(0xFFB91C1C)]
+                                  : severity == 'warning'
+                                  ? const [Color(0xFFFFEDD5), Color(0xFFC2410C)]
+                                  : const [
+                                      Color(0xFFDBEAFE),
+                                      Color(0xFF1D4ED8),
+                                    ];
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: colors[0],
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        severity.toUpperCase(),
+                                        style: TextStyle(
+                                          color: colors[1],
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: InkWell(
+                                        onTap: _canEditCurrentGroup
+                                            ? () => _showCreateSuggestion(issue)
+                                            : null,
+                                        child: Text(
+                                          _text(issue['message']),
+                                          style: TextStyle(color: colors[1]),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
+                    ],
                   ],
                 ),
               ),
