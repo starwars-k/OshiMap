@@ -1,16 +1,49 @@
 {
-  "group_id": 138,
+  "group_id": 31,
   "name": "BUMP OF CHICKEN",
   "agency_category": "band",
   "source": "seed",
   "profile": {
-    "formed_year": "",
-    "debut_year": "",
-    "agency": "",
-    "label": "",
+    "lead_summary": "千葉県佐倉市出身の4人組ロックバンド。物語性の高い歌詞と叙情的なメロディ、緻密なバンドアンサンブルと一体感のあるライブが特徴。",
+    "formed_year": "1994",
+    "debut_year": "1999",
+    "agency": "LONGFELLOW",
+    "label": "トイズファクトリー",
     "fan_name": "",
-    "official_url": ""
+    "official_url": "https://www.bumpofchicken.com/"
   },
-  "members": [],
-  "lives": []
+  "members": [
+    { "name": "藤原基央", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・ギター" },
+    { "name": "増川弘明", "member_color_name": "", "member_color_hex": "", "role": "ギター" },
+    { "name": "直井由文", "member_color_name": "", "member_color_hex": "", "role": "ベース" },
+    { "name": "升秀夫", "member_color_name": "", "member_color_hex": "", "role": "ドラムス" }
+  ],
+  "lives": [
+    {
+      "title": "BUMP OF CHICKEN TOUR 2026",
+      "event_date": "2026-10-03",
+      "venue": "ゼビオアリーナ仙台 ほか全国8会場",
+      "description": "2026年アリーナツアー（全16公演）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2026-10-03", "venue": "ゼビオアリーナ仙台", "city": "宮城県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-10-04", "venue": "ゼビオアリーナ仙台", "city": "宮城県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-10-17", "venue": "北海道立総合体育センター 北海きたえーる", "city": "北海道", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-10-18", "venue": "北海道立総合体育センター 北海きたえーる", "city": "北海道", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-10-27", "venue": "有明アリーナ", "city": "東京都", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-10-28", "venue": "有明アリーナ", "city": "東京都", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-11-07", "venue": "GLION ARENA KOBE", "city": "兵庫県", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2026-11-08", "venue": "GLION ARENA KOBE", "city": "兵庫県", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2026-11-21", "venue": "あなぶきアリーナ香川", "city": "香川県", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2026-11-22", "venue": "あなぶきアリーナ香川", "city": "香川県", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2026-11-28", "venue": "広島グリーンアリーナ", "city": "広島県", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2026-11-29", "venue": "広島グリーンアリーナ", "city": "広島県", "notes": "", "sort_order": 12, "verified": true },
+        { "event_date": "2026-12-12", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 13, "verified": true },
+        { "event_date": "2026-12-13", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 14, "verified": true },
+        { "event_date": "2026-12-19", "venue": "IGアリーナ", "city": "愛知県", "notes": "", "sort_order": 15, "verified": true },
+        { "event_date": "2026-12-20", "venue": "IGアリーナ", "city": "愛知県", "notes": "", "sort_order": 16, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
 }

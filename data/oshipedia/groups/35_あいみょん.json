@@ -4,16 +4,54 @@
   "agency_category": "artist",
   "source": "seed",
   "profile": {
-    "lead_summary": "兵庫県出身のシンガーソングライター。ギター弾き語りを軸に、日常の感情を描く楽曲で知られる。",
-    "formed_year": "",
+    "lead_summary": "兵庫県西宮市出身のシンガーソングライター。日常の機微や率直な感情を描いた歌詞と親しみやすいメロディ、アコースティックからバンドサウンドまで幅広いライブ表現が特徴。",
+    "formed_year": "2015",
     "debut_year": "2016",
     "agency": "エンズエンターテイメント",
-    "label": "unBORDE",
-    "fan_name": "",
+    "label": "unBORDE / Warner Music Japan",
+    "fan_name": "AIM",
     "official_url": "https://www.aimyong.net/"
   },
   "members": [
-    {"name": "あいみょん", "member_color_hex": "", "verified": true}
+    { "name": "あいみょん", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・ギター・作詞・作曲" }
   ],
-  "lives": []
+  "lives": [
+    {
+      "title": "AIMYON TOUR 2025＋ “ヘブンズ・ベーカリー”",
+      "event_date": "2025-11-04",
+      "venue": "都城市総合文化ホール 大ホール ほか全7会場",
+      "description": "2025年ホールツアー（確認分）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2025-11-04", "venue": "都城市総合文化ホール 大ホール", "city": "宮崎県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2025-11-13", "venue": "アスティとくしま", "city": "徳島県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2025-11-19", "venue": "なら100年会館 大ホール", "city": "奈良県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2025-12-11", "venue": "けんしん郡山文化センター", "city": "福島県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2025-12-17", "venue": "やまぎん県民ホール", "city": "山形県", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2025-12-18", "venue": "リンクステーションホール青森", "city": "青森県", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2025-12-22", "venue": "水戸市民会館 グロービスホール", "city": "茨城県", "notes": "", "sort_order": 7, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "AIMYON FAN CLUB TOUR 2026 “PINKY PROMISE YOU vol.2”",
+      "event_date": "2026-03-02",
+      "venue": "東京ガーデンシアター ほか全6会場",
+      "description": "2026年ファンクラブツアー（全10公演）",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2026-03-02", "venue": "東京ガーデンシアター", "city": "東京都", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-03-03", "venue": "東京ガーデンシアター", "city": "東京都", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-03-11", "venue": "広島文化学園HBGホール", "city": "広島県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-03-13", "venue": "福岡サンパレス", "city": "福岡県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-03-31", "venue": "札幌文化芸術劇場 hitaru", "city": "北海道", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-04-02", "venue": "仙台サンプラザホール", "city": "宮城県", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-04-16", "venue": "アイプラザ豊橋", "city": "愛知県", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2026-04-17", "venue": "アイプラザ豊橋", "city": "愛知県", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2026-04-20", "venue": "フェスティバルホール", "city": "大阪府", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2026-04-21", "venue": "フェスティバルホール", "city": "大阪府", "notes": "", "sort_order": 10, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
 }

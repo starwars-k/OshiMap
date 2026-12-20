@@ -1,16 +1,51 @@
 {
-  "group_id": 114,
+  "group_id": 7,
   "name": "SWEET STEADY",
   "agency_category": "idol",
   "source": "seed",
   "profile": {
-    "formed_year": "",
-    "debut_year": "",
-    "agency": "",
-    "label": "",
-    "fan_name": "",
-    "official_url": ""
+    "lead_summary": "KAWAII LAB.発の7人組アイドルグループ。花言葉をモチーフにした世界観と、等身大のかわいさ・成長物語を感じさせるパフォーマンスが特徴。",
+    "formed_year": "2024",
+    "debut_year": "2024",
+    "agency": "アソビシステム",
+    "label": "KAWAII LAB. / ASOBIMUSIC",
+    "fan_name": "すいすてーと",
+    "official_url": "https://sweetsteady.asobisystem.com/"
   },
-  "members": [],
-  "lives": []
+  "members": [
+    { "name": "奥田彩友", "member_color_name": "青", "member_color_hex": "", "role": "メンバー" },
+    { "name": "音井結衣", "member_color_name": "水色", "member_color_hex": "", "role": "メンバー" },
+    { "name": "栗田なつか", "member_color_name": "ピンク", "member_color_hex": "", "role": "メンバー" },
+    { "name": "塩川莉世", "member_color_name": "紫", "member_color_hex": "", "role": "メンバー" },
+    { "name": "庄司なぎさ", "member_color_name": "オレンジ", "member_color_hex": "", "role": "メンバー" },
+    { "name": "白石まゆみ", "member_color_name": "赤", "member_color_hex": "", "role": "メンバー" },
+    { "name": "山内咲奈", "member_color_name": "黄", "member_color_hex": "", "role": "メンバー" }
+  ],
+  "lives": [
+    {
+      "title": "SWEET STEADY ARENA LIVE 2026 -SUMMER-「STAEDY→REVOLUTION」",
+      "event_date": "2026-08-23",
+      "venue": "ぴあアリーナMM",
+      "description": "2026年夏のアリーナ公演",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2026-08-23", "venue": "ぴあアリーナMM", "city": "神奈川県", "notes": "", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "SWEET STEADY JAPAN TOUR 2026 -WINTER- Snow Sparkle",
+      "event_date": "2026-11-13",
+      "venue": "厚木市文化会館 ほか全4会場",
+      "description": "初のホールツアー（全4公演）",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2026-11-13", "venue": "厚木市文化会館", "city": "神奈川県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-12-03", "venue": "フェニーチェ堺 大ホール", "city": "大阪府", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-12-06", "venue": "Niterra日本特殊陶業市民会館フォレストホール", "city": "愛知県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-12-18", "venue": "SGC HALL ARIAKE", "city": "東京都", "notes": "", "sort_order": 4, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
 }

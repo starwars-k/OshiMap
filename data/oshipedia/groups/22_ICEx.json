@@ -1,16 +1,66 @@
 {
-  "group_id": 129,
+  "group_id": 22,
   "name": "ICEx",
   "agency_category": "idol",
   "source": "seed",
   "profile": {
-    "formed_year": "",
-    "debut_year": "",
-    "agency": "",
-    "label": "",
+    "lead_summary": "EBiDAN発の8人組ダンスボーカルユニット。レトロトイポップを軸としたカラフルな世界観と、フレッシュなステージングが特徴。",
+    "formed_year": "2023",
+    "debut_year": "2023",
+    "agency": "スターダストプロモーション",
+    "label": "Victor Entertainment",
     "fan_name": "",
-    "official_url": ""
+    "official_url": "https://icex.jp/"
   },
-  "members": [],
-  "lives": []
+  "members": [
+    { "name": "志賀李玖", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
+    { "name": "中村旺太郎", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
+    { "name": "阿久根温世", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
+    { "name": "千田波空斗", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
+    { "name": "筒井俊旭", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
+    { "name": "山本龍人", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
+    { "name": "竹野世梛", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
+    { "name": "八神遼介", "member_color_name": "", "member_color_hex": "", "role": "メンバー" }
+  ],
+  "lives": [
+    {
+      "title": "ICEx 3rd Anniversary Concert 2026 \"ICEx School\"",
+      "event_date": "2026-03-22",
+      "venue": "パシフィコ横浜 国立大ホール",
+      "description": "3周年記念コンサート",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2026-03-22", "venue": "パシフィコ横浜 国立大ホール", "city": "神奈川県", "notes": "", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "ICEx Fourth Concert Tour 2026 \"FRESHest!!\"",
+      "event_date": "2026-08-21",
+      "venue": "COMTEC PORTBASE ほか全4会場",
+      "description": "2026年コンサートツアー（1部・2部公演含む）",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2026-08-21", "venue": "COMTEC PORTBASE", "city": "愛知県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-08-22", "venue": "COMTEC PORTBASE", "city": "愛知県", "notes": "1部・2部公演", "sort_order": 2, "verified": true },
+        { "event_date": "2026-08-29", "venue": "福岡国際会議場 メインホール", "city": "福岡県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-08-30", "venue": "福岡国際会議場 メインホール", "city": "福岡県", "notes": "1部・2部公演", "sort_order": 4, "verified": true },
+        { "event_date": "2026-09-18", "venue": "NHK大阪ホール", "city": "大阪府", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-09-19", "venue": "NHK大阪ホール", "city": "大阪府", "notes": "1部・2部公演", "sort_order": 6, "verified": true },
+        { "event_date": "2026-09-23", "venue": "東京国際フォーラム ホールA", "city": "東京都", "notes": "", "sort_order": 7, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "ICEx COOLer WORLD Vol.3",
+      "event_date": "2026-12-20",
+      "venue": "森ノ宮ピロティホール",
+      "description": "2026年12月大阪公演（確認分）",
+      "sort_order": 12,
+      "dates": [
+        { "event_date": "2026-12-20", "venue": "森ノ宮ピロティホール", "city": "大阪府", "notes": "1部・2部公演", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
 }

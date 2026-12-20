@@ -1,16 +1,56 @@
 {
-  "group_id": 128,
+  "group_id": 21,
   "name": "ONE N' ONLY",
   "agency_category": "idol",
   "source": "seed",
   "profile": {
-    "formed_year": "",
-    "debut_year": "",
-    "agency": "",
-    "label": "",
-    "fan_name": "",
-    "official_url": ""
+    "lead_summary": "EBiDAN発の5人組ダンス＆ボーカルユニット。ボーカル3名とラップ＆ダンサー2名による独自のスタイルとSNS発信力の高さが特徴。",
+    "formed_year": "2018",
+    "debut_year": "2018",
+    "agency": "スターダストプロモーション",
+    "label": "Polydor Records / UNIVERSAL MUSIC",
+    "fan_name": "SWAG",
+    "official_url": "https://one-n-only.jp/"
   },
-  "members": [],
-  "lives": []
+  "members": [
+    { "name": "TETTA", "member_color_name": "", "member_color_hex": "", "role": "ボーカル" },
+    { "name": "REI", "member_color_name": "", "member_color_hex": "", "role": "ボーカル" },
+    { "name": "EIKU", "member_color_name": "", "member_color_hex": "", "role": "ボーカル" },
+    { "name": "HAYATO", "member_color_name": "", "member_color_hex": "", "role": "ラップ＆ダンサー" },
+    { "name": "NAOYA", "member_color_name": "", "member_color_hex": "", "role": "ラップ＆ダンサー" }
+  ],
+  "lives": [
+    {
+      "title": "ONE N' ONLY LIVE TOUR 2025 ||:ONE N' ONLY:||",
+      "event_date": "2025-04-15",
+      "venue": "市川市文化会館 ほか全4会場",
+      "description": "2025年ホールツアー（日本武道館公演含む）",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2025-04-15", "venue": "市川市文化会館", "city": "千葉県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2025-04-16", "venue": "市川市文化会館", "city": "千葉県", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2025-04-28", "venue": "Niterra日本特殊陶業市民会館 フォレストホール", "city": "愛知県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2025-04-29", "venue": "Niterra日本特殊陶業市民会館 フォレストホール", "city": "愛知県", "notes": "1部・2部公演", "sort_order": 4, "verified": true },
+        { "event_date": "2025-05-05", "venue": "オリックス劇場", "city": "大阪府", "notes": "1部・2部公演", "sort_order": 5, "verified": true },
+        { "event_date": "2025-05-06", "venue": "オリックス劇場", "city": "大阪府", "notes": "1部・2部公演", "sort_order": 6, "verified": true },
+        { "event_date": "2025-05-09", "venue": "日本武道館", "city": "東京都", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2025-05-10", "venue": "日本武道館", "city": "東京都", "notes": "", "sort_order": 8, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "ONE N' ONLY LIVE TOUR 2026「INFERNO」",
+      "event_date": "2026-07-04",
+      "venue": "ワールド記念ホール ほか全2会場",
+      "description": "初のアリーナツアー",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2026-07-04", "venue": "ワールド記念ホール", "city": "兵庫県", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-07-05", "venue": "ワールド記念ホール", "city": "兵庫県", "notes": "1部・2部公演", "sort_order": 2, "verified": true },
+        { "event_date": "2026-09-12", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-09-13", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "notes": "", "sort_order": 4, "verified": true }
+      ],
+      "setlist": []
+    }
+  ]
 }

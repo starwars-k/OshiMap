@@ -1,45 +1,47 @@
 {
-  "group_id": 53,
-  "name": "LE SSERAFIM",
+  "group_id": 51,
+  "name": "TWICE",
   "agency_category": "idol",
   "source": "seed",
   "profile": {
-    "lead_summary": "SOURCE MUSIC所属のガールズグループ。洗練されたパフォーマンスと自己肯定感を軸としたメッセージ性、ワールドツアー規模のステージ表現が特徴。",
-    "formed_year": "2022",
-    "debut_year": "2022",
-    "agency": "SOURCE MUSIC",
-    "label": "SOURCE MUSIC / UNIVERSAL MUSIC JAPAN",
-    "fan_name": "FEARNOT",
-    "official_url": "https://www.le-sserafim.jp/"
+    "lead_summary": "9人組ガールズグループ。キャッチーなフックと洗練されたダンスパフォーマンス、ドーム・スタジアム規模のワールドツアー展開が特徴。",
+    "formed_year": "2015",
+    "debut_year": "2015",
+    "agency": "JYP Entertainment",
+    "label": "JYP Entertainment / Warner Music Japan",
+    "fan_name": "ONCE",
+    "official_url": "https://www.twicejapan.com/"
   },
   "members": [
-    { "name": "KIM CHAEWON", "member_color_name": "", "member_color_hex": "", "role": "リーダー・ボーカル" },
-    { "name": "SAKURA", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・パフォーマンス" },
-    { "name": "HUH YUNJIN", "member_color_name": "", "member_color_hex": "", "role": "ボーカル" },
-    { "name": "KAZUHA", "member_color_name": "", "member_color_hex": "", "role": "ラップ・ボーカル・ダンス" },
-    { "name": "HONG EUNCHAE", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・ダンス" }
+    { "name": "NAYEON", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・センター" },
+    { "name": "JEONGYEON", "member_color_name": "", "member_color_hex": "", "role": "ボーカル" },
+    { "name": "MOMO", "member_color_name": "", "member_color_hex": "", "role": "メインダンサー・サブボーカル" },
+    { "name": "SANA", "member_color_name": "", "member_color_hex": "", "role": "サブボーカル" },
+    { "name": "JIHYO", "member_color_name": "", "member_color_hex": "", "role": "リーダー・メインボーカル" },
+    { "name": "MINA", "member_color_name": "", "member_color_hex": "", "role": "メインダンサー・サブボーカル" },
+    { "name": "DAHYUN", "member_color_name": "", "member_color_hex": "", "role": "リードボーカル・リードダンサー" },
+    { "name": "CHAEYOUNG", "member_color_name": "", "member_color_hex": "", "role": "メインラッパー・サブボーカル" },
+    { "name": "TZUYU", "member_color_name": "", "member_color_hex": "", "role": "リードダンサー・サブボーカル" }
   ],
   "lives": [
     {
-      "title": "2026 LE SSERAFIM TOUR 'PUREFLOW'",
-      "event_date": "2026-07-11",
-      "venue": "インスパイア・アリーナ ほか日本・ワールドツアー",
-      "description": "2026年ワールドツアー（日本公演・京セラドーム大阪ファイナル確認分）",
+      "title": "TWICE <THIS IS FOR> WORLD TOUR IN JAPAN",
+      "event_date": "2025-07-26",
+      "venue": "京セラドーム大阪 ほか4大ドーム（追加公演含む）",
+      "description": "2025年日本ドームツアーおよび2026年MUFGスタジアム追加公演（確認分）",
       "sort_order": 10,
       "dates": [
-        { "event_date": "2026-07-11", "venue": "インスパイア・アリーナ", "city": "韓国（仁川）", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2026-07-12", "venue": "インスパイア・アリーナ", "city": "韓国（仁川）", "notes": "", "sort_order": 2, "verified": true },
-        { "event_date": "2026-07-25", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 3, "verified": true },
-        { "event_date": "2026-07-26", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 4, "verified": true },
-        { "event_date": "2026-07-30", "venue": "Kアリーナ横浜", "city": "神奈川県", "notes": "", "sort_order": 5, "verified": true },
-        { "event_date": "2026-08-01", "venue": "Kアリーナ横浜", "city": "神奈川県", "notes": "", "sort_order": 6, "verified": true },
-        { "event_date": "2026-08-02", "venue": "Kアリーナ横浜", "city": "神奈川県", "notes": "", "sort_order": 7, "verified": true },
-        { "event_date": "2026-08-08", "venue": "エコパアリーナ", "city": "静岡県", "notes": "", "sort_order": 8, "verified": true },
-        { "event_date": "2026-08-09", "venue": "エコパアリーナ", "city": "静岡県", "notes": "", "sort_order": 9, "verified": true },
-        { "event_date": "2026-08-18", "venue": "セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 10, "verified": true },
-        { "event_date": "2026-08-19", "venue": "セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "要公式照合", "sort_order": 11, "verified": false },
-        { "event_date": "2026-12-19", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 12, "verified": true },
-        { "event_date": "2026-12-20", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "ツアーファイナル", "sort_order": 13, "verified": true }
+        { "event_date": "2025-07-26", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2025-07-27", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2025-08-23", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2025-08-24", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2025-08-30", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2025-08-31", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2025-09-16", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2025-09-17", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2026-04-25", "venue": "MUFGスタジアム（国立競技場）", "city": "東京都", "notes": "追加公演", "sort_order": 9, "verified": true },
+        { "event_date": "2026-04-26", "venue": "MUFGスタジアム（国立競技場）", "city": "東京都", "notes": "追加公演", "sort_order": 10, "verified": true },
+        { "event_date": "2026-04-28", "venue": "MUFGスタジアム（国立競技場）", "city": "東京都", "notes": "追加公演", "sort_order": 11, "verified": true }
       ],
       "setlist": []
     }

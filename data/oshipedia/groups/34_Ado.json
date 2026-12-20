@@ -1,16 +1,53 @@
 {
-  "group_id": 141,
+  "group_id": 34,
   "name": "Ado",
-  "agency_category": "artist",
+  "agency_category": "solo",
   "source": "seed",
   "profile": {
-    "formed_year": "",
-    "debut_year": "",
-    "agency": "",
-    "label": "",
-    "fan_name": "",
-    "official_url": ""
+    "lead_summary": "歌い手としてキャリアをスタートしたソロアーティスト。圧倒的な歌唱力と表現力、国内外のドーム・スタジアム公演での存在感が特徴。",
+    "formed_year": "2020",
+    "debut_year": "2020",
+    "agency": "株式会社クラウドナイン",
+    "label": "UNIVERSAL MUSIC JAPAN",
+    "fan_name": "Ado民",
+    "official_url": "https://www.universal-music.co.jp/ado/"
   },
-  "members": [],
-  "lives": []
+  "members": [
+    { "name": "Ado", "member_color_name": "", "member_color_hex": "", "role": "ボーカル" }
+  ],
+  "lives": [
+    {
+      "title": "Ado WORLD TOUR 2025 “Hibana”",
+      "event_date": "2025-04-26",
+      "venue": "ワールドツアー公演（詳細は要公式照合）",
+      "description": "2025年ワールドツアー",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2025-04-26", "venue": "未確定（要公式照合）", "city": "", "notes": "公式サイト・特設サイトと要照合", "sort_order": 1, "verified": false }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Ado DOME TOUR 2025「よだか」",
+      "event_date": "2025-11-01",
+      "venue": "ドームツアー公演（詳細は要公式照合）",
+      "description": "2025年ドームツアー",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2025-11-01", "venue": "未確定（要公式照合）", "city": "", "notes": "公式サイト・FC案内と要照合", "sort_order": 1, "verified": false }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Ado STADIUM LIVE 2026「Ao」",
+      "event_date": "2026-08-01",
+      "venue": "スタジアムライブ（詳細は要公式照合）",
+      "description": "2026年スタジアムライブ（FCライブレポート掲載予定）",
+      "sort_order": 12,
+      "dates": [
+        { "event_date": "2026-08-01", "venue": "未確定（要公式照合）", "city": "", "notes": "Adoのドキドキ秘密基地と要照合", "sort_order": 1, "verified": false }
+      ],
+      "setlist": []
+    }
+  ]
 }

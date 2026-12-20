@@ -1,16 +1,49 @@
 {
-  "group_id": 117,
+  "group_id": 10,
   "name": "なにわ男子",
   "agency_category": "idol",
   "source": "seed",
   "profile": {
-    "formed_year": "",
-    "debut_year": "",
-    "agency": "",
-    "label": "",
-    "fan_name": "",
-    "official_url": ""
+    "lead_summary": "7人組ボーイズグループ。王道ポップスとキラキラ感のあるステージング、関西らしいテンポの良いMCと親しみやすさが特徴。",
+    "formed_year": "2018",
+    "debut_year": "2021",
+    "agency": "STARTO ENTERTAINMENT",
+    "label": "Storm Labels",
+    "fan_name": "なにふぁむ",
+    "official_url": "https://www.storm-labels.co.jp/s/js/artist/J0011"
   },
-  "members": [],
-  "lives": []
+  "members": [
+    { "name": "西畑大吾", "member_color_name": "赤", "member_color_hex": "", "role": "メンバー" },
+    { "name": "大西流星", "member_color_name": "オレンジ", "member_color_hex": "", "role": "メンバー" },
+    { "name": "道枝駿佑", "member_color_name": "ピンク", "member_color_hex": "", "role": "メンバー" },
+    { "name": "高橋恭平", "member_color_name": "紫", "member_color_hex": "", "role": "メンバー" },
+    { "name": "長尾謙杜", "member_color_name": "黄", "member_color_hex": "", "role": "メンバー" },
+    { "name": "藤原丈一郎", "member_color_name": "青", "member_color_hex": "", "role": "メンバー" },
+    { "name": "大橋和也", "member_color_name": "緑", "member_color_hex": "", "role": "リーダー・メンバー" }
+  ],
+  "lives": [
+    {
+      "title": "なにわ男子 LIVE TOUR 2024'+Alpha'",
+      "event_date": "2024-06-28",
+      "venue": "マリンメッセ福岡A館 ほか全9会場",
+      "description": "2024年アリーナツアー",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2024-06-28", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 1, "verified": false },
+        { "event_date": "2024-10-31", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 2, "verified": false }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "なにわ男子 LIVE TOUR 2025 'BON BON VOYAGE'",
+      "event_date": "2025-07-19",
+      "venue": "横浜アリーナ ほか全9会場",
+      "description": "2025年アリーナツアー",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2025-07-19", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 1, "verified": false }
+      ],
+      "setlist": []
+    }
+  ]
 }
