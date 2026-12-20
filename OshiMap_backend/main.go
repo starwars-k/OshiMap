@@ -71,6 +71,9 @@ func main() {
 		`ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'user';`,
 		`CREATE INDEX IF NOT EXISTS idx_oshipedia_suggestions_group_status
 			ON oshipedia_suggestions(group_id, status);`,
+		`CREATE UNIQUE INDEX IF NOT EXISTS idx_oshipedia_autopilot_pending_candidate
+			ON oshipedia_suggestions(group_id, target_type, COALESCE(target_id, 0), field_name, source_note)
+			WHERE status = 'pending' AND source_type = 'ai_autopilot';`,
 		`CREATE TABLE IF NOT EXISTS user_profiles (
 			user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
 			display_config JSONB NOT NULL DEFAULT '{}'::jsonb,

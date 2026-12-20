@@ -298,7 +298,10 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   ),
                   TextField(
                     controller: reason,
-                    decoration: const InputDecoration(labelText: '理由'),
+                    decoration: const InputDecoration(
+                      labelText: '理由（必須）',
+                      helperText: '提案の理由を具体的に入力してください',
+                    ),
                   ),
                   TextField(
                     controller: note,
@@ -319,10 +322,10 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
               onPressed: () {
                 if (!_validHttpUrl(source.text) ||
                     proposed.text.trim().isEmpty ||
-                    (reason.text.trim().isEmpty && note.text.trim().isEmpty) ||
+                    reason.text.trim().isEmpty ||
                     (targetType != 'profile' && targetId == null)) {
                   ScaffoldMessenger.of(dialogContext).showSnackBar(
-                    const SnackBar(content: Text('変更後・出典URL・理由または根拠を入力してください')),
+                    const SnackBar(content: Text('変更後・出典URL・理由を入力してください')),
                   );
                   return;
                 }
@@ -360,8 +363,17 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('修正提案を送信しました')));
     } else {
+      var message = '修正提案の送信に失敗しました';
+      try {
+        final body = jsonDecode(response.body);
+        if (body is Map && _text(body['error']).isNotEmpty) {
+          message = _text(body['error']);
+        }
+      } on FormatException {
+        // Keep the generic message for non-JSON responses.
+      }
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('修正提案の送信に失敗しました')));
+          .showSnackBar(SnackBar(content: Text(message)));
     }
   }
 

@@ -801,9 +801,6 @@ func applySuggestionTx(ctx context.Context, tx *sql.Tx, id, groupID int64) error
 	if baseHash != "" && hashSuggestionValue(currentValue) != baseHash {
 		return fmt.Errorf("hash conflict")
 	}
-	if strings.TrimSpace(currentValue) != "" {
-		return fmt.Errorf("target is already populated")
-	}
 	switch targetType {
 	case "profile":
 		_, err = tx.ExecContext(ctx, `INSERT INTO oshi_group_profiles(group_id,`+columns[targetType][field]+`) VALUES($1,$2) ON CONFLICT(group_id) DO UPDATE SET `+columns[targetType][field]+`=EXCLUDED.`+columns[targetType][field]+`,updated_at=NOW()`, groupID, proposed)
@@ -1010,8 +1007,13 @@ func (h *WikiHandler) AutoSync(c *gin.Context) {
 	rows.Close()
 	groupsAudited, candidatesEvaluated, autoApplied := 0, 0, 0
 	for _, groupID := range groupIDs {
-		if _, err := h.runLayerOneAudit(ctx, groupID); err != nil {
+		issues, err := h.runLayerOneAudit(ctx, groupID)
+		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to audit group"})
+			return
+		}
+		if err := h.queueAuditCandidates(ctx, groupID, issues); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to queue audit candidates"})
 			return
 		}
 		tx, err := h.DB.BeginTx(ctx, nil)
@@ -1063,6 +1065,55 @@ func (h *WikiHandler) AutoSync(c *gin.Context) {
 		"ok": true, "groups_audited": groupsAudited,
 		"candidates_evaluated": candidatesEvaluated, "auto_applied": autoApplied,
 	})
+}
+
+func (h *WikiHandler) queueAuditCandidates(ctx context.Context, groupID int64, issues []gin.H) error {
+	var sourceURL string
+	_ = h.DB.QueryRowContext(ctx,
+		`SELECT official_url FROM oshi_group_profiles WHERE group_id=$1`, groupID,
+	).Scan(&sourceURL)
+
+	for _, issue := range issues {
+		targetType, _ := issue["target_type"].(string)
+		fieldName, _ := issue["field_name"].(string)
+		message, _ := issue["message"].(string)
+		if !suggestionFields(targetType)[fieldName] {
+			continue
+		}
+		var targetID *int64
+		if rawID := issue["target_id"]; rawID != nil {
+			switch value := rawID.(type) {
+			case int64:
+				targetID = &value
+			case int:
+				id := int64(value)
+				targetID = &id
+			}
+		}
+		currentValue, err := suggestionCurrentValue(h.DB, ctx, groupID, targetType, targetID, fieldName)
+		if err != nil {
+			return err
+		}
+		_, err = h.DB.ExecContext(ctx,
+			`INSERT INTO oshipedia_suggestions(
+				group_id,target_type,target_id,field_name,current_value,proposed_value,
+				reason,source_url,source_note,base_value_hash,source_type,decision_mode,ai_confidence
+			)
+			SELECT $1,$2,$3,$4,$5,$5,$6,$7,$6,$8,'ai_autopilot','manual',0
+			WHERE NOT EXISTS (
+				SELECT 1 FROM oshipedia_suggestions
+				WHERE group_id=$1 AND target_type=$2
+				  AND COALESCE(target_id,0)=COALESCE($3,0)
+				  AND field_name=$4 AND source_note=$6
+				  AND status='pending' AND source_type='ai_autopilot'
+			)`,
+			groupID, targetType, targetID, fieldName, currentValue,
+			message, sourceURL, hashSuggestionValue(currentValue))
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (h *WikiHandler) runLayerOneAudit(ctx context.Context, groupID int64) ([]gin.H, error) {
