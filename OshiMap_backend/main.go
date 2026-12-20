@@ -47,6 +47,22 @@ func main() {
 		log.Fatalf("Unable to ensure Wiki schema: %v\n", err)
 	}
 	for _, statement := range []string{
+		`CREATE TABLE IF NOT EXISTS oshipedia_suggestions (
+			id BIGSERIAL PRIMARY KEY,
+			group_id INT NOT NULL REFERENCES oshi_groups(id) ON DELETE CASCADE,
+			target_type VARCHAR(20) NOT NULL,
+			target_id BIGINT,
+			field_name VARCHAR(100) NOT NULL,
+			current_value TEXT NOT NULL DEFAULT '',
+			proposed_value TEXT NOT NULL,
+			reason TEXT NOT NULL DEFAULT '',
+			source_url TEXT NOT NULL DEFAULT '',
+			status VARCHAR(20) NOT NULL DEFAULT 'pending',
+			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+			reviewed_at TIMESTAMPTZ
+		);`,
+		`CREATE INDEX IF NOT EXISTS idx_oshipedia_suggestions_group_status
+			ON oshipedia_suggestions(group_id, status);`,
 		`CREATE TABLE IF NOT EXISTS user_profiles (
 			user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
 			display_config JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -425,6 +441,7 @@ func main() {
 		v1.GET("/oshi-groups/search-real", oshiPinHandler.SearchRealGroups)
 		v1.GET("/config", oshiPinHandler.GetAppConfig)
 		v1.GET("/oshipedia/:group_id", wikiHandler.GetOshipedia)
+		v1.GET("/oshipedia/:group_id/suggestions", wikiHandler.GetSuggestions)
 		v1.GET("/music/search", profileHandler.SearchMusic)
 		v1.GET("/public/profiles/:user_id", profileHandler.GetPublicProfile)
 
@@ -464,6 +481,9 @@ func main() {
 			protected.PATCH("/todos/:id/toggle", activityHandler.ToggleTodo)
 			protected.PUT("/todos/:id", activityHandler.UpdateTodo)
 			protected.DELETE("/todos/:id", activityHandler.DeleteTodo)
+			protected.POST("/oshipedia/:group_id/suggestions", wikiHandler.CreateSuggestion)
+			protected.POST("/oshipedia/:group_id/suggestions/:suggestion_id/approve", wikiHandler.ApproveSuggestion)
+			protected.POST("/oshipedia/:group_id/suggestions/:suggestion_id/reject", wikiHandler.RejectSuggestion)
 			protected.PUT("/oshipedia/:group_id/profile", wikiHandler.UpdateProfile)
 			protected.POST("/oshipedia/:group_id/members", wikiHandler.CreateMember)
 			protected.PUT("/oshipedia/:group_id/members/:member_id", wikiHandler.UpdateMember)

@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import 'api_client.dart';
 import 'globe_map_widget.dart';
@@ -58,9 +61,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   }
 
   void _onGroupSearchFocusChanged() {
-    if (_groupSearchFocusNode.hasFocus &&
-        !_isGroupSearchOpen &&
-        mounted) {
+    if (_groupSearchFocusNode.hasFocus && !_isGroupSearchOpen && mounted) {
       setState(() => _isGroupSearchOpen = true);
     }
   }
@@ -120,6 +121,207 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   String _text(dynamic v) => v?.toString() ?? '';
   String _norm(String s) =>
       s.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+  String _clean(String value) => value.trim().replaceAll(RegExp(r'\s+'), ' ');
+  bool _validHttpUrl(String value) {
+    final uri = Uri.tryParse(value.trim());
+    return uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.isNotEmpty;
+  }
+
+  bool _validIsoDate(String value) =>
+      RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value.trim()) &&
+      DateTime.tryParse(value.trim()) != null;
+
+  bool _validHex(String value) =>
+      RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(value.trim());
+
+  String? _urlHint(String value) {
+    final clean = _clean(value);
+    return clean.isEmpty || _validHttpUrl(clean)
+        ? null
+        : 'https:// から始まる公式URLを入力してください';
+  }
+
+  String? _dateHint(String value) {
+    final clean = _clean(value);
+    return clean.isEmpty || _validIsoDate(clean)
+        ? null
+        : 'YYYY-MM-DD 形式で入力してください';
+  }
+
+  String? _hexHint(String value) {
+    final clean = _clean(value);
+    return clean.isEmpty || _validHex(clean) ? null : '#RRGGBB 形式で入力してください';
+  }
+
+  Future<List<dynamic>> _fetchSuggestions() async {
+    final response = await http.get(
+      Uri.parse('${widget.api.baseUrl}/oshipedia/$_currentGroupId/suggestions'),
+    );
+    if (response.statusCode != 200) {
+      throw Exception('提案キューの取得に失敗しました');
+    }
+    final data = jsonDecode(utf8.decode(response.bodyBytes));
+    return data is Map
+        ? (data['suggestions'] as List<dynamic>? ?? const [])
+        : const [];
+  }
+
+  Future<void> _reviewSuggestion(int id, bool approve) async {
+    final token = await widget.api.getToken();
+    final response = await http.post(
+      Uri.parse(
+        '${widget.api.baseUrl}/oshipedia/$_currentGroupId/suggestions/$id/'
+        '${approve ? 'approve' : 'reject'}',
+      ),
+      headers: {
+        'Content-Type': 'application/json',
+        if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+      },
+    );
+    if (response.statusCode != 200) {
+      throw Exception('提案の${approve ? '承認' : '却下'}に失敗しました');
+    }
+  }
+
+  Future<void> _showSuggestionQueue() async {
+    if (_currentGroupId == null) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          return FutureBuilder<List<dynamic>>(
+            future: _fetchSuggestions(),
+            builder: (context, snapshot) {
+              final suggestions = snapshot.data ?? const [];
+              return SafeArea(
+                child: SizedBox(
+                  height: MediaQuery.of(context).size.height * 0.75,
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                '提案キュー',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: () => Navigator.pop(sheetContext),
+                              icon: const Icon(Icons.close),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      if (snapshot.connectionState == ConnectionState.waiting)
+                        const Expanded(
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else if (snapshot.hasError)
+                        Expanded(
+                          child: Center(child: Text(snapshot.error.toString())),
+                        )
+                      else if (suggestions.isEmpty)
+                        const Expanded(
+                          child: Center(child: Text('保留中の提案はありません')),
+                        )
+                      else
+                        Expanded(
+                          child: ListView.separated(
+                            padding: const EdgeInsets.all(12),
+                            itemCount: suggestions.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (context, index) {
+                              final item = _map(suggestions[index]);
+                              return Card(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${_text(item['target_type'])} / '
+                                        '${_text(item['field_name'])}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        '現在: ${_text(item['current_value'])}',
+                                      ),
+                                      Text(
+                                        '提案: ${_text(item['proposed_value'])}',
+                                      ),
+                                      if (_text(item['reason']).isNotEmpty)
+                                        Text('理由: ${_text(item['reason'])}'),
+                                      if (_text(item['source_url']).isNotEmpty)
+                                        Text(
+                                          '出典: ${_text(item['source_url'])}',
+                                        ),
+                                      const SizedBox(height: 8),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.end,
+                                        children: [
+                                          TextButton(
+                                            onPressed: _canEditCurrentGroup
+                                                ? () async {
+                                                    await _reviewSuggestion(
+                                                      (item['id'] as num)
+                                                          .toInt(),
+                                                      false,
+                                                    );
+                                                    setSheetState(() {});
+                                                    await _load();
+                                                  }
+                                                : null,
+                                            child: const Text('却下'),
+                                          ),
+                                          FilledButton(
+                                            onPressed: _canEditCurrentGroup
+                                                ? () async {
+                                                    await _reviewSuggestion(
+                                                      (item['id'] as num)
+                                                          .toInt(),
+                                                      true,
+                                                    );
+                                                    setSheetState(() {});
+                                                    await _load();
+                                                  }
+                                                : null,
+                                            child: const Text('承認'),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
 
   Map<String, dynamic>? _oshiEntryForGroup(int? groupId) {
     if (groupId == null) return null;
@@ -281,7 +483,10 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 ),
                 TextField(
                   controller: c[1],
-                  decoration: const InputDecoration(labelText: '結成年・デビュー年'),
+                  decoration: const InputDecoration(
+                    labelText: '結成年・デビュー年',
+                    helperText: '年のみ（例: 2020）',
+                  ),
                 ),
                 TextField(
                   controller: c[2],
@@ -293,7 +498,11 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 ),
                 TextField(
                   controller: c[4],
-                  decoration: const InputDecoration(labelText: '公式URL'),
+                  decoration: InputDecoration(
+                    labelText: '公式URL',
+                    helperText: 'https:// から始まるURL',
+                    errorText: _urlHint(c[4].text),
+                  ),
                 ),
                 TextField(
                   controller: c[5],
@@ -318,12 +527,12 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     );
     if (result == true) {
       await widget.api.updateOshipediaProfile(_currentGroupId!, {
-        'lead_summary': c[0].text,
-        'formed_year': c[1].text,
-        'agency_label': c[2].text,
-        'fan_name': c[3].text,
-        'official_url': c[4].text,
-        'biography': c[5].text,
+        'lead_summary': _clean(c[0].text),
+        'formed_year': _clean(c[1].text),
+        'agency_label': _clean(c[2].text),
+        'fan_name': _clean(c[3].text),
+        'official_url': c[4].text.trim(),
+        'biography': c[5].text.trim(),
       });
       await _load();
     }
@@ -387,9 +596,17 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                       );
                     }).toList(),
                   ),
+                  Text(
+                    _hexHint(selectedHex) ?? '色コード: $selectedHex',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                   TextField(
                     controller: tc[2],
-                    decoration: const InputDecoration(labelText: '生年月日'),
+                    decoration: InputDecoration(
+                      labelText: '生年月日',
+                      helperText: 'YYYY-MM-DD',
+                      errorText: _dateHint(tc[2].text),
+                    ),
                   ),
                   TextField(
                     controller: tc[3],
@@ -433,11 +650,11 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     );
     if (result == true) {
       final payload = {
-        'name': tc[0].text,
+        'name': _clean(tc[0].text),
         'member_color_hex': selectedHex,
-        'birth_date': tc[2].text,
-        'position_role': tc[3].text,
-        'profile_bio': tc[4].text,
+        'birth_date': tc[2].text.trim(),
+        'position_role': _clean(tc[3].text),
+        'profile_bio': tc[4].text.trim(),
         'display_order': member?['display_order'] ?? 0,
       };
       if (member == null) {
@@ -610,7 +827,11 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 ),
                 TextField(
                   controller: tc[1],
-                  decoration: const InputDecoration(labelText: '開催時期'),
+                  decoration: InputDecoration(
+                    labelText: '開催日',
+                    helperText: 'YYYY-MM-DD',
+                    errorText: _dateHint(tc[1].text),
+                  ),
                 ),
                 TextField(
                   controller: tc[2],
@@ -668,10 +889,10 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     );
     if (result == true) {
       final payload = {
-        'title': tc[0].text,
-        'event_date': tc[1].text,
-        'venue': tc[2].text,
-        'description': tc[3].text,
+        'title': _clean(tc[0].text),
+        'event_date': tc[1].text.trim(),
+        'venue': _clean(tc[2].text),
+        'description': tc[3].text.trim(),
         'sort_order': live?['sort_order'] ?? 0,
       };
       if (live == null) {
@@ -883,206 +1104,207 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         }
       },
       child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TextField(
-          controller: _groupSearchCtrl,
-          focusNode: _groupSearchFocusNode,
-          onTap: () {
-            if (!_isGroupSearchOpen) {
-              setState(() => _isGroupSearchOpen = true);
-            }
-          },
-          onTapOutside: (_) {},
-          style: TextStyle(color: primaryText),
-          decoration: InputDecoration(
-            hintText: '他グループのOshipediaを検索...',
-            hintStyle: TextStyle(color: secondaryText),
-            prefixIcon: Icon(Icons.search, color: secondaryText),
-            filled: true,
-            fillColor: cardBackground,
-            enabledBorder: OutlineInputBorder(
-              borderSide: BorderSide(color: borderColor),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderSide: BorderSide(color: widget.themeColor, width: 2),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            suffixIcon: _groupSearchQuery.isNotEmpty
-                ? IconButton(
-                    tooltip: 'クリア',
-                    icon: const Icon(Icons.clear),
-                    onPressed: () {
-                      _groupSearchCtrl.clear();
-                      setState(() {
-                        _groupSearchQuery = '';
-                        _isGroupSearchOpen = true;
-                      });
-                    },
-                  )
-                : null,
-          ),
-          onChanged: (value) => setState(() {
-            _groupSearchQuery = value;
-            _isGroupSearchOpen = true;
-          }),
-        ),
-        if (_isGroupSearchOpen ||
-            _groupSearchQuery.trim().isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Material(
-            elevation: 4,
-            color: cardBackground,
-            borderRadius: BorderRadius.circular(10),
-            child: Container(
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: widget.themeColor.withValues(alpha: 0.5),
-                ),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _groupSearchCtrl,
+            focusNode: _groupSearchFocusNode,
+            onTap: () {
+              if (!_isGroupSearchOpen) {
+                setState(() => _isGroupSearchOpen = true);
+              }
+            },
+            onTapOutside: (_) {},
+            style: TextStyle(color: primaryText),
+            decoration: InputDecoration(
+              hintText: '他グループのOshipediaを検索...',
+              hintStyle: TextStyle(color: secondaryText),
+              prefixIcon: Icon(Icons.search, color: secondaryText),
+              filled: true,
+              fillColor: cardBackground,
+              enabledBorder: OutlineInputBorder(
+                borderSide: BorderSide(color: borderColor),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    child: Text(
-                      _groupSearchQuery.trim().isNotEmpty
-                          ? '検索結果（${matches.length}件）'
-                          : '他グループ候補（${matches.length}件）',
-                      style: TextStyle(color: secondaryText, fontSize: 12),
-                    ),
+              focusedBorder: OutlineInputBorder(
+                borderSide: BorderSide(color: widget.themeColor, width: 2),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              suffixIcon: _groupSearchQuery.isNotEmpty
+                  ? IconButton(
+                      tooltip: 'クリア',
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        _groupSearchCtrl.clear();
+                        setState(() {
+                          _groupSearchQuery = '';
+                          _isGroupSearchOpen = true;
+                        });
+                      },
+                    )
+                  : null,
+            ),
+            onChanged: (value) => setState(() {
+              _groupSearchQuery = value;
+              _isGroupSearchOpen = true;
+            }),
+          ),
+          if (_isGroupSearchOpen || _groupSearchQuery.trim().isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Material(
+              elevation: 4,
+              color: cardBackground,
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: widget.themeColor.withValues(alpha: 0.5),
                   ),
-                  const Divider(height: 1),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 220),
-                    child: matches.isEmpty
-                        ? Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Text(
-                              _groupSearchQuery.trim().isNotEmpty
-                                  ? '該当するグループが見つかりません'
-                                  : '他グループ候補がありません',
-                              style: TextStyle(color: secondaryText),
-                            ),
-                          )
-                        : Scrollbar(
-                            controller: _groupSearchScrollCtrl,
-                            thumbVisibility: true,
-                            child: ListView.separated(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      child: Text(
+                        _groupSearchQuery.trim().isNotEmpty
+                            ? '検索結果（${matches.length}件）'
+                            : '他グループ候補（${matches.length}件）',
+                        style: TextStyle(color: secondaryText, fontSize: 12),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 220),
+                      child: matches.isEmpty
+                          ? Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Text(
+                                _groupSearchQuery.trim().isNotEmpty
+                                    ? '該当するグループが見つかりません'
+                                    : '他グループ候補がありません',
+                                style: TextStyle(color: secondaryText),
+                              ),
+                            )
+                          : Scrollbar(
                               controller: _groupSearchScrollCtrl,
-                              primary: false,
-                              shrinkWrap: true,
-                              padding: EdgeInsets.zero,
-                              itemCount: matches.length,
-                              separatorBuilder: (_, __) =>
-                                  const Divider(height: 1),
-                              itemBuilder: (context, index) {
-                                final map = Map<String, dynamic>.from(
-                                  matches[index] as Map,
-                                );
-                                final id = (map['id'] is num)
-                                    ? (map['id'] as num).toInt()
-                                    : int.tryParse(map['id']?.toString() ?? '');
-                                if (id == null) return const SizedBox.shrink();
-                                final name = map['name']?.toString() ?? '';
-                                final entry = _oshiEntryForGroup(id);
-                                final canEdit =
-                                    entry?['can_edit_oshipedia'] == true;
-                                final owned = entry != null;
-                                return ListTile(
-                                  title: Text(
-                                    name,
-                                    style: TextStyle(color: primaryText),
-                                  ),
-                                  trailing: Wrap(
-                                    spacing: 4,
-                                    children: [
-                                      if (id == _currentGroupId)
+                              thumbVisibility: true,
+                              child: ListView.separated(
+                                controller: _groupSearchScrollCtrl,
+                                primary: false,
+                                shrinkWrap: true,
+                                padding: EdgeInsets.zero,
+                                itemCount: matches.length,
+                                separatorBuilder: (_, __) =>
+                                    const Divider(height: 1),
+                                itemBuilder: (context, index) {
+                                  final map = Map<String, dynamic>.from(
+                                    matches[index] as Map,
+                                  );
+                                  final id = (map['id'] is num)
+                                      ? (map['id'] as num).toInt()
+                                      : int.tryParse(
+                                          map['id']?.toString() ?? '',
+                                        );
+                                  if (id == null)
+                                    return const SizedBox.shrink();
+                                  final name = map['name']?.toString() ?? '';
+                                  final entry = _oshiEntryForGroup(id);
+                                  final canEdit =
+                                      entry?['can_edit_oshipedia'] == true;
+                                  final owned = entry != null;
+                                  return ListTile(
+                                    title: Text(
+                                      name,
+                                      style: TextStyle(color: primaryText),
+                                    ),
+                                    trailing: Wrap(
+                                      spacing: 4,
+                                      children: [
+                                        if (id == _currentGroupId)
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                              border: Border.all(
+                                                color: widget.themeColor,
+                                              ),
+                                            ),
+                                            child: Text(
+                                              '表示中',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: widget.themeColor,
+                                              ),
+                                            ),
+                                          ),
                                         Container(
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 8,
                                             vertical: 4,
                                           ),
                                           decoration: BoxDecoration(
+                                            color: canEdit
+                                                ? widget.themeColor.withValues(
+                                                    alpha: 0.18,
+                                                  )
+                                                : cardBackground,
                                             borderRadius: BorderRadius.circular(
                                               999,
                                             ),
                                             border: Border.all(
-                                              color: widget.themeColor,
+                                              color: canEdit
+                                                  ? widget.themeColor
+                                                  : borderColor,
                                             ),
                                           ),
                                           child: Text(
-                                            '表示中',
+                                            canEdit
+                                                ? '編集可'
+                                                : owned
+                                                ? '閲覧専用'
+                                                : '未登録',
                                             style: TextStyle(
                                               fontSize: 11,
-                                              color: widget.themeColor,
+                                              color: canEdit
+                                                  ? widget.themeColor
+                                                  : secondaryText,
                                             ),
                                           ),
                                         ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: canEdit
-                                              ? widget.themeColor.withValues(
-                                                  alpha: 0.18,
-                                                )
-                                              : cardBackground,
-                                          borderRadius: BorderRadius.circular(
-                                            999,
-                                          ),
-                                          border: Border.all(
-                                            color: canEdit
-                                                ? widget.themeColor
-                                                : borderColor,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          canEdit
-                                              ? '編集可'
-                                              : owned
-                                              ? '閲覧専用'
-                                              : '未登録',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            color: canEdit
-                                                ? widget.themeColor
-                                                : secondaryText,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  onTap: () {
-                                    _groupSearchFocusNode.unfocus();
-                                    _groupSearchCtrl.clear();
-                                    setState(() {
-                                      _currentGroupId = id;
-                                      _groupSearchQuery = '';
-                                      _isGroupSearchOpen = false;
-                                    });
-                                    widget.onSelectGroup?.call(id);
-                                    _load();
-                                  },
-                                );
-                              },
+                                      ],
+                                    ),
+                                    onTap: () {
+                                      _groupSearchFocusNode.unfocus();
+                                      _groupSearchCtrl.clear();
+                                      setState(() {
+                                        _currentGroupId = id;
+                                        _groupSearchQuery = '';
+                                        _isGroupSearchOpen = false;
+                                      });
+                                      widget.onSelectGroup?.call(id);
+                                      _load();
+                                    },
+                                  );
+                                },
+                              ),
                             ),
-                          ),
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
+          ],
         ],
-      ],
       ),
     );
   }
@@ -1206,6 +1428,10 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     final members = _list('members');
     final lives = _list('lives');
     final spots = _list('spots');
+    final auditIssues = _list('audit_issues')
+        .map((issue) => _text(issue))
+        .where((issue) => issue.isNotEmpty)
+        .toList();
     final groupName = _text(group['name']).isEmpty
         ? '選択中の推しグループ'
         : _text(group['name']);
@@ -1253,6 +1479,44 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
               '出典: Oshipedia（推しペディア）',
               style: TextStyle(fontSize: 12, color: secondaryText),
             ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _showSuggestionQueue,
+                icon: const Icon(Icons.inbox_outlined),
+                label: const Text('提案キュー'),
+              ),
+            ),
+            if (auditIssues.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF7ED),
+                  border: Border.all(color: const Color(0xFFF59E0B)),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '品質監査で改善候補が見つかりました',
+                      style: TextStyle(
+                        color: Color(0xFF9A3412),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    ...auditIssues.map(
+                      (issue) => Text(
+                        '• $issue',
+                        style: const TextStyle(color: Color(0xFF9A3412)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             if (!_canEditCurrentGroup) ...[
               const SizedBox(height: 8),
               Container(
@@ -1315,12 +1579,13 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                       _cell(_text(profile['agency_label'])),
                     ],
                   ),
-                  if (_text(profile['fan_name']).trim().isNotEmpty) TableRow(
-                    children: [
-                      _cell('ファンネーム', label: true),
-                      _cell(_text(profile['fan_name']).trim()),
-                    ],
-                  ),
+                  if (_text(profile['fan_name']).trim().isNotEmpty)
+                    TableRow(
+                      children: [
+                        _cell('ファンネーム', label: true),
+                        _cell(_text(profile['fan_name']).trim()),
+                      ],
+                    ),
                   TableRow(
                     children: [
                       _cell('公式URL', label: true),
