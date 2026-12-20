@@ -47,6 +47,19 @@ func memberColorName(hex string) string {
 
 var memberColorHexPattern = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 
+func normalizeMemberColorHex(raw interface{}) string {
+	color, _ := raw.(string)
+	color = strings.TrimSpace(color)
+	switch strings.ToLower(color) {
+	case "", "なし", "none", "未設定", "-":
+		return ""
+	}
+	if !memberColorHexPattern.MatchString(color) {
+		return color
+	}
+	return strings.ToUpper(color)
+}
+
 func auditOshipedia(profile gin.H, members, lives []gin.H) []gin.H {
 	issues := make([]gin.H, 0)
 	add := func(severity, targetType string, targetID interface{}, fieldName, message string) {
@@ -106,16 +119,14 @@ func auditOshipedia(profile gin.H, members, lives []gin.H) []gin.H {
 				memberSpelling[spelling] = name
 			}
 		}
-		color, _ := member["member_color_hex"].(string)
-		color = strings.TrimSpace(color)
+		color := normalizeMemberColorHex(member["member_color_hex"])
 		if color != "" && !memberColorHexPattern.MatchString(color) {
 			add("error", "member", id, "member_color_hex", "#RRGGBB形式ではありません")
 		} else if color != "" {
-			key := strings.ToUpper(color)
-			if _, exists := memberColors[key]; exists {
+			if _, exists := memberColors[color]; exists {
 				add("warning", "member", id, "member_color_hex", "同じメンバーカラーが重複しています")
 			} else {
-				memberColors[key] = true
+				memberColors[color] = true
 			}
 		}
 		birthDate := strings.TrimSpace(member["birth_date"].(string))

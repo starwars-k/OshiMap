@@ -138,6 +138,16 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   bool _validHex(String value) =>
       RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(value.trim());
 
+  String? _normalizeMemberColorHex(dynamic raw) {
+    final value = raw?.toString().trim() ?? '';
+    final unsetValues = {'', 'なし', 'none', '未設定', '-'};
+    if (unsetValues.contains(value.toLowerCase() == 'none' ? 'none' : value)) {
+      return null;
+    }
+    if (!_validHex(value)) return null;
+    return value.toUpperCase();
+  }
+
   String? _urlHint(String value) {
     final clean = _clean(value);
     return clean.isEmpty || _validHttpUrl(clean)
@@ -150,11 +160,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     return clean.isEmpty || _validIsoDate(clean)
         ? null
         : 'YYYY-MM-DD 形式で入力してください';
-  }
-
-  String? _hexHint(String value) {
-    final clean = _clean(value);
-    return clean.isEmpty || _validHex(clean) ? null : '#RRGGBB 形式で入力してください';
   }
 
   Future<void> _showCreateSuggestion([Map<String, dynamic>? initial]) async {
@@ -605,12 +610,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       ])
         TextEditingController(text: _text(member?[k])),
     ];
-    String selectedHex = _nearestPresetHex(tc[1].text);
-    if (tc[1].text.isNotEmpty) {
-      for (final preset in _fanColors) {
-        if (tc[1].text == preset['name']) selectedHex = preset['hex']!;
-      }
-    }
+    String? selectedHex = _normalizeMemberColorHex(tc[1].text);
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -637,22 +637,31 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: _fanColors.map((preset) {
-                      final selected = preset['hex'] == selectedHex;
-                      return ChoiceChip(
-                        selected: selected,
-                        avatar: CircleAvatar(
-                          radius: 10,
-                          backgroundColor: _parseColor(preset['hex']!),
-                        ),
-                        label: Text(preset['name']!),
+                    children: [
+                      ChoiceChip(
+                        selected: selectedHex == null,
+                        label: const Text('なし'),
                         onSelected: (_) =>
-                            setDialogState(() => selectedHex = preset['hex']!),
-                      );
-                    }).toList(),
+                            setDialogState(() => selectedHex = null),
+                      ),
+                      ..._fanColors.map((preset) {
+                        final selected = preset['hex'] == selectedHex;
+                        return ChoiceChip(
+                          selected: selected,
+                          avatar: CircleAvatar(
+                            radius: 10,
+                            backgroundColor: _parseColor(preset['hex']!),
+                          ),
+                          label: Text(preset['name']!),
+                          onSelected: (_) => setDialogState(
+                            () => selectedHex = preset['hex']!,
+                          ),
+                        );
+                      }),
+                    ],
                   ),
                   Text(
-                    _hexHint(selectedHex) ?? '色コード: $selectedHex',
+                    selectedHex == null ? '色なし' : '色コード: $selectedHex',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   TextField(
@@ -706,7 +715,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     if (result == true) {
       final payload = {
         'name': _clean(tc[0].text),
-        'member_color_hex': selectedHex,
+        'member_color_hex': selectedHex ?? '',
         'birth_date': tc[2].text.trim(),
         'position_role': _clean(tc[3].text),
         'profile_bio': tc[4].text.trim(),
@@ -1713,15 +1722,15 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                           ),
                           ...members.map((m) {
                             final map = _map(m);
+                            final memberColor = _normalizeMemberColorHex(
+                              map['member_color_hex'],
+                            );
                             return TableRow(
                               children: [
                                 _cell(_text(map['name'])),
                                 Padding(
                                   padding: const EdgeInsets.all(8),
-                                  child:
-                                      _text(map['member_color_hex'])
-                                          .trim()
-                                          .isEmpty
+                                  child: memberColor == null
                                       ? const Text('なし')
                                       : Row(
                                           children: [
@@ -1729,21 +1738,13 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                                               width: 18,
                                               height: 18,
                                               decoration: BoxDecoration(
-                                                color: _parseColor(
-                                                  _text(
-                                                    map['member_color_hex'],
-                                                  ),
-                                                ),
+                                                color: _parseColor(memberColor),
                                               ),
                                             ),
                                             const SizedBox(width: 6),
                                             Expanded(
                                               child: Text(
-                                                _fanColorName(
-                                                  _text(
-                                                    map['member_color_hex'],
-                                                  ),
-                                                ),
+                                                _fanColorName(memberColor),
                                               ),
                                             ),
                                           ],
@@ -1764,6 +1765,9 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   ),
                   ...members.map((m) {
                     final map = _map(m);
+                    final memberColor = _normalizeMemberColorHex(
+                      map['member_color_hex'],
+                    );
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       child: Column(
@@ -1776,7 +1780,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          if (_text(map['member_color_hex']).trim().isNotEmpty)
+                          if (memberColor != null)
                             Row(
                               children: [
                                 Container(
@@ -1784,15 +1788,11 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                                   height: 18,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    color: _parseColor(
-                                      _text(map['member_color_hex']),
-                                    ),
+                                    color: _parseColor(memberColor),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  _fanColorName(_text(map['member_color_hex'])),
-                                ),
+                                Text(_fanColorName(memberColor)),
                               ],
                             )
                           else
