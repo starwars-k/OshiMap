@@ -314,7 +314,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
   Timer? _bootstrapTimer;
   Color _themeColor = const Color(0xFFFF69B4); // デフォルト: M!LKピンク
   String _wallpaper = 'default';
-  int _oshiActivityTab = 0;
+  int _oshiActivityTab = 5;
   Map<int, bool> _activityTabVisible = {
     0: true,
     1: true,
@@ -449,7 +449,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
         _onboardingSearchController.clear();
         _maxOshiSlots = 0;
         _tabIndex = 1;
-        _oshiActivityTab = 0;
+        _oshiActivityTab = 5;
         _expenseFilterGroupId = null;
         _onboardingStartedAt = DateTime.now();
         _wallpaper = 'default';
@@ -7788,12 +7788,12 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   child: Row(
                     children: [
                       for (final entry in <int, String>{
+                        5: 'プロフィール',
                         0: 'タイムライン',
                         1: '推しごとリスト',
                         2: '出費',
                         3: '対抗チャート',
                         4: 'ライブカウンター',
-                        5: 'プロフィール',
                       }.entries)
                         if (entry.key == 5 ||
                             (_activityTabVisible[entry.key] ?? true))

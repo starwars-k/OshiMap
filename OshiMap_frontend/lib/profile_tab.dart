@@ -161,91 +161,216 @@ class OshiProfileCard extends StatelessWidget {
     }
     final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
     final muted = isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569);
-    final inner = Container(
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final key in order)
+          if (key == 'header')
+            _headerSection(show, username, groups, textColor)
+          else if (key == 'bio' && bio.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(bio, style: TextStyle(color: muted)),
+            )
+          else if (key == 'stats')
+            _statsSection(layout, textColor)
+          else if (key == 'favorite_songs' &&
+              show('show_favorite_songs') &&
+              songs.isNotEmpty)
+            _songsSection(
+              layout['song_format']?.toString() ?? 'polaroid_grid',
+              textColor,
+              muted,
+            )
+          else if (key == 'attended_lives' &&
+              show('show_attended_lives') &&
+              attendedLives.isNotEmpty)
+            _livesSection(
+              layout['live_format']?.toString() ?? 'ticket',
+              textColor,
+              muted,
+              attendedLives,
+              true,
+            )
+          else if (key == 'favorite_lives' &&
+              show('show_favorite_lives') &&
+              lives.isNotEmpty)
+            _livesSection(
+              layout['live_format']?.toString() ?? 'ticket',
+              textColor,
+              muted,
+              lives,
+              false,
+            ),
+      ],
+    );
+
+    final card = cardTheme == 'notebook'
+        ? Stack(
+            children: [
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _NotebookPaperPainter(
+                    theme: theme,
+                    isDark: isDark,
+                  ),
+                ),
+              ),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(50, 18, 18, 22),
+                child: content,
+              ),
+              Positioned(top: 0, left: 0, right: 0, child: Container(height: 6, color: theme)),
+            ],
+          )
+        : cardTheme == 'polaroid'
+        ? Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1E293B) : Colors.white,
+              borderRadius: BorderRadius.circular(4),
+              boxShadow: const [
+                BoxShadow(color: Color(0x40000000), blurRadius: 18, offset: Offset(0, 10)),
+                BoxShadow(color: Color(0x14000000), blurRadius: 4, offset: Offset(0, 2)),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF0F172A) : theme.withValues(alpha: 0.05),
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                  child: content,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 18, bottom: 12),
+                  child: Center(
+                    child: Text(
+                      username.isNotEmpty ? '@$username  •  OshiMap' : 'OshiMap',
+                      style: TextStyle(
+                        color: muted,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+        : ClipPath(
+            clipper: const _TicketClipper(),
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF111827) : Colors.white,
+                border: Border.all(
+                  color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                ),
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x22000000), blurRadius: 10, offset: Offset(0, 5)),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    height: 74,
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    color: theme,
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'LIVE PASS',
+                                style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.8),
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                'OSHI TICKET',
+                                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.white70),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Text(
+                            'No. 0001',
+                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    height: 1,
+                    width: double.infinity,
+                    child: CustomPaint(painter: const _DashedLinePainter()),
+                  ),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        content,
+                        const SizedBox(height: 12),
+                        Container(height: 1, color: muted.withValues(alpha: 0.35)),
+                        SizedBox(
+                          height: 26,
+                          width: double.infinity,
+                          child: CustomPaint(
+                            painter: _TicketBarcodePainter(color: muted),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+
+    return Container(
       width: double.infinity,
       constraints: BoxConstraints(
         maxWidth: aspect == 'story' ? 420 : 620,
         minHeight: aspect == 'story' ? 680 : 0,
       ),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF111827) : Colors.white,
-        borderRadius: BorderRadius.circular(
-          cardTheme == 'polaroid' ? 4 : (cardTheme == 'ticket' ? 12 : 18),
-        ),
-        border: cardTheme == 'ticket'
-            ? Border.all(color: theme, width: 2)
-            : (cardTheme == 'notebook'
-                  ? const Border(
-                      left: BorderSide(color: Color(0xFFE91E63), width: 4),
-                    )
-                  : null),
-        boxShadow: cardTheme == 'polaroid'
-            ? [
-                const BoxShadow(
-                  color: Color(33000000),
-                  blurRadius: 12,
-                  offset: Offset(0, 6),
-                ),
-              ]
-            : null,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final key in order)
-            if (key == 'header')
-              _headerSection(show, username, groups, textColor)
-            else if (key == 'bio' && bio.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(bio, style: TextStyle(color: muted)),
-              )
-            else if (key == 'stats')
-              _statsSection(layout, textColor)
-            else if (key == 'favorite_songs' &&
-                show('show_favorite_songs') &&
-                songs.isNotEmpty)
-              _songsSection(
-                layout['song_format']?.toString() ?? 'polaroid_grid',
-                textColor,
-                muted,
-              )
-            else if (key == 'attended_lives' &&
-                show('show_attended_lives') &&
-                attendedLives.isNotEmpty)
-              _livesSection(
-                layout['live_format']?.toString() ?? 'ticket',
-                textColor,
-                muted,
-                attendedLives,
-                true,
-              )
-            else if (key == 'favorite_lives' &&
-                show('show_favorite_lives') &&
-                lives.isNotEmpty)
-              _livesSection(
-                layout['live_format']?.toString() ?? 'ticket',
-                textColor,
-                muted,
-                lives,
-                false,
+      decoration: cardTheme == 'notebook'
+          ? BoxDecoration(
+              color: isDark ? const Color(0xFF161B26) : const Color(0xFFFFFDF5),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isDark ? const Color(0xFF2B3447) : const Color(0xFFE5DEC9),
               ),
-        ],
-      ),
-    );
-    return Container(
-      width: double.infinity,
-      constraints: BoxConstraints(maxWidth: aspect == 'story' ? 420 : 620),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [theme, theme.withValues(alpha: 0.75)],
-        ),
-        borderRadius: BorderRadius.circular(cardTheme == 'polaroid' ? 6 : 24),
-      ),
-      child: inner,
+              boxShadow: const [
+                BoxShadow(color: Color(0x1F000000), blurRadius: 12, offset: Offset(0, 4)),
+              ],
+            )
+          : null,
+      child: card,
     );
   }
 
@@ -398,7 +523,7 @@ class OshiProfileCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF1F2937) : Colors.white,
           borderRadius: BorderRadius.circular(4),
-          boxShadow: const [BoxShadow(color: Color(22000000), blurRadius: 4)],
+          boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 4)],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -564,6 +689,140 @@ class OshiProfileCard extends StatelessWidget {
   }
 }
 
+class _NotebookPaperPainter extends CustomPainter {
+  final Color theme;
+  final bool isDark;
+
+  const _NotebookPaperPainter({
+    required this.theme,
+    required this.isDark,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final linePaint = Paint()
+      ..color = isDark
+          ? const Color(0xFF263042)
+          : const Color(0xFFE7DFCB)
+      ..strokeWidth = 1;
+    for (double y = 28; y < size.height; y += 28) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), linePaint);
+    }
+
+    final marginPaint = Paint()
+      ..color = theme.withValues(alpha: isDark ? 0.5 : 0.4)
+      ..strokeWidth = 1.2;
+    canvas.drawLine(const Offset(36, 0), Offset(36, size.height), marginPaint);
+
+    final holeFill = Paint()
+      ..color = isDark ? const Color(0xFF0B1120) : const Color(0xFFF1ECE1)
+      ..style = PaintingStyle.fill;
+    final holeBorder = Paint()
+      ..color = isDark ? const Color(0xFF334155) : const Color(0xFFD6CDB7)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    for (double y = 32; y < size.height; y += 64) {
+      canvas.drawCircle(Offset(16, y), 5, holeFill);
+      canvas.drawCircle(Offset(16, y), 5, holeBorder);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _NotebookPaperPainter oldDelegate) =>
+      oldDelegate.theme != theme || oldDelegate.isDark != isDark;
+}
+
+class _DashedLinePainter extends CustomPainter {
+  const _DashedLinePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFF94A3B8)
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    const dashWidth = 6.0;
+    const dashSpace = 4.0;
+    double startX = 0;
+    while (startX < size.width) {
+      canvas.drawLine(Offset(startX, 0), Offset(startX + dashWidth, 0), paint);
+      startX += dashWidth + dashSpace;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedLinePainter oldDelegate) => false;
+}
+
+class _TicketBarcodePainter extends CustomPainter {
+  final Color color;
+
+  const _TicketBarcodePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color.withValues(alpha: 0.55)
+      ..strokeWidth = 1;
+    const widths = <double>[1, 2, 1, 3, 1, 2, 4, 1, 2, 1, 3, 1];
+    double x = 0;
+    var index = 0;
+    while (x < size.width) {
+      final width = widths[index % widths.length];
+      canvas.drawLine(Offset(x, 2), Offset(x, size.height - 2), paint..strokeWidth = width);
+      x += width + 3;
+      index++;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _TicketBarcodePainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+class _TicketClipper extends CustomClipper<Path> {
+  const _TicketClipper();
+
+  @override
+  Path getClip(Size size) {
+    const radius = 14.0;
+    const notchRadius = 12.0;
+    const stubY = 74.0;
+    final path = Path();
+    path.moveTo(radius, 0);
+    path.lineTo(size.width - radius, 0);
+    path.quadraticBezierTo(size.width, 0, size.width, radius);
+    path.lineTo(size.width, stubY - notchRadius);
+    path.arcToPoint(
+      Offset(size.width, stubY + notchRadius),
+      radius: const Radius.circular(notchRadius),
+      clockwise: false,
+    );
+    path.lineTo(size.width, size.height - radius);
+    path.quadraticBezierTo(
+      size.width,
+      size.height,
+      size.width - radius,
+      size.height,
+    );
+    path.lineTo(radius, size.height);
+    path.quadraticBezierTo(0, size.height, 0, size.height - radius);
+    path.lineTo(0, stubY + notchRadius);
+    path.arcToPoint(
+      Offset(0, stubY - notchRadius),
+      radius: const Radius.circular(notchRadius),
+      clockwise: false,
+    );
+    path.lineTo(0, radius);
+    path.quadraticBezierTo(0, 0, radius, 0);
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant _TicketClipper oldClipper) => false;
+}
+
 class _ProfileTabState extends State<ProfileTab> {
   final GlobalKey _cardKey = GlobalKey();
   Map<String, bool> _config = _defaultConfig();
@@ -679,6 +938,18 @@ class _ProfileTabState extends State<ProfileTab> {
         _attendedLives = saved['attended_lives'] is List
             ? List<dynamic>.from(saved['attended_lives'] as List)
             : _attendedLives;
+        if (saved['display_config'] is Map) {
+          final raw = saved['display_config'] as Map;
+          _config = _defaultConfig();
+          for (final key in _config.keys) {
+            if (raw[key] is bool) _config[key] = raw[key] as bool;
+          }
+        }
+        if (saved['layout_options'] is Map) {
+          _layoutOptions = Map<String, dynamic>.from(
+            saved['layout_options'] as Map,
+          );
+        }
       });
       ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context)
@@ -1036,15 +1307,6 @@ class _ProfileTabState extends State<ProfileTab> {
               ListTile(
                 leading: const Icon(Icons.favorite),
                 title: const Text('推し設定'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  widget.onOpenOshiSettings?.call();
-                },
-              ),
-            if (_config['show_oshi_days'] ?? true)
-              ListTile(
-                leading: const Icon(Icons.calendar_month),
-                title: const Text('推し歴設定'),
                 onTap: () {
                   Navigator.pop(ctx);
                   widget.onOpenOshiSettings?.call();
@@ -1759,3 +2021,4 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     );
   }
 }
+
