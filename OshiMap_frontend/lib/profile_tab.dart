@@ -102,6 +102,233 @@ class ProfileTab extends StatefulWidget {
   State<ProfileTab> createState() => _ProfileTabState();
 }
 
+class _AddFavoriteSongPage extends StatefulWidget {
+  final ApiClient api;
+  final List<dynamic> initialSongs;
+  final List<dynamic> candidates;
+
+  const _AddFavoriteSongPage({
+    required this.api,
+    required this.initialSongs,
+    required this.candidates,
+  });
+
+  @override
+  State<_AddFavoriteSongPage> createState() => _AddFavoriteSongPageState();
+}
+
+class _AddFavoriteSongPageState extends State<_AddFavoriteSongPage> {
+  final _queryController = TextEditingController();
+  late final List<dynamic> _selected = widget.initialSongs
+      .map((song) => Map<String, dynamic>.from(song as Map))
+      .toList();
+  List<dynamic> _results = [];
+  Timer? _debounce;
+  int _requestSeq = 0;
+  bool _searching = false;
+  String _lastQuery = '';
+  String? _searchError;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _queryController.dispose();
+    super.dispose();
+  }
+
+  String _trackId(Map<String, dynamic> song) =>
+      song['track_id']?.toString() ?? '';
+
+  bool _isSelected(Map<String, dynamic> song) {
+    final id = _trackId(song);
+    return _selected.any(
+      (item) => _trackId(Map<String, dynamic>.from(item as Map)) == id,
+    );
+  }
+
+  void _toggleSong(Map<String, dynamic> song) {
+    final id = _trackId(song);
+    setState(() {
+      if (_isSelected(song)) {
+        _selected.removeWhere(
+          (item) => _trackId(Map<String, dynamic>.from(item as Map)) == id,
+        );
+      } else if (_selected.length < 20) {
+        _selected.add(song);
+      }
+    });
+  }
+
+  void _finish() {
+    Navigator.pop(context, List<dynamic>.from(_selected));
+  }
+
+  Future<void> _runSearch(String raw, {bool immediate = false}) async {
+    _debounce?.cancel();
+    final query = raw.trim();
+    if (query.isEmpty) {
+      _requestSeq++;
+      setState(() {
+        _results = [];
+        _lastQuery = '';
+        _searchError = null;
+        _searching = false;
+      });
+      return;
+    }
+
+    Future<void> search() async {
+      final request = ++_requestSeq;
+      setState(() {
+        _lastQuery = query;
+        _searching = true;
+        _searchError = null;
+      });
+      try {
+        final results = await widget.api.searchMusic(query);
+        if (!mounted || request != _requestSeq) return;
+        setState(() {
+          _results = results;
+          _searching = false;
+        });
+      } catch (_) {
+        if (!mounted || request != _requestSeq) return;
+        setState(() {
+          _results = [];
+          _searching = false;
+          _searchError = '楽曲の検索に失敗しました';
+        });
+      }
+    }
+
+    if (immediate) {
+      await search();
+    } else {
+      _debounce = Timer(const Duration(milliseconds: 250), search);
+    }
+  }
+
+  Widget _songTile(dynamic raw) {
+    final song = Map<String, dynamic>.from(raw as Map);
+    final selected = _isSelected(song);
+    final artworkUrl = song['artwork_url']?.toString() ?? '';
+    return ListTile(
+      leading: artworkUrl.isNotEmpty
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: Image.network(
+                artworkUrl,
+                width: 48,
+                height: 48,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Icon(Icons.music_note),
+                ),
+              ),
+            )
+          : const SizedBox(width: 48, height: 48, child: Icon(Icons.music_note)),
+      title: Text(song['title']?.toString() ?? ''),
+      subtitle: Text(song['artist']?.toString() ?? ''),
+      trailing: FilledButton.tonalIcon(
+        onPressed: !selected && _selected.length >= 20
+            ? null
+            : () => _toggleSong(song),
+        icon: Icon(selected ? Icons.check : Icons.add),
+        label: Text(selected ? '追加済み' : '追加'),
+      ),
+      onTap: !selected && _selected.length >= 20
+          ? null
+          : () => _toggleSong(song),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope<List<dynamic>>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _finish();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('好きな楽曲を追加'),
+          actions: [
+            TextButton(onPressed: _finish, child: Text('保存 (${_selected.length}/20)')),
+          ],
+        ),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: TextField(
+                controller: _queryController,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: '曲名・アーティスト名で検索',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _queryController.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'クリア',
+                          icon: const Icon(Icons.clear),
+                          onPressed: () {
+                            _queryController.clear();
+                            _runSearch('', immediate: true);
+                          },
+                        ),
+                  border: const OutlineInputBorder(),
+                ),
+                onChanged: _runSearch,
+                onSubmitted: (value) => _runSearch(value, immediate: true),
+              ),
+            ),
+            if (_searching) const LinearProgressIndicator(),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: 24),
+                children: [
+                  if (_lastQuery.isNotEmpty) ...[
+                    const ListTile(
+                      title: Text(
+                        '検索結果',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    if (_searchError != null)
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(_searchError!),
+                      )
+                    else if (!_searching && _results.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text('「$_lastQuery」に一致する楽曲が見つかりません'),
+                      )
+                    else
+                      ..._results.map(_songTile),
+                    const Divider(),
+                  ],
+                  if (widget.candidates.isNotEmpty) ...[
+                    const ListTile(
+                      title: Text(
+                        '推しグループの楽曲候補',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    ...widget.candidates.map(_songTile),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class OshiProfileCard extends StatelessWidget {
   final Color theme;
   final bool isDark;
@@ -416,7 +643,7 @@ class OshiProfileCard extends StatelessWidget {
   Widget _statsSection(Map<String, dynamic> layout, Color textColor) {
     final stamp = layout['stat_format']?.toString() == 'stamp';
     final stats = <Widget>[
-      if (show('show_visited_count')) Text('訪問 $visited'),
+      if (show('show_visited_count')) Text('投稿 $visited'),
       if (show('show_want_count')) Text('行きたい $wants'),
       if (show('show_live_count')) Text('ライブ $liveCount'),
       if (show('show_oshi_days')) Text('推し歴 ${oshiDays}日'),
@@ -1100,7 +1327,7 @@ class _ProfileTabState extends State<ProfileTab> {
       'show_username': 'ユーザー名',
       'show_groups': '推しグループ',
       'show_members': '推しメンバー',
-      'show_visited_count': '訪問済みスポット',
+      'show_visited_count': '投稿数',
       'show_want_count': '行きたいスポット',
       'show_live_count': 'ライブ数',
       'show_attended_lives': '参加したライブ一覧',
@@ -1302,16 +1529,6 @@ class _ProfileTabState extends State<ProfileTab> {
                   widget.onOpenProfileEdit?.call();
                 },
               ),
-            if ((_config['show_groups'] ?? true) ||
-                (_config['show_members'] ?? true))
-              ListTile(
-                leading: const Icon(Icons.favorite),
-                title: const Text('推し設定'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  widget.onOpenOshiSettings?.call();
-                },
-              ),
             ListTile(
               leading: const Icon(Icons.map),
               title: const Text('聖地マップ'),
@@ -1355,247 +1572,20 @@ class _ProfileTabState extends State<ProfileTab> {
   }
 
   Future<void> _showSongDialog() async {
-    final queryController = TextEditingController();
-    final draftSongs = _songs
-        .map((e) => Map<String, dynamic>.from(e as Map))
-        .toList();
-    List<dynamic> results = [];
-    Timer? debounce;
-    int requestSeq = 0;
-    bool searching = false;
-    String lastQuery = '';
-    String? searchError;
-    bool dialogOpen = true;
-
-    Future<void> runSearch(
-      String raw,
-      StateSetter setDialogState, {
-      bool immediate = false,
-    }) async {
-      debounce?.cancel();
-      final q = raw.trim();
-      if (q.isEmpty) {
-        requestSeq++;
-        lastQuery = '';
-        results = [];
-        searching = false;
-        searchError = null;
-        if (dialogOpen) setDialogState(() {});
-        return;
-      }
-
-      void fire() {
-        Future<void>(() async {
-          final seq = ++requestSeq;
-          lastQuery = q;
-          searching = true;
-          searchError = null;
-          if (dialogOpen) setDialogState(() {});
-          try {
-            final fetched = await widget.api.searchMusic(q);
-            if (!dialogOpen || seq != requestSeq) return;
-            results = fetched;
-            searching = false;
-            setDialogState(() {});
-          } catch (_) {
-            if (!dialogOpen || seq != requestSeq) return;
-            results = [];
-            searching = false;
-            searchError = '楽曲の検索に失敗しました';
-            setDialogState(() {});
-          }
-        });
-      }
-
-      if (immediate) {
-        fire();
-      } else {
-        debounce = Timer(const Duration(milliseconds: 250), fire);
-      }
-    }
-
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('好きな楽曲を追加'),
-          content: SizedBox(
-            width: 500,
-            height: 480,
-            child: Column(
-              children: [
-                TextField(
-                  controller: queryController,
-                  decoration: InputDecoration(
-                    hintText: '曲名・アーティスト名で検索（1文字から候補表示）',
-                    suffixIcon: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (queryController.text.isNotEmpty)
-                          IconButton(
-                            tooltip: 'クリア',
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              queryController.clear();
-                              runSearch('', setDialogState, immediate: true);
-                            },
-                          ),
-                        IconButton(
-                          tooltip: '検索',
-                          icon: const Icon(Icons.search),
-                          onPressed: () => runSearch(
-                            queryController.text,
-                            setDialogState,
-                            immediate: true,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  onChanged: (q) => runSearch(q, setDialogState),
-                  onSubmitted: (q) =>
-                      runSearch(q, setDialogState, immediate: true),
-                ),
-                Expanded(
-                  child: ListView(
-                    children: [
-                      if (searching)
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 8),
-                          child: LinearProgressIndicator(),
-                        ),
-                      if (lastQuery.isNotEmpty) ...[
-                        const Padding(
-                          padding: EdgeInsets.only(top: 8, bottom: 4),
-                          child: Text(
-                            '検索結果',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                        if (searchError != null)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Text(searchError!),
-                          )
-                        else if (!searching && results.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Text('「$lastQuery」に一致する楽曲が見つかりません'),
-                          )
-                        else
-                          ...results.map((raw) {
-                            final song = Map<String, dynamic>.from(raw as Map);
-                            final id = song['track_id']?.toString() ?? '';
-                            final exists = draftSongs.any(
-                              (raw) =>
-                                  Map<String, dynamic>.from(
-                                    raw as Map,
-                                  )['track_id'].toString() ==
-                                  id,
-                            );
-                            final artworkUrl =
-                                song['artwork_url']?.toString() ?? '';
-                            return ListTile(
-                              leading: artworkUrl.isNotEmpty
-                                  ? Image.network(
-                                      artworkUrl,
-                                      width: 48,
-                                      height: 48,
-                                      errorBuilder: (_, __, ___) =>
-                                          const Icon(Icons.music_note),
-                                    )
-                                  : null,
-                              title: Text(song['title']?.toString() ?? ''),
-                              subtitle: Text(song['artist']?.toString() ?? ''),
-                              trailing: IconButton(
-                                icon: Icon(
-                                  exists
-                                      ? Icons.remove_circle
-                                      : Icons.add_circle,
-                                ),
-                                onPressed: () {
-                                  if (exists) {
-                                    draftSongs.removeWhere(
-                                      (raw) =>
-                                          Map<String, dynamic>.from(
-                                            raw as Map,
-                                          )['track_id'].toString() ==
-                                          id,
-                                    );
-                                  } else if (draftSongs.length < 20) {
-                                    draftSongs.add(song);
-                                  }
-                                  setDialogState(() {});
-                                },
-                              ),
-                            );
-                          }),
-                      ],
-                      if (_songCandidates.isNotEmpty)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 8, bottom: 4),
-                          child: Text(
-                            '推しグループの候補',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ..._songCandidates.map((raw) {
-                        final song = Map<String, dynamic>.from(raw as Map);
-                        final id = song['track_id']?.toString() ?? '';
-                        final exists = draftSongs.any(
-                          (item) =>
-                              Map<String, dynamic>.from(
-                                item as Map,
-                              )['track_id'].toString() ==
-                              id,
-                        );
-                        return CheckboxListTile(
-                          value: exists,
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(song['title']?.toString() ?? ''),
-                          subtitle: Text(song['artist']?.toString() ?? ''),
-                          onChanged: (_) {
-                            if (exists) {
-                              draftSongs.removeWhere(
-                                (item) =>
-                                    Map<String, dynamic>.from(
-                                      item as Map,
-                                    )['track_id'].toString() ==
-                                    id,
-                              );
-                            } else if (draftSongs.length < 20) {
-                              draftSongs.add(song);
-                            }
-                            setDialogState(() {});
-                          },
-                        );
-                      }),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('キャンセル'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                Navigator.pop(ctx);
-                setState(() => _songs = draftSongs);
-                await _save();
-              },
-              child: const Text('保存'),
-            ),
-          ],
+    final selected = await Navigator.push<List<dynamic>>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _AddFavoriteSongPage(
+          api: widget.api,
+          initialSongs: _songs,
+          candidates: _songCandidates,
         ),
       ),
     );
-    dialogOpen = false;
-    debounce?.cancel();
-    queryController.dispose();
+    if (selected != null) {
+      setState(() => _songs = selected);
+      await _save();
+    }
   }
 
   Future<void> _showAttendedLiveDialog() async {

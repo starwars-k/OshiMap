@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -22,6 +23,39 @@ Color hexToColor(String hex) {
   if (hex.length == 6 || hex.length == 7) buffer.write('ff');
   buffer.write(hex.replaceFirst('#', ''));
   return Color(int.parse(buffer.toString(), radix: 16));
+}
+
+class _ExpenseDonutPainter extends CustomPainter {
+  final List<int> values;
+  final List<Color> colors;
+
+  const _ExpenseDonutPainter({required this.values, required this.colors});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final total = values.fold<int>(0, (sum, value) => sum + value);
+    if (total == 0) return;
+    final radius = math.min(size.width, size.height) / 2;
+    final center = Offset(size.width / 2, size.height / 2);
+    final rect = Rect.fromCircle(center: center, radius: radius - 12);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 28
+      ..strokeCap = StrokeCap.butt;
+    double startAngle = -math.pi / 2;
+    for (var index = 0; index < values.length; index++) {
+      final sweep = values[index] / total * math.pi * 2;
+      if (sweep <= 0) continue;
+      paint.color = colors[index % colors.length];
+      canvas.drawArc(rect, startAngle, sweep, false, paint);
+      startAngle += sweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ExpenseDonutPainter oldDelegate) {
+    return oldDelegate.values != values || oldDelegate.colors != colors;
+  }
 }
 
 class OshiGroupCarousel extends StatelessWidget {
@@ -2151,31 +2185,63 @@ class _OshiMapAppState extends State<OshiMapApp> {
           ],
           onChanged: (value) => setState(() => _expenseFilterGroupId = value),
         ),
-        const Text('カテゴリー別割合バー', style: TextStyle(fontWeight: FontWeight.bold)),
+        const Text('カテゴリー別割合', style: TextStyle(fontWeight: FontWeight.bold)),
         if (total > 0)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
             child: SizedBox(
-              height: 18,
-              child: Row(
-                children: _expenseCategories.asMap().entries.map((entry) {
-                  final amount = categoryTotals[entry.value] ?? 0;
-                  if (amount == 0) return const SizedBox.shrink();
-                  return Expanded(
-                    flex: amount,
-                    child: Container(color: _expenseCategoryColors[entry.key]),
-                  );
-                }).toList(),
+              height: 190,
+              child: CustomPaint(
+                painter: _ExpenseDonutPainter(
+                  values: _expenseCategories
+                      .map((category) => categoryTotals[category] ?? 0)
+                      .toList(),
+                  colors: _expenseCategoryColors,
+                ),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('合計', style: TextStyle(fontSize: 12)),
+                      Text(
+                        '¥$total',
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
-        Wrap(
+        Column(
           children: _expenseCategories.asMap().entries.map((entry) {
             final amount = categoryTotals[entry.value] ?? 0;
             final percent = total == 0 ? 0 : (amount * 100 / total).round();
             return Padding(
-              padding: const EdgeInsets.all(4),
-              child: Text('${entry.value} ¥$amount ($percent%)'),
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: _expenseCategoryColors[entry.key],
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(entry.value)),
+                  Text(
+                    '¥$amount',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(width: 12),
+                  SizedBox(width: 42, child: Text('$percent%')),
+                ],
+              ),
             );
           }).toList(),
         ),
@@ -2184,7 +2250,7 @@ class _OshiMapAppState extends State<OshiMapApp> {
           child: FilledButton.icon(
             onPressed: _showExpenseDialog,
             icon: const Icon(Icons.add),
-            label: const Text('+ 出費を記録'),
+            label: const Text('出費を記録'),
           ),
         ),
         ...filtered.map((expense) {
@@ -3664,7 +3730,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   List<dynamic> _officialSpots = [];
   String _mapFilter = 'ALL';
   String _wallpaper = 'default';
-  int _oshiActivityTab = 0;
+  int _oshiActivityTab = 5;
   Map<int, bool> _activityTabVisible = {
     0: true,
     1: true,
@@ -4442,10 +4508,31 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         rankings.sort((a, b) {
           final ac = ((a['fan_count'] as num?)?.toInt());
           final bc = ((b['fan_count'] as num?)?.toInt());
-          if (ac != null && bc != null) return bc.compareTo(ac);
+          if (ac != null && bc != null) {
+            final countOrder = bc.compareTo(ac);
+            if (countOrder != 0) return countOrder;
+          } else {
           final ar = ((a['ratio'] as num?)?.toDouble() ?? 0);
           final br = ((b['ratio'] as num?)?.toDouble() ?? 0);
-          return br.compareTo(ar);
+          final ratioOrder = br.compareTo(ar);
+          if (ratioOrder != 0) return ratioOrder;
+          }
+          bool owned(JsonMap item) {
+            final id =
+                (item['group_id'] as num?)?.toInt() ??
+                (item['id'] as num?)?.toInt();
+            final name = item['group_name']?.toString();
+            return _userOshis.any(
+              (oshi) =>
+                  (oshi['group_id'] as num?)?.toInt() == id ||
+                  name != null && oshi['group_name']?.toString() == name,
+            );
+          }
+          return owned(a) == owned(b)
+              ? 0
+              : owned(a)
+              ? -1
+              : 1;
         });
         num lastValue = -1;
         int rank = 0;
@@ -5973,6 +6060,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                       .toList(),
                   onChanged: (value) => setDialogState(() => groupId = value!),
                 ),
+                const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
                   initialValue: category,
                   decoration: const InputDecoration(labelText: 'カテゴリー'),
@@ -5984,15 +6072,18 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                       .toList(),
                   onChanged: (value) => setDialogState(() => category = value!),
                 ),
+                const SizedBox(height: 14),
                 TextField(
                   controller: titleCtrl,
                   decoration: const InputDecoration(labelText: 'タイトル'),
                 ),
+                const SizedBox(height: 14),
                 TextField(
                   controller: amountCtrl,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(labelText: '金額'),
                 ),
+                const SizedBox(height: 14),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(spentDate.toIso8601String().split('T').first),
@@ -6007,6 +6098,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                     if (date != null) setDialogState(() => spentDate = date);
                   },
                 ),
+                const SizedBox(height: 14),
                 TextField(
                   controller: memoCtrl,
                   decoration: const InputDecoration(labelText: 'メモ（任意)'),
@@ -6675,16 +6767,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Ink(
-                  decoration: BoxDecoration(
-                    color: widget.themeColor,
-                    shape: BoxShape.circle,
-                  ),
-                  child: IconButton(
-                    tooltip: '追加',
-                    onPressed: _showTodoDialog,
-                    icon: const Icon(Icons.add, color: Colors.white),
-                  ),
+                OutlinedButton.icon(
+                  onPressed: _showTodoDialog,
+                  icon: const Icon(Icons.add),
+                  label: const Text('推しごとを追加'),
                 ),
               ],
             ),
@@ -7182,6 +7268,31 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         .map((o) => (o['group_id'] as num?)?.toInt())
         .whereType<int>()
         .toSet();
+    final myGroupNames = _userOshis
+        .map((o) => o['group_name']?.toString())
+        .whereType<String>()
+        .toSet();
+    bool isOwned(JsonMap item) {
+      final groupId =
+          (item['group_id'] as num?)?.toInt() ??
+          (item['id'] as num?)?.toInt();
+      return groupId != null && myGroupIds.contains(groupId) ||
+          myGroupNames.contains(item['group_name']?.toString());
+    }
+
+    rankings.sort((a, b) {
+      final aCount = (a['fan_count'] as num?)?.toInt();
+      final bCount = (b['fan_count'] as num?)?.toInt();
+      final aScore = aCount ?? (a['ratio'] as num?)?.toDouble() ?? 0;
+      final bScore = bCount ?? (b['ratio'] as num?)?.toDouble() ?? 0;
+      final scoreOrder = bScore.compareTo(aScore);
+      if (scoreOrder != 0) return scoreOrder;
+      return isOwned(a) == isOwned(b)
+          ? 0
+          : isOwned(a)
+          ? -1
+          : 1;
+    });
 
     final cards = <Widget>[
       const Text(
@@ -7614,6 +7725,83 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     placeController.dispose();
   }
 
+  Future<void> _showTimelineEditDialog(Map<String, dynamic> pin) async {
+    final placeController = TextEditingController(
+      text: pin['place_name']?.toString() ?? '',
+    );
+    final memoController = TextEditingController(
+      text: pin['memo']?.toString() ?? '',
+    );
+    String visibility = pin['visibility']?.toString() ?? 'PUBLIC';
+    bool saving = false;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('投稿を編集'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: placeController,
+                  decoration: const InputDecoration(labelText: '場所名'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: memoController,
+                  decoration: const InputDecoration(labelText: '本文'),
+                  minLines: 2,
+                  maxLines: 5,
+                ),
+                const SizedBox(height: 14),
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'PUBLIC', label: Text('全体へ共有')),
+                    ButtonSegment(value: 'PRIVATE', label: Text('自身のみ')),
+                  ],
+                  selected: {visibility},
+                  onSelectionChanged: saving
+                      ? null
+                      : (values) =>
+                          setDialogState(() => visibility = values.first),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(ctx),
+              child: const Text('キャンセル'),
+            ),
+            FilledButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      setDialogState(() => saving = true);
+                      try {
+                        await widget.api.updatePin(
+                          pinId: (pin['id'] as num).toInt(),
+                          title: placeController.text.trim(),
+                          placeName: placeController.text.trim(),
+                          memo: memoController.text.trim(),
+                          status: pin['status']?.toString() ?? 'VISITED',
+                          visibility: visibility,
+                        );
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        await _loadPinsAndRankings();
+                      } finally {
+                        if (ctx.mounted) setDialogState(() => saving = false);
+                      }
+                    },
+              child: const Text('保存'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildTimelineTab() {
     final timelinePins = _pins.where((pin) {
       if (_activeGroupId == null) return false;
@@ -7679,6 +7867,15 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         final pin = timelinePins[index] as Map<String, dynamic>;
         final photos = (pin['photos'] as List?)?.map((e) => e.toString()).toList() ?? <String>[];
         final visited = pin['status'] == 'VISITED';
+        final createdAt = DateTime.tryParse(
+          pin['created_at']?.toString() ?? '',
+        )?.toLocal();
+        final createdAtLabel = createdAt == null
+            ? ''
+            : '${createdAt.year.toString().padLeft(4, '0')}/${createdAt.month.toString().padLeft(2, '0')}/${createdAt.day.toString().padLeft(2, '0')} ${createdAt.hour.toString().padLeft(2, '0')}:${createdAt.minute.toString().padLeft(2, '0')}';
+        final isPrivate = pin['visibility'] == 'PRIVATE';
+        final isOwnPost =
+            _currentUserId != null && pin['user_id'] == _currentUserId;
         final myReaction = pin['my_reaction']?.toString() ?? '';
         final reactionCounts = pin['reaction_counts'] is Map ? Map<String, dynamic>.from(pin['reaction_counts'] as Map) : <String, dynamic>{};
         return Container(
@@ -7689,12 +7886,46 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
             Row(children: [
               CircleAvatar(backgroundColor: widget.themeColor.withValues(alpha: 0.16), child: Text((pin['username']?.toString().isNotEmpty == true ? pin['username'].toString()[0] : 'U'), style: TextStyle(color: widget.themeColor, fontWeight: FontWeight.bold))),
               const SizedBox(width: 10),
-              Expanded(child: Text(pin['username']?.toString() ?? 'ユーザー', style: const TextStyle(fontWeight: FontWeight.bold))),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      pin['username']?.toString() ?? 'ユーザー',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    if (createdAtLabel.isNotEmpty)
+                      Text(
+                        createdAtLabel,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                decoration: BoxDecoration(
+                  color: widget.themeColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  pin['latitude'] == null || pin['longitude'] == null
+                      ? '推し活記録'
+                      : '聖地ピン',
+                  style: TextStyle(fontSize: 11, color: widget.themeColor),
+                ),
+              ),
               if (pin['latitude'] != null && pin['longitude'] != null)
                 Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: (visited ? widget.themeColor : Colors.amber).withValues(alpha: 0.16), borderRadius: BorderRadius.circular(20)), child: Text(visited ? '訪問済み' : '行きたい', style: TextStyle(fontSize: 11, color: visited ? widget.themeColor : Colors.brown))),
               if (pin['visibility'] == 'PRIVATE')
                 Container(margin: const EdgeInsets.only(left: 6), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(20)), child: const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.lock_outline, size: 12), SizedBox(width: 3), Text('自身のみ', style: TextStyle(fontSize: 11))])),
-              if (_currentUserId != null && pin['user_id'] == _currentUserId) IconButton(tooltip: '削除', icon: const Icon(Icons.delete_outline), onPressed: () => _deletePinWithUndo(pin)),
+              if (isOwnPost)
+                IconButton(
+                  tooltip: '編集',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => _showTimelineEditDialog(pin),
+                ),
+              if (isOwnPost) IconButton(tooltip: '削除', icon: const Icon(Icons.delete_outline), onPressed: () => _deletePinWithUndo(pin)),
             ]),
             const SizedBox(height: 10),
             if (photos.isNotEmpty)
@@ -7710,8 +7941,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               Row(children: [const Icon(Icons.place, size: 17), const SizedBox(width: 4), Expanded(child: Text(pin['place_name']?.toString() ?? pin['title']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.bold)))]),
             if ((pin['memo']?.toString() ?? '').isNotEmpty) ...[const SizedBox(height: 6), Text(pin['memo'].toString(), style: const TextStyle(height: 1.45))],
             const SizedBox(height: 10),
-                Row(
-                  children: [
+            Row(
+              children: [
+                if (!isPrivate) ...[
                     for (final entry in const {'like':'❤️','clap':'👏','sparkle':'✨','cry':'😭','party':'🎉'}.entries)
                       _ReactionPill(
                         emoji: entry.value,
@@ -7749,6 +7981,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                           }
                         },
                       ),
+                ],
                     const Spacer(),
                     if (pin['latitude'] != null && pin['longitude'] != null)
                       TextButton(
@@ -9165,7 +9398,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                     _oshipediaGroupId = null;
                   }
                   if (idx == 0) {
-                    _oshiActivityTab = 0;
+                    _oshiActivityTab = 5;
                   }
                   if (idx != 1) {
                     _placeSearchController.clear();
