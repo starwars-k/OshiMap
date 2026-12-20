@@ -647,6 +647,7 @@ class ApiClient {
   Future<void> updatePin({
     required int pinId,
     required String title,
+    String? placeName,
     required String memo,
     required String status,
     String visibility = 'PUBLIC',
@@ -656,6 +657,7 @@ class ApiClient {
       headers: await _headers(auth: true),
       body: jsonEncode({
         'title': title,
+        if (placeName != null) 'place_name': placeName,
         'memo': memo,
         'status': status,
         'visibility': visibility,
