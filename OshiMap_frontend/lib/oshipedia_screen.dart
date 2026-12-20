@@ -1315,10 +1315,10 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                       _cell(_text(profile['agency_label'])),
                     ],
                   ),
-                  TableRow(
+                  if (_text(profile['fan_name']).trim().isNotEmpty) TableRow(
                     children: [
                       _cell('ファンネーム', label: true),
-                      _cell(_text(profile['fan_name'])),
+                      _cell(_text(profile['fan_name']).trim()),
                     ],
                   ),
                   TableRow(

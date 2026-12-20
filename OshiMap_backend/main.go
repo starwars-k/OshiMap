@@ -138,62 +138,66 @@ func main() {
 		log.Printf("Skipping unique oshi group name index because legacy duplicate names exist")
 	}
 	seedGroups := []struct {
-		name     string
-		category string
+		name        string
+		category    string
+		formedYear  string
+		agency      string
+		fanName     string
+		officialURL string
 	}{
-		{"FRUITS ZIPPER", "idol"},
-		{"CANDY TUNE", "idol"},
-		{"SWEET STEADY", "idol"},
-		{"CUTIE STREET", "idol"},
-		{"SixTONES", "idol"},
-		{"なにわ男子", "idol"},
-		{"King & Prince", "idol"},
-		{"timelesz", "idol"},
-		{"Hey! Say! JUMP", "idol"},
-		{"WEST.", "idol"},
-		{"Travis Japan", "idol"},
-		{"Aぇ! group", "idol"},
-		{"嵐", "idol"},
-		{"M!LK", "idol"},
-		{"超特急", "idol"},
-		{"DISH//", "band"},
-		{"SUPER★DRAGON", "idol"},
-		{"さくらしめじ", "idol"},
-		{"ONE N' ONLY", "idol"},
-		{"原因は自分にある。", "idol"},
-		{"BUDDiiS", "idol"},
-		{"ICEx", "idol"},
-		{"Lienel", "idol"},
-		{"Mrs. GREEN APPLE", "band"},
-		{"RADWIMPS", "band"},
-		{"SEKAI NO OWARI", "band"},
-		{"Official髭男dism", "band"},
-		{"King Gnu", "band"},
-		{"back number", "band"},
-		{"YOASOBI", "band"},
-		{"BUMP OF CHICKEN", "band"},
-		{"ONE OK ROCK", "band"},
-		{"米津玄師", "artist"},
-		{"Ado", "artist"},
-		{"あいみょん", "artist"},
-		{"Vaundy", "artist"},
-		{"藤井風", "artist"},
-		{"優里", "artist"},
-		{"乃木坂46", "idol"},
-		{"櫻坂46", "idol"},
-		{"日向坂46", "idol"},
-		{"NiziU", "idol"},
-		{"Snow Man", "idol"},
-		{"Aimer", "artist"},
-		{"Creepy Nuts", "artist"},
-		{"ずっと真夜中でいいのに。", "artist"},
-		{"ヨルシカ", "band"},
-		{"サザンオールスターズ", "band"},
-		{"スピッツ", "band"},
-		{"Perfume", "idol"},
-		{"TWICE", "idol"},
-		{"IVE", "idol"},
-		{"LE SSERAFIM", "idol"},
+		{"FRUITS ZIPPER", "idol", "2022", "KAWAII LAB.", "ふるっぱー", "https://fruitszipper.asobisystem.com/"},
+		{"CANDY TUNE", "idol", "2023", "KAWAII LAB.", "", "https://candytune.asobisystem.com/"},
+		{"SWEET STEADY", "idol", "2024", "KAWAII LAB.", "すいすて", "https://sweetsteady.asobisystem.com/"},
+		{"CUTIE STREET", "idol", "2024", "KAWAII LAB.", "きゅーてす", "https://cutiestreet.asobisystem.com/"},
+		{"SixTONES", "idol", "2015", "STARTO ENTERTAINMENT", "", "https://sixtones.jp/"},
+		{"なにわ男子", "idol", "2018", "STARTO ENTERTAINMENT", "", "https://www.naniwadanshi.com/"},
+		{"King & Prince", "idol", "2018", "STARTO ENTERTAINMENT", "ティアラ", "https://www.kingandprince5.com/"},
+		{"timelesz", "idol", "2015", "STARTO ENTERTAINMENT", "", "https://ovtp.jp/"},
+		{"Hey! Say! JUMP", "idol", "2007", "STARTO ENTERTAINMENT", "", "https://www.j-storm.co.jp/hey-say-jump/"},
+		{"WEST.", "idol", "2014", "STARTO ENTERTAINMENT", "", "https://www.j-storm.co.jp/west/"},
+		{"Travis Japan", "idol", "2012", "STARTO ENTERTAINMENT", "", "https://travisjapan.com/"},
+		{"Aぇ! group", "idol", "2019", "STARTO ENTERTAINMENT", "", "https://www.aegroup.jp/"},
+		{"嵐", "idol", "1999", "STARTO ENTERTAINMENT", "", "https://www.j-storm.co.jp/arashi/"},
+		{"M!LK", "idol", "2014", "EBiDAN / スターダストプロモーション", "", "https://sd-milk.com/"},
+		{"超特急", "idol", "2011", "EBiDAN / スターダストプロモーション", "8号車", "https://bullettrain.jp/"},
+		{"DISH//", "band", "2011", "EBiDAN / スターダストプロモーション", "皿組", "https://dish-web.com/"},
+		{"SUPER★DRAGON", "idol", "2015", "EBiDAN / スターダストプロモーション", "BLUE", "https://super-dragon.jp/"},
+		{"さくらしめじ", "idol", "2014", "EBiDAN / スターダストプロモーション", "", "https://sakurashimeji.com/"},
+		{"ONE N' ONLY", "idol", "2018", "SDR", "SWAG", "https://one-n-only.jp/"},
+		{"原因は自分にある。", "idol", "2018", "SDR", "観測者", "https://genjibu.jp/"},
+		{"BUDDiiS", "idol", "2020", "SDR", "バディ", "https://buddiis.com/"},
+		{"ICEx", "idol", "2023", "SDR", "COOLer", "https://icex.jp/"},
+		{"Lienel", "idol", "2023", "SDR", "リコレ", "https://lienel.jp/"},
+		{"Mrs. GREEN APPLE", "band", "2013", "EMI Records / ユニバーサル ミュージック", "", "https://mrsgreenapple.com/"},
+		{"RADWIMPS", "band", "2001", "voque ting", "", "https://radwimps.jp/"},
+		{"SEKAI NO OWARI", "band", "2007", "TOKYO FANTASY", "", "https://sekainoowari.jp/"},
+		{"Official髭男dism", "band", "2012", "PONY CANYON / Lastrum", "", "https://higedan.com/"},
+		{"King Gnu", "band", "2013", "PERIMETRON", "", "https://kinggnu.jp/"},
+		{"back number", "band", "2004", "ユニバーサルシグマ", "", "https://backnumber.info/"},
+		{"YOASOBI", "band", "2019", "Sony Music Entertainment", "", "https://www.yoasobi-music.jp/"},
+		{"BUMP OF CHICKEN", "band", "1994", "トイズファクトリー", "", "https://www.bumpofchicken.com/"},
+		{"ONE OK ROCK", "band", "2005", "10969 Inc.", "", "https://www.oneokrock.com/"},
+		{"米津玄師", "artist", "2012", "Sony Music Labels", "", "https://reissuerecords.net/"},
+		{"Ado", "artist", "2020", "Cloud Nine", "", "https://ado-dou.com/"},
+		{"あいみょん", "artist", "2015", "WARNER MUSIC JAPAN", "", "https://www.aimyong.net/"},
+		{"Vaundy", "artist", "2019", "SDR / Vaundy Artwork Studio", "", "https://vaundy.jp/"},
+		{"藤井風", "artist", "2019", "HEHN RECORDS / ユニバーサル ミュージック", "", "https://fujiikaze.com/"},
+		{"優里", "artist", "2020", "Sony Music Entertainment", "", "https://yuuriweb.com/"},
+		{"乃木坂46", "idol", "2011", "乃木坂46合同会社 / Sony Music Records", "乃木坂ファン", "https://www.nogizaka46.com/"},
+		{"櫻坂46", "idol", "2020", "Seed & Flower / Sony Music Records", "Buddies", "https://sakurazaka46.com/"},
+		{"日向坂46", "idol", "2019", "Seed & Flower / Sony Music Records", "おひさま", "https://www.hinatazaka46.com/"},
+		{"NiziU", "idol", "2020", "JYP Entertainment / Sony Music Entertainment", "WithU", "https://niziu.com/"},
+		{"Snow Man", "idol", "2012", "STARTO ENTERTAINMENT", "", "https://mentrecording.jp/snowman/"},
+		{"Aimer", "artist", "2011", "SACRA MUSIC", "", "https://www.aimer-web.jp/"},
+		{"Creepy Nuts", "artist", "2013", "Sony Music Entertainment", "", "https://creepynuts.com/"},
+		{"ずっと真夜中でいいのに。", "artist", "2018", "Sony Music Entertainment", "", "https://zutomayo.net/"},
+		{"ヨルシカ", "band", "2017", "ユニバーサルJ", "", "https://yorushika.com/"},
+		{"サザンオールスターズ", "band", "1978", "アミューズ", "", "https://southernallstars.jp/"},
+		{"スピッツ", "band", "1987", "ユニバーサルJ", "スピッツベルゲン", "https://spitz-web.com/"},
+		{"Perfume", "idol", "2000", "Perfume Records / アミューズ", "P.T.A.", "https://www.perfume-web.jp/"},
+		{"TWICE", "idol", "2015", "JYP Entertainment", "ONCE", "https://www.twicejapan.com/"},
+		{"IVE", "idol", "2021", "STARSHIP Entertainment", "DIVE", "https://ive-official.jp/"},
+		{"LE SSERAFIM", "idol", "2022", "SOURCE MUSIC / HYBE", "FEARNOT", "https://www.le-sserafim.jp/"},
 	}
 	for _, group := range seedGroups {
 		_, err := sqlDB.ExecContext(ctx, `
@@ -211,30 +215,143 @@ func main() {
 		_, err := sqlDB.ExecContext(ctx, `
 			INSERT INTO oshi_group_profiles
 				(group_id, lead_summary, formed_year, agency_label, fan_name, official_url, biography)
-			SELECT g.id,
-			       $2::text,
-			       ''::varchar(50),
-			       CASE
-			         WHEN $3::text = 'idol' THEN 'アイドル・アーティスト（所属事務所・レーベルは公式発表を参照）'
-			         WHEN $3::text = 'band' THEN 'バンド（所属事務所・レーベルは公式発表を参照）'
-			         ELSE 'アーティスト（所属事務所・レーベルは公式発表を参照）'
-			       END,
-			       ''::varchar(100),
-			       ''::text,
-			       $4::text
+			SELECT g.id, $2::text, $3::varchar(50), $4::varchar(200), $5::varchar(100), $6::text, $7::text
 			FROM oshi_groups g
 			WHERE LOWER(g.name) = LOWER($1::text)
-			  AND NOT EXISTS (
-			    SELECT 1 FROM oshi_group_profiles p WHERE p.group_id = g.id
-			  );
+			ON CONFLICT (group_id) DO UPDATE SET
+			  lead_summary = CASE WHEN BTRIM(oshi_group_profiles.lead_summary) = '' THEN EXCLUDED.lead_summary ELSE oshi_group_profiles.lead_summary END,
+			  formed_year = CASE WHEN BTRIM(oshi_group_profiles.formed_year) = '' THEN EXCLUDED.formed_year ELSE oshi_group_profiles.formed_year END,
+			  agency_label = CASE WHEN BTRIM(oshi_group_profiles.agency_label) = '' THEN EXCLUDED.agency_label ELSE oshi_group_profiles.agency_label END,
+			  fan_name = CASE WHEN BTRIM(oshi_group_profiles.fan_name) = '' THEN EXCLUDED.fan_name ELSE oshi_group_profiles.fan_name END,
+			  official_url = CASE WHEN BTRIM(oshi_group_profiles.official_url) = '' THEN EXCLUDED.official_url ELSE oshi_group_profiles.official_url END,
+			  biography = CASE WHEN BTRIM(oshi_group_profiles.biography) = '' THEN EXCLUDED.biography ELSE oshi_group_profiles.biography END;
 		`,
 			group.name,
 			group.name+"は、幅広い楽曲やパフォーマンスで活動している日本の主要アーティストです。",
-			group.category,
+			group.formedYear,
+			group.agency,
+			group.fanName,
+			group.officialURL,
 			group.name+"の代表的な楽曲・作品は公式ディスコグラフィーや公演情報で確認できます。",
 		)
 		if err != nil {
 			log.Printf("Unable to seed Oshipedia profile %q (skipping item): %v", group.name, err)
+		}
+	}
+	memberSeeds := []struct {
+		group string
+		names []string
+	}{
+		{"FRUITS ZIPPER", []string{"月足天音", "鎮西寿々歌", "櫻井優衣", "仲川瑠夏", "真中まな", "松本かれん", "早瀬ノエル"}},
+		{"CANDY TUNE", []string{"村川緋杏", "桐原美月", "福山梨乃", "小川奈々子", "南なつ", "宮野静", "立花琴未"}},
+		{"SWEET STEADY", []string{"奥田彩友", "音井結衣", "栗田なつか", "塩川莉世", "庄司なぎさ", "白石まゆみ", "山内咲奈"}},
+		{"CUTIE STREET", []string{"桜庭遥花", "川本笑瑠", "梅田みゆ", "真鍋凪咲", "増田彩乃", "古澤里紗", "佐野愛花", "板倉可奈"}},
+		{"SixTONES", []string{"ジェシー", "京本大我", "松村北斗", "髙地優吾", "森本慎太郎", "田中樹"}},
+		{"なにわ男子", []string{"西畑大吾", "大西流星", "道枝駿佑", "高橋恭平", "長尾謙杜", "藤原丈一郎", "大橋和也"}},
+		{"King & Prince", []string{"永瀬廉", "髙橋海人"}},
+		{"timelesz", []string{"佐藤勝利", "菊池風磨", "松島聡"}},
+		{"Hey! Say! JUMP", []string{"山田涼介", "知念侑李", "中島裕翔", "有岡大貴", "髙木雄也", "伊野尾慧", "八乙女光", "薮宏太"}},
+		{"WEST.", []string{"重岡大毅", "桐山照史", "中間淳太", "神山智洋", "藤井流星", "濵田崇裕", "小瀧望"}},
+		{"Travis Japan", []string{"宮近海斗", "中村海人", "七五三掛龍也", "川島如恵留", "吉澤閑也", "松田元太", "松倉海斗"}},
+		{"Aぇ! group", []string{"末澤誠也", "草間リチャード敬太", "正門良規", "小島健", "佐野晶哉"}},
+		{"M!LK", []string{"佐野勇斗", "塩﨑太智", "曽野舜太", "山﨑悠稀", "吉田仁人"}},
+		{"超特急", []string{"カイ", "リョウガ", "タクヤ", "ユーキ", "タカシ", "シューヤ", "マサヒロ", "アロハ", "ハル"}},
+		{"DISH//", []string{"北村匠海", "矢部昌暉", "橘柊生", "泉大智"}},
+		{"さくらしめじ", []string{"髙田彪我", "田中雅功"}},
+		{"ONE N' ONLY", []string{"HAYATO", "EIKU", "TETTA", "REI", "NAOYA"}},
+		{"原因は自分にある。", []string{"大倉空人", "小泉光咲", "桜木雅哉", "長野凌大", "武藤潤", "吉澤要人"}},
+		{"BUDDiiS", []string{"FUMINORI", "KEVIN", "MORRIE", "SEIYA", "YUMA", "SHOW", "TAKUYA", "HARUKI", "SHOOT", "FUMIYA", "TAIKI"}},
+		{"ICEx", []string{"志賀李玖", "中村旺太朗", "阿久根温世", "筒井俊旭", "山本龍人", "竹野世梛", "八神遼介", "千田波斗斗"}},
+		{"Lienel", []string{"芳賀柊斗", "近藤駿太", "高岡ミロ", "森田璃空", "武田創世", "高桑真之"}},
+		{"Mrs. GREEN APPLE", []string{"大森元貴", "若井滉斗", "藤澤涼架"}},
+		{"RADWIMPS", []string{"野田洋次郎", "武田祐介"}},
+		{"SEKAI NO OWARI", []string{"Fukase", "Nakajin", "Saori", "DJ LOVE"}},
+		{"Official髭男dism", []string{"藤原聡", "小笹大輔", "楢崎誠", "松浦匡希"}},
+		{"King Gnu", []string{"常田大希", "井口理", "新井和輝", "勢喜遊"}},
+		{"back number", []string{"清水依与吏", "小島和也", "栗原寿"}},
+		{"YOASOBI", []string{"Ayase", "ikura"}},
+		{"BUMP OF CHICKEN", []string{"藤原基央", "増川弘明", "直井由文", "升秀夫"}},
+		{"ONE OK ROCK", []string{"Taka", "Toru", "Ryota", "Tomoya"}},
+		{"Creepy Nuts", []string{"R-指定", "DJ松永"}},
+		{"ヨルシカ", []string{"n-buna", "suis"}},
+		{"サザンオールスターズ", []string{"桑田佳祐", "関口和之", "松田弘", "野沢秀行", "原由子"}},
+		{"スピッツ", []string{"草野マサムネ", "三輪テツヤ", "田村明浩", "﨑山龍男"}},
+		{"Perfume", []string{"a-chan", "KASHIYUKA", "NOCCHi"}},
+		{"TWICE", []string{"NAYEON", "JEONGYEON", "MOMO", "SANA", "JIHYO", "MINA", "DAHYUN", "CHAEYOUNG", "TZUYU"}},
+		{"IVE", []string{"ANYUJIN", "GAEUL", "REI", "JANGWONYOUNG", "LIZ", "LEESEO"}},
+		{"LE SSERAFIM", []string{"SAKURA", "KIM CHAEWON", "HUH YUNJIN", "KAZUHA", "HONG EUNCHAE"}},
+		{"米津玄師", []string{"米津玄師"}},
+		{"Ado", []string{"Ado"}},
+		{"あいみょん", []string{"あいみょん"}},
+		{"Vaundy", []string{"Vaundy"}},
+		{"藤井風", []string{"藤井風"}},
+		{"優里", []string{"優里"}},
+		{"Aimer", []string{"Aimer"}},
+		{"ずっと真夜中でいいのに。", []string{"ACAね"}},
+		{"Snow Man", []string{"深澤辰哉", "佐久間大介", "渡辺翔太", "宮舘涼太", "岩本照", "阿部亮平", "向井康二", "目黒蓮", "ラウール"}},
+		{"NiziU", []string{"Mako", "Rio", "Maya", "Riku", "Ayaka", "Mayuka", "Rima", "Miihi", "Nina"}},
+	}
+	for _, seed := range memberSeeds {
+		for i, name := range seed.names {
+			_, err := sqlDB.ExecContext(ctx, `
+				INSERT INTO oshi_members
+					(group_id, name, member_color_hex, display_order, birth_date, position_role, profile_bio)
+				SELECT g.id, $2::text, '#EC4899', $3::int, '', '', ''
+				FROM oshi_groups g
+				WHERE LOWER(g.name) = LOWER($1::text)
+				  AND NOT EXISTS (
+					SELECT 1 FROM oshi_members m
+					WHERE m.group_id = g.id AND LOWER(m.name) = LOWER($2::text)
+				  );`,
+				seed.group, name, i+1,
+			)
+			if err != nil {
+				log.Printf("Unable to seed member %q for %q (skipping item): %v", name, seed.group, err)
+			}
+		}
+	}
+	liveSeeds := []struct {
+		group, title, eventDate, venue, description string
+		order                                       int
+	}{
+		{"FRUITS ZIPPER", "FRUITS ZIPPER JAPAN TOUR 2024 - AUTUMN - THE STORY OF SEVEN COLORS", "2024-09-28", "戸田市文化会館", "過去の全国ツアー", 10},
+		{"CANDY TUNE", "1st LIVE TOUR - キャンディーチューン号出発！ -", "2024-12-21", "LINE CUBE SHIBUYA", "過去のライブツアー", 10},
+		{"SWEET STEADY", "SWEET STEADY 1st LIVE", "2024-08-04", "EX THEATER ROPPONGI", "1stワンマンライブ", 10},
+		{"CUTIE STREET", "CUTIE STREET 1st LIVE", "2025-02-02", "国立代々木競技場 第二体育館", "1st単独ライブ", 10},
+		{"SixTONES", "VVS", "2023-02-17", "横浜アリーナ", "過去のドーム・アリーナツアー", 10},
+		{"なにわ男子", "POPMALL", "2023-07-27", "横浜アリーナ", "過去のアリーナツアー", 10},
+		{"King & Prince", "Re:ERA", "2024-10-26", "有明アリーナ", "過去のライブツアー", 10},
+		{"Mrs. GREEN APPLE", "DOME LIVE 2025 “BABEL no TOH”", "2025-10-18", "バンテリンドーム ナゴヤ", "ドームライブ", 10},
+		{"Ado", "Ado SPECIAL LIVE 2024「心臓」", "2024-04-27", "国立競技場", "過去の単独ライブ", 10},
+		{"藤井風", "Fujii Kaze Stadium Live “Feelin' Good”", "2024-08-24", "日産スタジアム", "過去のスタジアムライブ", 10},
+		{"NiziU", "NiziU Live with U 2024-2025 “AWAKE”", "2024-11-23", "ベルーナドーム", "過去から現在へ続いたライブツアー", 10},
+		{"Snow Man", "Snow Man 1st DOME tour 2023 i DO ME", "2023-05-26", "京セラドーム大阪", "過去のドームツアー", 10},
+		{"Perfume", "Perfume 9th Tour 2024 “P³”", "2024-12-07", "北海道立総合体育センター", "過去のライブツアー", 10},
+		{"TWICE", "TWICE 5TH WORLD TOUR ‘READY TO BE’ in JAPAN", "2023-12-16", "Vantelin Dome Nagoya", "過去のワールドツアー日本公演", 10},
+		{"IVE", "IVE THE 1ST WORLD TOUR ‘SHOW WHAT i HAVE’ IN JAPAN", "2024-01-31", "福岡PayPayドーム", "過去のワールドツアー日本公演", 10},
+		{"LE SSERAFIM", "LE SSERAFIM FEARLESS TOUR 2023 JAPAN", "2023-08-30", "大阪城ホール", "過去の日本公演", 10},
+		{"Mrs. GREEN APPLE", "次回公演情報", "", "", "公式サイトで日程発表後に更新", 90},
+		{"NiziU", "今後の公演", "", "", "公式サイトで日程発表後に更新", 90},
+		{"Snow Man", "今後の公演", "", "", "公式サイトで日程発表後に更新", 90},
+		{"TWICE", "今後の公演", "", "", "公式サイトで日程発表後に更新", 90},
+		{"IVE", "今後の公演", "", "", "公式サイトで日程発表後に更新", 90},
+		{"LE SSERAFIM", "今後の公演", "", "", "公式サイトで日程発表後に更新", 90},
+	}
+	for _, seed := range liveSeeds {
+		_, err := sqlDB.ExecContext(ctx, `
+			INSERT INTO oshi_group_lives
+				(group_id, title, event_date, venue, description, sort_order)
+			SELECT g.id, $2::text, $3::varchar(100), $4::varchar(255), $5::text, $6::int
+			FROM oshi_groups g
+			WHERE LOWER(g.name) = LOWER($1::text)
+			  AND NOT EXISTS (
+				SELECT 1 FROM oshi_group_lives l
+				WHERE l.group_id = g.id AND LOWER(l.title) = LOWER($2::text)
+			  );`,
+			seed.group, seed.title, seed.eventDate, seed.venue, seed.description, seed.order,
+		)
+		if err != nil {
+			log.Printf("Unable to seed live %q for %q (skipping item): %v", seed.title, seed.group, err)
 		}
 	}
 	if _, err := sqlDB.ExecContext(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower ON users (LOWER(username));`); err != nil {
