@@ -362,7 +362,35 @@ func (h *WikiHandler) GetOshipedia(c *gin.Context) {
 			var id, gid, sort int64
 			var title, date, venue, desc string
 			if lrows.Scan(&id, &gid, &title, &date, &venue, &desc, &sort) == nil {
-				lives = append(lives, gin.H{"id": id, "group_id": gid, "title": title, "event_date": date, "venue": venue, "description": desc, "sort_order": sort})
+				dates := make([]gin.H, 0)
+				drows, dErr := h.DB.QueryContext(ctx, `SELECT id,live_id,event_date,venue,city,notes,sort_order,verified FROM oshi_live_dates WHERE live_id=$1 ORDER BY sort_order ASC,id ASC`, id)
+				if dErr == nil {
+					for drows.Next() {
+						var dateID, liveID, dateSort int64
+						var dateValue, dateVenue, city, notes string
+						var verified bool
+						if drows.Scan(&dateID, &liveID, &dateValue, &dateVenue, &city, &notes, &dateSort, &verified) == nil {
+							dates = append(dates, gin.H{"id": dateID, "live_id": liveID, "event_date": dateValue, "venue": dateVenue, "city": city, "notes": notes, "sort_order": dateSort, "verified": verified})
+						}
+					}
+					drows.Close()
+				}
+				setlist := make([]gin.H, 0)
+				srows, sErr := h.DB.QueryContext(ctx, `SELECT id,live_id,live_date_id,track_no,song_title,section_label,notes,verified FROM oshi_live_setlists WHERE live_id=$1 ORDER BY track_no ASC,id ASC`, id)
+				if sErr == nil {
+					for srows.Next() {
+						var setID, liveID int64
+						var liveDateID sql.NullInt64
+						var trackNo int
+						var song, section, notes string
+						var verified bool
+						if srows.Scan(&setID, &liveID, &liveDateID, &trackNo, &song, &section, &notes, &verified) == nil {
+							setlist = append(setlist, gin.H{"id": setID, "live_id": liveID, "live_date_id": nullableInt(liveDateID), "track_no": trackNo, "song_title": song, "section_label": section, "notes": notes, "verified": verified})
+						}
+					}
+					srows.Close()
+				}
+				lives = append(lives, gin.H{"id": id, "group_id": gid, "title": title, "event_date": date, "venue": venue, "description": desc, "sort_order": sort, "dates": dates, "setlist": setlist})
 			}
 		}
 	}
@@ -417,6 +445,241 @@ func nullableFloat(v sql.NullFloat64) interface{} {
 		return v.Float64
 	}
 	return nil
+}
+
+type manifestGroup struct {
+	GroupID int64 `json:"group_id"`
+	Profile struct {
+		LeadSummary string `json:"lead_summary"`
+		FormedYear  string `json:"formed_year"`
+		DebutYear   string `json:"debut_year"`
+		AgencyLabel string `json:"agency_label"`
+		Agency      string `json:"agency"`
+		Label       string `json:"label"`
+		FanName     string `json:"fan_name"`
+		OfficialURL string `json:"official_url"`
+		Biography   string `json:"biography"`
+	} `json:"profile"`
+	Members []struct {
+		ID             int64  `json:"id"`
+		Name           string `json:"name"`
+		MemberColorHex string `json:"member_color_hex"`
+		DisplayOrder   int    `json:"display_order"`
+		BirthDate      string `json:"birth_date"`
+		PositionRole   string `json:"position_role"`
+		ProfileBio     string `json:"profile_bio"`
+	} `json:"members"`
+	Lives []struct {
+		ID          int64  `json:"id"`
+		Title       string `json:"title"`
+		EventDate   string `json:"event_date"`
+		Venue       string `json:"venue"`
+		Description string `json:"description"`
+		SortOrder   int    `json:"sort_order"`
+		Dates       []struct {
+			ID        int64  `json:"id"`
+			EventDate string `json:"event_date"`
+			Venue     string `json:"venue"`
+			City      string `json:"city"`
+			Notes     string `json:"notes"`
+			SortOrder int    `json:"sort_order"`
+			Verified  bool   `json:"verified"`
+		} `json:"dates"`
+		Setlist []struct {
+			ID           int64  `json:"id"`
+			LiveDateID   int64  `json:"live_date_id"`
+			TrackNo      int    `json:"track_no"`
+			SongTitle    string `json:"song_title"`
+			SectionLabel string `json:"section_label"`
+			Notes        string `json:"notes"`
+			Verified     bool   `json:"verified"`
+		} `json:"setlist"`
+	} `json:"lives"`
+}
+
+func (h *WikiHandler) ImportManifest(c *gin.Context) {
+	var groups []manifestGroup
+	if err := c.ShouldBindJSON(&groups); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid manifest"})
+		return
+	}
+	ctx := c.Request.Context()
+	tx, err := h.DB.BeginTx(ctx, nil)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to start import"})
+		return
+	}
+	defer tx.Rollback()
+
+	updated := 0
+	for _, group := range groups {
+		if group.GroupID <= 0 {
+			continue
+		}
+		var exists bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM oshi_groups WHERE id=$1)`, group.GroupID).Scan(&exists); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to verify group"})
+			return
+		}
+		if !exists {
+			continue
+		}
+		formed := group.Profile.FormedYear
+		if formed == "" {
+			formed = group.Profile.DebutYear
+		}
+		agency := group.Profile.AgencyLabel
+		if agency == "" {
+			agency = group.Profile.Agency
+			if group.Profile.Label != "" {
+				if agency != "" {
+					agency += " / "
+				}
+				agency += group.Profile.Label
+			}
+		}
+		_, err = tx.ExecContext(ctx, `INSERT INTO oshi_group_profiles(group_id,lead_summary,formed_year,agency_label,fan_name,official_url,biography)
+			VALUES($1,$2,$3,$4,$5,$6,$7)
+			ON CONFLICT(group_id) DO UPDATE SET
+				lead_summary=CASE WHEN BTRIM(oshi_group_profiles.lead_summary)='' THEN EXCLUDED.lead_summary ELSE oshi_group_profiles.lead_summary END,
+				formed_year=CASE WHEN BTRIM(oshi_group_profiles.formed_year)='' THEN EXCLUDED.formed_year ELSE oshi_group_profiles.formed_year END,
+				agency_label=CASE WHEN BTRIM(oshi_group_profiles.agency_label)='' THEN EXCLUDED.agency_label ELSE oshi_group_profiles.agency_label END,
+				fan_name=CASE WHEN BTRIM(oshi_group_profiles.fan_name)='' THEN EXCLUDED.fan_name ELSE oshi_group_profiles.fan_name END,
+				official_url=CASE WHEN BTRIM(oshi_group_profiles.official_url)='' THEN EXCLUDED.official_url ELSE oshi_group_profiles.official_url END,
+				biography=CASE WHEN BTRIM(oshi_group_profiles.biography)='' THEN EXCLUDED.biography ELSE oshi_group_profiles.biography END`,
+			group.GroupID, group.Profile.LeadSummary, formed, agency, group.Profile.FanName, group.Profile.OfficialURL, group.Profile.Biography)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to import profile"})
+			return
+		}
+		updated++
+
+		for _, member := range group.Members {
+			name := strings.TrimSpace(member.Name)
+			if name == "" {
+				continue
+			}
+			color := normalizeMemberColorHex(member.MemberColorHex)
+			var memberID int64
+			err = tx.QueryRowContext(ctx, `SELECT id FROM oshi_members WHERE group_id=$1 AND (id=$2 OR name=$3) ORDER BY CASE WHEN id=$2 THEN 0 ELSE 1 END,id LIMIT 1`,
+				group.GroupID, member.ID, name).Scan(&memberID)
+			if err == sql.ErrNoRows {
+				err = tx.QueryRowContext(ctx, `INSERT INTO oshi_members(group_id,name,member_color_hex,display_order,birth_date,position_role,profile_bio)
+					VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+					group.GroupID, name, color, member.DisplayOrder, member.BirthDate, member.PositionRole, member.ProfileBio).Scan(&memberID)
+			} else if err == nil {
+				_, err = tx.ExecContext(ctx, `UPDATE oshi_members SET
+					member_color_hex=CASE WHEN BTRIM(member_color_hex)='' AND $1<>'' THEN $1 ELSE member_color_hex END,
+					birth_date=CASE WHEN BTRIM(birth_date)='' THEN $2 ELSE birth_date END,
+					position_role=CASE WHEN BTRIM(position_role)='' THEN $3 ELSE position_role END,
+					profile_bio=CASE WHEN BTRIM(profile_bio)='' THEN $4 ELSE profile_bio END
+					WHERE id=$5 AND group_id=$6`,
+					color, member.BirthDate, member.PositionRole, member.ProfileBio, memberID, group.GroupID)
+			}
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to import member"})
+				return
+			}
+		}
+
+		for _, live := range group.Lives {
+			title := strings.TrimSpace(live.Title)
+			if title == "" {
+				continue
+			}
+			var liveID int64
+			err = tx.QueryRowContext(ctx, `SELECT id FROM oshi_group_lives WHERE group_id=$1 AND (id=$2 OR (title=$3 AND event_date=$4)) ORDER BY CASE WHEN id=$2 THEN 0 ELSE 1 END,id LIMIT 1`,
+				group.GroupID, live.ID, title, live.EventDate).Scan(&liveID)
+			if err == sql.ErrNoRows {
+				err = tx.QueryRowContext(ctx, `INSERT INTO oshi_group_lives(group_id,title,event_date,venue,description,sort_order)
+					VALUES($1,$2,$3,$4,$5,$6) RETURNING id`,
+					group.GroupID, title, live.EventDate, live.Venue, live.Description, live.SortOrder).Scan(&liveID)
+			} else if err == nil {
+				_, err = tx.ExecContext(ctx, `UPDATE oshi_group_lives SET
+					event_date=CASE WHEN BTRIM(event_date)='' THEN $1 ELSE event_date END,
+					venue=CASE WHEN BTRIM(venue)='' THEN $2 ELSE venue END,
+					description=CASE WHEN BTRIM(description)='' THEN $3 ELSE description END
+					WHERE id=$4 AND group_id=$5`,
+					live.EventDate, live.Venue, live.Description, liveID, group.GroupID)
+			}
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to import live"})
+				return
+			}
+
+			dateIDs := make(map[int64]int64)
+			for _, date := range live.Dates {
+				var dateID int64
+				err = tx.QueryRowContext(ctx, `SELECT id FROM oshi_live_dates WHERE live_id=$1 AND (id=$2 OR (event_date=$3 AND venue=$4 AND city=$5))
+					ORDER BY CASE WHEN id=$2 THEN 0 ELSE 1 END,id LIMIT 1`,
+					liveID, date.ID, date.EventDate, date.Venue, date.City).Scan(&dateID)
+				if err == sql.ErrNoRows {
+					err = tx.QueryRowContext(ctx, `INSERT INTO oshi_live_dates(live_id,event_date,venue,city,notes,sort_order,verified)
+						VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+						liveID, date.EventDate, date.Venue, date.City, date.Notes, date.SortOrder, date.Verified).Scan(&dateID)
+				} else if err == nil {
+					_, err = tx.ExecContext(ctx, `UPDATE oshi_live_dates SET
+						venue=CASE WHEN BTRIM(venue)='' THEN $1 ELSE venue END,
+						city=CASE WHEN BTRIM(city)='' THEN $2 ELSE city END,
+						notes=CASE WHEN BTRIM(notes)='' THEN $3 ELSE notes END
+						WHERE id=$4 AND live_id=$5`,
+						date.Venue, date.City, date.Notes, dateID, liveID)
+				}
+				if err != nil {
+					c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to import live date"})
+					return
+				}
+				if date.ID > 0 {
+					dateIDs[date.ID] = dateID
+				}
+			}
+
+			for _, item := range live.Setlist {
+				if strings.TrimSpace(item.SongTitle) == "" {
+					continue
+				}
+				liveDateID := item.LiveDateID
+				if mapped, ok := dateIDs[item.LiveDateID]; ok {
+					liveDateID = mapped
+				}
+				var validDate bool
+				if liveDateID > 0 {
+					_ = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM oshi_live_dates WHERE id=$1 AND live_id=$2)`, liveDateID, liveID).Scan(&validDate)
+					if !validDate {
+						liveDateID = 0
+					}
+				}
+				var dateRef interface{}
+				if liveDateID > 0 {
+					dateRef = liveDateID
+				}
+				var setID int64
+				err = tx.QueryRowContext(ctx, `SELECT id FROM oshi_live_setlists WHERE live_id=$1 AND (id=$2 OR (track_no=$3 AND song_title=$4 AND COALESCE(live_date_id,0)=COALESCE($5,0)))
+					ORDER BY CASE WHEN id=$2 THEN 0 ELSE 1 END,id LIMIT 1`,
+					liveID, item.ID, item.TrackNo, item.SongTitle, dateRef).Scan(&setID)
+				if err == sql.ErrNoRows {
+					_, err = tx.ExecContext(ctx, `INSERT INTO oshi_live_setlists(live_id,live_date_id,track_no,song_title,section_label,notes,verified)
+						VALUES($1,$2,$3,$4,$5,$6,$7)`,
+						liveID, dateRef, item.TrackNo, item.SongTitle, item.SectionLabel, item.Notes, item.Verified)
+				} else if err == nil {
+					_, err = tx.ExecContext(ctx, `UPDATE oshi_live_setlists SET
+						section_label=CASE WHEN BTRIM(section_label)='' THEN $1 ELSE section_label END,
+						notes=CASE WHEN BTRIM(notes)='' THEN $2 ELSE notes END
+						WHERE id=$3 AND live_id=$4`,
+						item.SectionLabel, item.Notes, setID, liveID)
+				}
+				if err != nil {
+					c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to import setlist"})
+					return
+				}
+			}
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to commit import"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "groups": updated})
 }
 
 type ProfileRequest struct {

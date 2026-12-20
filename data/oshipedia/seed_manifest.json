@@ -1,0 +1,850 @@
+[
+  {
+    "group_id": 1,
+    "name": "M!LK",
+    "agency_category": "EBiDAN",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 2,
+    "name": "超特急",
+    "agency_category": "EBiDAN",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 3,
+    "name": "原因は自分にある。",
+    "agency_category": "EBiDAN",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 4,
+    "name": "BUDDiiS",
+    "agency_category": "EBiDAN",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 112,
+    "name": "FRUITS ZIPPER",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 113,
+    "name": "CANDY TUNE",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 114,
+    "name": "SWEET STEADY",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 115,
+    "name": "CUTIE STREET",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 116,
+    "name": "SixTONES",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 117,
+    "name": "なにわ男子",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 118,
+    "name": "King & Prince",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 119,
+    "name": "timelesz",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 120,
+    "name": "Hey! Say! JUMP",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 121,
+    "name": "WEST.",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 122,
+    "name": "Travis Japan",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 123,
+    "name": "Aぇ! group",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 124,
+    "name": "嵐",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 125,
+    "name": "DISH//",
+    "agency_category": "band",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 126,
+    "name": "SUPER★DRAGON",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 127,
+    "name": "さくらしめじ",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 128,
+    "name": "ONE N' ONLY",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 129,
+    "name": "ICEx",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 130,
+    "name": "Lienel",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 131,
+    "name": "Mrs. GREEN APPLE",
+    "agency_category": "band",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 132,
+    "name": "RADWIMPS",
+    "agency_category": "band",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 133,
+    "name": "SEKAI NO OWARI",
+    "agency_category": "band",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 134,
+    "name": "Official髭男dism",
+    "agency_category": "band",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 135,
+    "name": "King Gnu",
+    "agency_category": "band",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 136,
+    "name": "back number",
+    "agency_category": "band",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 137,
+    "name": "YOASOBI",
+    "agency_category": "band",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 138,
+    "name": "BUMP OF CHICKEN",
+    "agency_category": "band",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 139,
+    "name": "ONE OK ROCK",
+    "agency_category": "band",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 140,
+    "name": "米津玄師",
+    "agency_category": "artist",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 141,
+    "name": "Ado",
+    "agency_category": "artist",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 142,
+    "name": "あいみょん",
+    "agency_category": "artist",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 143,
+    "name": "Vaundy",
+    "agency_category": "artist",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 144,
+    "name": "藤井風",
+    "agency_category": "artist",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 145,
+    "name": "優里",
+    "agency_category": "artist",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 146,
+    "name": "乃木坂46",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 147,
+    "name": "櫻坂46",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 148,
+    "name": "日向坂46",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 149,
+    "name": "NiziU",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 150,
+    "name": "Snow Man",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 151,
+    "name": "Aimer",
+    "agency_category": "artist",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 152,
+    "name": "Creepy Nuts",
+    "agency_category": "artist",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 153,
+    "name": "ずっと真夜中でいいのに。",
+    "agency_category": "artist",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 154,
+    "name": "ヨルシカ",
+    "agency_category": "band",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 155,
+    "name": "サザンオールスターズ",
+    "agency_category": "band",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 156,
+    "name": "スピッツ",
+    "agency_category": "band",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 157,
+    "name": "Perfume",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 158,
+    "name": "TWICE",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 159,
+    "name": "IVE",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  },
+  {
+    "group_id": 160,
+    "name": "LE SSERAFIM",
+    "agency_category": "idol",
+    "source": "seed",
+    "profile": {
+      "formed_year": "",
+      "debut_year": "",
+      "agency": "",
+      "label": "",
+      "fan_name": "",
+      "official_url": ""
+    },
+    "members": [],
+    "lives": []
+  }
+]

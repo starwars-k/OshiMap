@@ -512,6 +512,105 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     ),
   );
 
+  Widget _liveDetails(Map<String, dynamic> live) {
+    final dates = live['dates'] is List
+        ? live['dates'] as List<dynamic>
+        : const <dynamic>[];
+    final setlist = live['setlist'] is List
+        ? live['setlist'] as List<dynamic>
+        : const <dynamic>[];
+    return Card(
+      child: ExpansionTile(
+        title: Text(
+          _text(live['title']),
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+        ),
+        subtitle: Text(
+          _text(live['description']).isEmpty
+              ? '詳細未登録'
+              : _text(live['description']),
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text('ツアー日程', style: Theme.of(context).textTheme.titleSmall),
+          ),
+          if (dates.isEmpty)
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Text('日程は未登録です'),
+              ),
+            )
+          else
+            ...dates.map((value) {
+              final date = _map(value);
+              final details = [
+                _text(date['event_date']),
+                _text(date['venue']),
+                _text(date['city']),
+                _text(date['notes']),
+              ].where((value) => value.isNotEmpty).join(' ・ ');
+              return ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  date['verified'] == true
+                      ? Icons.verified
+                      : Icons.event_outlined,
+                  size: 20,
+                ),
+                title: Text(details.isEmpty ? '詳細未登録' : details),
+              );
+            }),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'セットリスト',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          if (setlist.isEmpty)
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Text('セットリストは未登録です'),
+              ),
+            )
+          else
+            ...setlist.map((value) {
+              final song = _map(value);
+              final trackNo = _text(song['track_no']);
+              final section = _text(song['section_label']);
+              final title = _text(song['song_title']);
+              final notes = _text(song['notes']);
+              return ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: Text(
+                  trackNo.isEmpty || trackNo == '0' ? '・' : trackNo,
+                ),
+                title: Text(
+                  [
+                    if (section.isNotEmpty) '[$section]',
+                    title,
+                  ].where((value) => value.isNotEmpty).join(' '),
+                ),
+                subtitle: notes.isEmpty ? null : Text(notes),
+                trailing: song['verified'] == true
+                    ? const Icon(Icons.verified, size: 18)
+                    : null,
+              );
+            }),
+        ],
+      ),
+    );
+  }
+
   Future<void> _editProfile() async {
     if (!_canEditCurrentGroup) return;
     final p = _map(_data?['profile']);
@@ -1867,24 +1966,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                     final map = _map(l);
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _text(map['title']),
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            _text(map['description']).isEmpty
-                                ? '詳細未登録'
-                                : _text(map['description']),
-                            style: const TextStyle(height: 1.5),
-                          ),
-                        ],
-                      ),
+                      child: _liveDetails(map),
                     );
                   }),
                 ],

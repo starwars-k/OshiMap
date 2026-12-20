@@ -47,6 +47,26 @@ func main() {
 		log.Fatalf("Unable to ensure Wiki schema: %v\n", err)
 	}
 	for _, statement := range []string{
+		`CREATE TABLE IF NOT EXISTS oshi_live_dates (
+			id BIGSERIAL PRIMARY KEY,
+			live_id BIGINT NOT NULL REFERENCES oshi_group_lives(id) ON DELETE CASCADE,
+			event_date VARCHAR(100) NOT NULL DEFAULT '',
+			venue VARCHAR(255) NOT NULL DEFAULT '',
+			city VARCHAR(255) NOT NULL DEFAULT '',
+			notes TEXT NOT NULL DEFAULT '',
+			sort_order INT NOT NULL DEFAULT 0,
+			verified BOOLEAN NOT NULL DEFAULT FALSE
+		);`,
+		`CREATE TABLE IF NOT EXISTS oshi_live_setlists (
+			id BIGSERIAL PRIMARY KEY,
+			live_id BIGINT NOT NULL REFERENCES oshi_group_lives(id) ON DELETE CASCADE,
+			live_date_id BIGINT REFERENCES oshi_live_dates(id) ON DELETE SET NULL,
+			track_no INT NOT NULL DEFAULT 0,
+			song_title VARCHAR(255) NOT NULL DEFAULT '',
+			section_label VARCHAR(255) NOT NULL DEFAULT '',
+			notes TEXT NOT NULL DEFAULT '',
+			verified BOOLEAN NOT NULL DEFAULT FALSE
+		);`,
 		`CREATE TABLE IF NOT EXISTS oshipedia_suggestions (
 			id BIGSERIAL PRIMARY KEY,
 			group_id INT NOT NULL REFERENCES oshi_groups(id) ON DELETE CASCADE,
@@ -511,6 +531,7 @@ func main() {
 			protected.POST("/oshipedia/:group_id/suggestions/:suggestion_id/approve", wikiHandler.ApproveSuggestion)
 			protected.POST("/oshipedia/:group_id/suggestions/:suggestion_id/reject", wikiHandler.RejectSuggestion)
 			protected.POST("/oshipedia/auto-sync", wikiHandler.AutoSync)
+			protected.POST("/oshipedia/import-manifest", handler.AdminKeyMiddleware(), wikiHandler.ImportManifest)
 			protected.PUT("/oshipedia/:group_id/profile", wikiHandler.UpdateProfile)
 			protected.POST("/oshipedia/:group_id/members", wikiHandler.CreateMember)
 			protected.PUT("/oshipedia/:group_id/members/:member_id", wikiHandler.UpdateMember)
