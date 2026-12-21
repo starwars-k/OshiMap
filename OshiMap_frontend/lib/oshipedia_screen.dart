@@ -47,7 +47,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   final Map<String, GlobalKey> _keys = {};
   int? _currentGroupId;
   final List<String> _defaultTabIds = const [
-    'profile',
     'members',
     'lives',
     'spots',
@@ -67,6 +66,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   String? _liveFCFilter;
   String _liveKeyword = '';
   String _liveSetlistKeyword = '';
+  String _liveSortOrder = 'asc';
 
   List<int> get _selectedGroupIds {
     final ids = <int>{};
@@ -850,22 +850,22 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   DateTime _liveSortDate(dynamic raw) {
     if (raw is! Map) return DateTime.fromMillisecondsSinceEpoch(0);
     final dates = _listValue(raw['dates']);
-    DateTime? latest;
+    DateTime? earliest;
     for (final rawDate in dates) {
       if (rawDate is! Map) continue;
       final parsed = DateTime.tryParse(_text(rawDate['event_date']).trim());
-      if (parsed != null && (latest == null || parsed.isAfter(latest))) {
-        latest = parsed;
+      if (parsed != null && (earliest == null || parsed.isBefore(earliest))) {
+        earliest = parsed;
       }
     }
-    if (latest != null) return latest;
+    if (earliest != null) return earliest;
 
     final value = _text(raw['event_date']).trim();
     final range = RegExp(r'(\d{4})[.](\d{2})\s*〜\s*(\d{4})[.](\d{2})').firstMatch(value);
     if (range != null) {
-      final year = int.tryParse(range.group(3) ?? '');
-      final month = int.tryParse(range.group(4) ?? '');
-      if (year != null && month != null) return DateTime(year, month + 1, 0);
+      final year = int.tryParse(range.group(1) ?? '');
+      final month = int.tryParse(range.group(2) ?? '');
+      if (year != null && month != null) return DateTime(year, month);
     }
     final match = RegExp(r'(\d{4})[.-](\d{2})(?:[.-](\d{2}))?').firstMatch(value);
     if (match != null) {
@@ -875,6 +875,42 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       if (year != null && month != null) return DateTime(year, month, day);
     }
     return DateTime.fromMillisecondsSinceEpoch(0);
+  }
+
+  DateTime _liveLatestSortDate(dynamic raw) {
+    if (raw is! Map) return DateTime.fromMillisecondsSinceEpoch(0);
+    final dates = _listValue(raw['dates']);
+    DateTime? latest;
+    for (final rawDate in dates) {
+      if (rawDate is! Map) continue;
+      final parsed = DateTime.tryParse(_text(rawDate['event_date']).trim());
+      if (parsed != null && (latest == null || parsed.isAfter(latest))) {
+        latest = parsed;
+      }
+    }
+    if (latest != null) return latest;
+    final value = _text(raw['event_date']).trim();
+    final range = RegExp(r'(\d{4})[.](\d{2})\s*〜\s*(\d{4})[.](\d{2})').firstMatch(value);
+    if (range != null) {
+      final year = int.tryParse(range.group(3) ?? '');
+      final month = int.tryParse(range.group(4) ?? '');
+      if (year != null && month != null) return DateTime(year, month);
+    }
+    final match = RegExp(r'(\d{4})[.-](\d{2})(?:[.-](\d{2}))?').firstMatch(value);
+    if (match != null) {
+      final year = int.tryParse(match.group(1) ?? '');
+      final month = int.tryParse(match.group(2) ?? '');
+      final day = int.tryParse(match.group(3) ?? '') ?? 1;
+      if (year != null && month != null) return DateTime(year, month, day);
+    }
+    return DateTime.fromMillisecondsSinceEpoch(0);
+  }
+
+  int _liveSortOrderValue(dynamic raw) {
+    if (raw is! Map) return 0;
+    final value = raw['sort_order'];
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
   }
 
   Widget _liveFilterDropdown({
@@ -998,6 +1034,28 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
               ],
             ),
             const SizedBox(height: 8),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                const Text('開催順'),
+                ChoiceChip(
+                  label: const Text('昇順'),
+                  selected: _liveSortOrder == 'asc',
+                  onSelected: (selected) {
+                    if (selected) setState(() => _liveSortOrder = 'asc');
+                  },
+                ),
+                ChoiceChip(
+                  label: const Text('降順'),
+                  selected: _liveSortOrder == 'desc',
+                  onSelected: (selected) {
+                    if (selected) setState(() => _liveSortOrder = 'desc');
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
             TextField(
               decoration: const InputDecoration(
                 labelText: 'キーワード検索',
@@ -1028,6 +1086,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   _liveFCFilter = null;
                   _liveKeyword = '';
                   _liveSetlistKeyword = '';
+                  _liveSortOrder = 'asc';
                 }),
                 child: const Text('フィルターをクリア'),
               ),
@@ -1731,7 +1790,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       if (ctx != null)
         Scrollable.ensureVisible(
           ctx,
-          duration: const Duration(milliseconds: 350),
+          duration: const Duration(milliseconds: 300),
+          alignment: 0.0,
           curve: Curves.easeInOut,
         );
     },
@@ -1741,11 +1801,22 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     ),
   );
 
+  void _scrollToSection(String sectionNumber) {
+    final ctx = _keys[sectionNumber]?.currentContext;
+    if (ctx != null) {
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 300),
+        alignment: 0.0,
+        curve: Curves.easeInOut,
+      );
+    }
+  }
+
   int _tabNumber(String id) => switch (id) {
-    'profile' => 1,
-    'members' => 2,
-    'lives' => 3,
-    _ => 4,
+    'members' => 1,
+    'lives' => 2,
+    _ => 3,
   };
 
   @override
@@ -1822,7 +1893,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     final profile = _map(data['profile']);
     final members = _list('members');
     final lives = List<dynamic>.from(_list('lives'))
-      ..sort((a, b) => _liveSortDate(b).compareTo(_liveSortDate(a)));
+      ..sort((a, b) => _liveLatestSortDate(b).compareTo(_liveLatestSortDate(a)));
     final spots = _list('spots');
     final groupName = _text(group['name']).isEmpty
         ? '選択中の推しグループ'
@@ -1831,11 +1902,9 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     final k1 = GlobalKey();
     final k2 = GlobalKey();
     final k3 = GlobalKey();
-    final k4 = GlobalKey();
     _keys['1'] = k1;
     _keys['2'] = k2;
     _keys['3'] = k3;
-    _keys['4'] = k4;
     return Scaffold(
       resizeToAvoidBottomInset: true,
       backgroundColor: pageBackground,
@@ -1925,7 +1994,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   for (final tabId in _tabOrder)
                     if (_visibleTabs.contains(tabId))
                       _tocItem(_tabNumber(tabId), switch (tabId) {
-                        'profile' => 'グループプロフィール',
                         'members' => 'メンバー',
                         'lives' => 'ライブ・ツアー',
                         _ => '聖地・ファン情報',
@@ -1992,62 +2060,62 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   TableRow(
                     children: [
                       _cell('メンバー', label: true),
-                      _cell((() {
-                        final names = members
-                            .whereType<Map>()
-                            .map((map) => _text(map['name']).trim())
-                            .where((name) => name.isNotEmpty)
-                            .take(3)
-                            .join('、');
-                        return names;
-                      })()),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _cell((() {
+                            final names = members
+                                .whereType<Map>()
+                                .map((map) => _text(map['name']).trim())
+                                .where((name) => name.isNotEmpty)
+                                .take(3)
+                                .join('、');
+                            return names;
+                          })()),
+                          if (members.length >= 4)
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => _scrollToSection('1'),
+                                child: const Padding(
+                                  padding: EdgeInsets.only(top: 2),
+                                  child: Text('すべて表示'),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
-                  if (members.length >= 4)
-                    TableRow(
-                      children: [
-                        _cell('', label: false),
-                        TextButton(
-                          onPressed: () {
-                            final context = k2.currentContext;
-                            if (context != null) {
-                              Scrollable.ensureVisible(
-                                context,
-                                duration: const Duration(milliseconds: 300),
-                              );
-                            }
-                          },
-                          child: const Text('すべて表示'),
-                        ),
-                      ],
-                    ),
                   TableRow(
                     children: [
                       _cell('ライブ', label: true),
-                      _cell(lives.take(2).map((raw) {
-                        final live = _map(raw);
-                        final title = _text(live['title']).trim();
-                        final date = _text(live['event_date']).trim();
-                        return title.isNotEmpty
-                            ? (date.isNotEmpty ? '$title（$date）' : title)
-                            : date;
-                      }).join('\n')),
-                    ],
-                  ),
-                  TableRow(
-                    children: [
-                      _cell('', label: false),
-                      TextButton(
-                        onPressed: () {
-                          final context = k3.currentContext;
-                          if (context != null) {
-                            Scrollable.ensureVisible(
-                              context,
-                              duration: const Duration(milliseconds: 300),
-                            );
-                          }
-                        },
-                        child: const Text('すべて表示'),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _cell(lives.take(2).map((raw) {
+                            final live = _map(raw);
+                            final title = _text(live['title']).trim();
+                            final date = _text(live['event_date']).trim();
+                            return title.isNotEmpty
+                                ? (date.isNotEmpty ? '$title（$date）' : title)
+                                : date;
+                          }).join('\n')),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => _scrollToSection('2'),
+                              child: const Padding(
+                                padding: EdgeInsets.only(top: 2),
+                                child: Text('すべて表示'),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -2060,29 +2128,11 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 ],
               ),
             ),
-            for (final tabId in ['members', 'profile', 'lives', 'spots'].where(_visibleTabs.contains)) ...[
-              if (tabId == 'profile')
-                _section(
-                  'グループプロフィール',
-                  Container(
-                    key: k1,
-                    width: double.infinity,
-                    child: Text(
-                      _display(profile['biography'], 'プロフィール情報は未設定です。'),
-                      style: const TextStyle(height: 1.7),
-                    ),
-                  ),
-                  number: 1,
-                  action: TextButton(
-                    onPressed: _editProfile,
-                    child: const Text('[編集]'),
-                  ),
-                ),
+            for (final tabId in ['members', 'lives', 'spots'].where(_visibleTabs.contains)) ...[
               if (tabId == 'members')
                 _section(
                   'メンバー',
                   Column(
-                    key: k2,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       ...members.map((m) {
@@ -2148,7 +2198,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                       }),
                     ],
                   ),
-                  number: 2,
+                  number: 1,
+                  key: k1,
                   action: TextButton(
                     onPressed: () => _memberDialog(),
                     child: const Text('[+ メンバー追加]'),
@@ -2158,12 +2209,22 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 _section(
                   'ライブ・ツアー',
                   Column(
-                    key: k3,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _liveFilters(lives),
                       const SizedBox(height: 8),
-                      ..._filteredLives(lives).map((l) {
+                      ...(_filteredLives(lives).toList()
+                        ..sort((a, b) {
+                          final dateComparison =
+                              _liveSortDate(a).compareTo(_liveSortDate(b));
+                          if (dateComparison != 0) {
+                            return _liveSortOrder == 'asc'
+                                ? dateComparison
+                                : -dateComparison;
+                          }
+                          return _liveSortOrderValue(a)
+                              .compareTo(_liveSortOrderValue(b));
+                        })).map((l) {
                         final map = _map(l);
                         return Padding(
                           padding: const EdgeInsets.symmetric(vertical: 10),
@@ -2172,7 +2233,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                       }),
                     ],
                   ),
-                  number: 3,
+                  number: 2,
+                  key: k2,
                   action: TextButton(
                     onPressed: () => _liveDialog(),
                     child: const Text('[+ ライブ追加]'),
@@ -2182,7 +2244,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 _section(
                   '聖地・ファン情報',
                   Column(
-                    key: k4,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SingleChildScrollView(
@@ -2262,7 +2323,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                       }),
                     ],
                   ),
-                  number: 4,
+                  number: 3,
+                  key: k3,
                   action: TextButton(
                     onPressed: () => _spotDialog(),
                     child: const Text('[+ 聖地情報を追加]'),
