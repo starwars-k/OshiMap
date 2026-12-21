@@ -8297,6 +8297,9 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               _buildRankingTab(),
               _buildLiveCounterTabMain(),
               ProfileTab(
+                key: ValueKey<String>(
+                  'profile-tab:${(_activeOshi?['group_id'] as num?)?.toInt() ?? 0}',
+                ),
                 api: widget.api,
                 themeColor: widget.themeColor,
                 isDarkMode: _isDarkMode,
