@@ -811,13 +811,15 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         }
         if (_liveCountryFilter != null &&
             _liveCountryFilter!.isNotEmpty &&
-            _text(date['country']) != _liveCountryFilter) {
+            (_text(date['country']).isEmpty ? '日本' : _text(date['country'])) !=
+                _liveCountryFilter) {
           return false;
         }
         if (_livePrefectureFilter != null &&
             _livePrefectureFilter!.isNotEmpty &&
             _text(date['prefecture']) != _livePrefectureFilter &&
-            _text(date['state']) != _livePrefectureFilter) {
+            _text(date['state']) != _livePrefectureFilter &&
+            _text(date['city']) != _livePrefectureFilter) {
           return false;
         }
         return true;
@@ -876,11 +878,15 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         final date = _map(rawDate);
         final parsed = DateTime.tryParse(_text(date['event_date']));
         if (parsed != null) years.add(parsed.year.toString());
-        final country = _text(date['country']);
-        if (country.isNotEmpty) countries.add(country);
+        final country = _text(date['country']).isEmpty
+            ? '日本'
+            : _text(date['country']);
+        countries.add(country);
         final prefecture = _text(date['prefecture']).isNotEmpty
             ? _text(date['prefecture'])
-            : _text(date['state']);
+            : _text(date['state']).isNotEmpty
+            ? _text(date['state'])
+            : _text(date['city']);
         if (prefecture.isNotEmpty) prefectures.add(prefecture);
       }
     }
@@ -1695,8 +1701,20 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         ),
       );
     }
-    if (_loading)
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (_loading) {
+      return const Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text('推しデータを読み込み中。。。'),
+            ],
+          ),
+        ),
+      );
+    }
     if (_error != null)
       return Scaffold(
         resizeToAvoidBottomInset: true,
@@ -1923,6 +1941,12 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                         final memberColor = _normalizeMemberColorHex(
                           map['member_color_hex'],
                         );
+                        final memberColorName = _text(map['member_color_name']);
+                        final role = _text(map['position_role']).isNotEmpty
+                            ? _text(map['position_role'])
+                            : _text(map['role']);
+                        final birthDate = _text(map['birth_date']);
+                        final hometown = _text(map['hometown']);
                         return Padding(
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           child: Column(
@@ -1935,7 +1959,13 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              if (memberColor != null)
+                              if (role.isNotEmpty) Text('担当・特徴: $role'),
+                              if (birthDate.isNotEmpty)
+                                Text('生年月日: $birthDate'),
+                              if (hometown.isNotEmpty) Text('出身地: $hometown'),
+                              if (memberColorName.isNotEmpty)
+                                Text('担当カラー: $memberColorName')
+                              else if (memberColor != null) ...[
                                 Row(
                                   children: [
                                     Container(
@@ -1949,14 +1979,9 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                                     const SizedBox(width: 6),
                                     Text(_fanColorName(memberColor)),
                                   ],
-                                )
-                              else
-                                const Text('なし'),
-                              Text(
-                                '担当カラー: ${memberColor == null ? 'なし' : _fanColorName(memberColor)}',
-                              ),
-                              Text('生年月日: ${_display(map['birth_date'])}'),
-                              Text('担当・特徴: ${_display(map['position_role'])}'),
+                                ),
+                                Text('担当カラー: ${_fanColorName(memberColor)}'),
+                              ],
                               Text(
                                 _display(map['profile_bio'], 'プロフィールは未設定です。'),
                                 style: const TextStyle(height: 1.5),
