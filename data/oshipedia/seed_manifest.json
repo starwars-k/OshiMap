@@ -284,7 +284,7 @@
     "lives": []
   },
   {
-    "group_id": 112,
+    "group_id": 5,
     "name": "FRUITS ZIPPER",
     "agency_category": "idol",
     "source": "seed",
@@ -300,7 +300,7 @@
     "lives": []
   },
   {
-    "group_id": 113,
+    "group_id": 6,
     "name": "CANDY TUNE",
     "agency_category": "idol",
     "source": "seed",
@@ -316,7 +316,7 @@
     "lives": []
   },
   {
-    "group_id": 114,
+    "group_id": 7,
     "name": "SWEET STEADY",
     "agency_category": "idol",
     "source": "seed",
@@ -332,7 +332,7 @@
     "lives": []
   },
   {
-    "group_id": 115,
+    "group_id": 8,
     "name": "CUTIE STREET",
     "agency_category": "idol",
     "source": "seed",
@@ -348,7 +348,7 @@
     "lives": []
   },
   {
-    "group_id": 116,
+    "group_id": 9,
     "name": "SixTONES",
     "agency_category": "idol",
     "source": "seed",
@@ -364,7 +364,7 @@
     "lives": []
   },
   {
-    "group_id": 117,
+    "group_id": 10,
     "name": "なにわ男子",
     "agency_category": "idol",
     "source": "seed",
@@ -380,7 +380,7 @@
     "lives": []
   },
   {
-    "group_id": 118,
+    "group_id": 11,
     "name": "King & Prince",
     "agency_category": "idol",
     "source": "seed",
@@ -396,7 +396,7 @@
     "lives": []
   },
   {
-    "group_id": 119,
+    "group_id": 12,
     "name": "timelesz",
     "agency_category": "idol",
     "source": "seed",
@@ -412,7 +412,7 @@
     "lives": []
   },
   {
-    "group_id": 120,
+    "group_id": 13,
     "name": "Hey! Say! JUMP",
     "agency_category": "idol",
     "source": "seed",
@@ -428,7 +428,7 @@
     "lives": []
   },
   {
-    "group_id": 121,
+    "group_id": 14,
     "name": "WEST.",
     "agency_category": "idol",
     "source": "seed",
@@ -444,7 +444,7 @@
     "lives": []
   },
   {
-    "group_id": 122,
+    "group_id": 15,
     "name": "Travis Japan",
     "agency_category": "idol",
     "source": "seed",
@@ -460,7 +460,7 @@
     "lives": []
   },
   {
-    "group_id": 123,
+    "group_id": 16,
     "name": "Aぇ! group",
     "agency_category": "idol",
     "source": "seed",
@@ -476,7 +476,7 @@
     "lives": []
   },
   {
-    "group_id": 124,
+    "group_id": 17,
     "name": "嵐",
     "agency_category": "idol",
     "source": "seed",
@@ -492,7 +492,7 @@
     "lives": []
   },
   {
-    "group_id": 125,
+    "group_id": 18,
     "name": "DISH//",
     "agency_category": "band",
     "source": "seed",
@@ -508,7 +508,7 @@
     "lives": []
   },
   {
-    "group_id": 126,
+    "group_id": 19,
     "name": "SUPER★DRAGON",
     "agency_category": "idol",
     "source": "seed",
@@ -524,7 +524,7 @@
     "lives": []
   },
   {
-    "group_id": 127,
+    "group_id": 20,
     "name": "さくらしめじ",
     "agency_category": "idol",
     "source": "seed",
@@ -540,7 +540,7 @@
     "lives": []
   },
   {
-    "group_id": 128,
+    "group_id": 21,
     "name": "ONE N' ONLY",
     "agency_category": "idol",
     "source": "seed",
@@ -556,7 +556,7 @@
     "lives": []
   },
   {
-    "group_id": 129,
+    "group_id": 22,
     "name": "ICEx",
     "agency_category": "idol",
     "source": "seed",
@@ -572,7 +572,7 @@
     "lives": []
   },
   {
-    "group_id": 130,
+    "group_id": 23,
     "name": "Lienel",
     "agency_category": "idol",
     "source": "seed",
@@ -588,7 +588,7 @@
     "lives": []
   },
   {
-    "group_id": 131,
+    "group_id": 24,
     "name": "Mrs. GREEN APPLE",
     "agency_category": "BAND",
     "source": "seed",
@@ -665,7 +665,7 @@
     ]
   },
   {
-    "group_id": 132,
+    "group_id": 25,
     "name": "RADWIMPS",
     "agency_category": "band",
     "source": "seed",
@@ -681,7 +681,7 @@
     "lives": []
   },
   {
-    "group_id": 133,
+    "group_id": 26,
     "name": "SEKAI NO OWARI",
     "agency_category": "band",
     "source": "seed",
@@ -697,7 +697,7 @@
     "lives": []
   },
   {
-    "group_id": 134,
+    "group_id": 27,
     "name": "Official髭男dism",
     "agency_category": "band",
     "source": "seed",
@@ -713,7 +713,7 @@
     "lives": []
   },
   {
-    "group_id": 135,
+    "group_id": 28,
     "name": "King Gnu",
     "agency_category": "band",
     "source": "seed",
@@ -729,7 +729,7 @@
     "lives": []
   },
   {
-    "group_id": 136,
+    "group_id": 29,
     "name": "back number",
     "agency_category": "band",
     "source": "seed",
@@ -745,7 +745,7 @@
     "lives": []
   },
   {
-    "group_id": 137,
+    "group_id": 30,
     "name": "YOASOBI",
     "agency_category": "band",
     "source": "seed",
@@ -761,7 +761,7 @@
     "lives": []
   },
   {
-    "group_id": 138,
+    "group_id": 31,
     "name": "BUMP OF CHICKEN",
     "agency_category": "band",
     "source": "seed",
@@ -777,7 +777,7 @@
     "lives": []
   },
   {
-    "group_id": 139,
+    "group_id": 32,
     "name": "ONE OK ROCK",
     "agency_category": "band",
     "source": "seed",
@@ -793,7 +793,7 @@
     "lives": []
   },
   {
-    "group_id": 140,
+    "group_id": 33,
     "name": "米津玄師",
     "agency_category": "artist",
     "source": "seed",
@@ -809,7 +809,7 @@
     "lives": []
   },
   {
-    "group_id": 141,
+    "group_id": 34,
     "name": "Ado",
     "agency_category": "artist",
     "source": "seed",
@@ -825,7 +825,7 @@
     "lives": []
   },
   {
-    "group_id": 142,
+    "group_id": 35,
     "name": "あいみょん",
     "agency_category": "artist",
     "source": "seed",
@@ -841,7 +841,7 @@
     "lives": []
   },
   {
-    "group_id": 143,
+    "group_id": 36,
     "name": "Vaundy",
     "agency_category": "artist",
     "source": "seed",
@@ -857,7 +857,7 @@
     "lives": []
   },
   {
-    "group_id": 144,
+    "group_id": 37,
     "name": "藤井風",
     "agency_category": "artist",
     "source": "seed",
@@ -873,7 +873,7 @@
     "lives": []
   },
   {
-    "group_id": 145,
+    "group_id": 38,
     "name": "優里",
     "agency_category": "artist",
     "source": "seed",
@@ -889,7 +889,7 @@
     "lives": []
   },
   {
-    "group_id": 146,
+    "group_id": 39,
     "name": "乃木坂46",
     "agency_category": "idol",
     "source": "seed",
@@ -905,7 +905,7 @@
     "lives": []
   },
   {
-    "group_id": 147,
+    "group_id": 40,
     "name": "櫻坂46",
     "agency_category": "idol",
     "source": "seed",
@@ -921,7 +921,7 @@
     "lives": []
   },
   {
-    "group_id": 148,
+    "group_id": 41,
     "name": "日向坂46",
     "agency_category": "idol",
     "source": "seed",
@@ -937,7 +937,7 @@
     "lives": []
   },
   {
-    "group_id": 149,
+    "group_id": 42,
     "name": "NiziU",
     "agency_category": "idol",
     "source": "seed",
@@ -953,7 +953,7 @@
     "lives": []
   },
   {
-    "group_id": 150,
+    "group_id": 43,
     "name": "Snow Man",
     "agency_category": "idol",
     "source": "seed",
@@ -969,7 +969,7 @@
     "lives": []
   },
   {
-    "group_id": 151,
+    "group_id": 44,
     "name": "Aimer",
     "agency_category": "artist",
     "source": "seed",
@@ -985,7 +985,7 @@
     "lives": []
   },
   {
-    "group_id": 152,
+    "group_id": 45,
     "name": "Creepy Nuts",
     "agency_category": "artist",
     "source": "seed",
@@ -1001,7 +1001,7 @@
     "lives": []
   },
   {
-    "group_id": 153,
+    "group_id": 46,
     "name": "ずっと真夜中でいいのに。",
     "agency_category": "artist",
     "source": "seed",
@@ -1017,7 +1017,7 @@
     "lives": []
   },
   {
-    "group_id": 154,
+    "group_id": 47,
     "name": "ヨルシカ",
     "agency_category": "band",
     "source": "seed",
@@ -1033,7 +1033,7 @@
     "lives": []
   },
   {
-    "group_id": 155,
+    "group_id": 48,
     "name": "サザンオールスターズ",
     "agency_category": "band",
     "source": "seed",
@@ -1049,7 +1049,7 @@
     "lives": []
   },
   {
-    "group_id": 156,
+    "group_id": 49,
     "name": "スピッツ",
     "agency_category": "band",
     "source": "seed",
@@ -1065,7 +1065,7 @@
     "lives": []
   },
   {
-    "group_id": 157,
+    "group_id": 50,
     "name": "Perfume",
     "agency_category": "idol",
     "source": "seed",
@@ -1081,7 +1081,7 @@
     "lives": []
   },
   {
-    "group_id": 158,
+    "group_id": 51,
     "name": "TWICE",
     "agency_category": "idol",
     "source": "seed",
@@ -1097,7 +1097,7 @@
     "lives": []
   },
   {
-    "group_id": 159,
+    "group_id": 52,
     "name": "IVE",
     "agency_category": "idol",
     "source": "seed",
@@ -1113,7 +1113,7 @@
     "lives": []
   },
   {
-    "group_id": 160,
+    "group_id": 53,
     "name": "LE SSERAFIM",
     "agency_category": "idol",
     "source": "seed",

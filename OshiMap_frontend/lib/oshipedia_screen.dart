@@ -159,9 +159,11 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       await prefs.setString(_selectedKey, jsonEncode(_selectedGroupIds));
       final official = await _loadDefault(groupId);
       final personal = await _readPersonal(groupId);
-      final data = personal == null
-          ? _copyJson(official)
-          : _mergeJson(_copyJson(official), personal);
+      final data = _normalizeDefault(
+        personal == null
+            ? _copyJson(official)
+            : _mergeJson(_copyJson(official), personal),
+      );
       if (!mounted) return;
       setState(() {
         _data = _currentGroupId == groupId ? data : null;
@@ -206,45 +208,68 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         .where((entry) => (entry['id'] as num?)?.toInt() == groupId)
         .map((entry) => entry['name']?.toString() ?? '')
         .firstWhere((name) => name.isNotEmpty, orElse: () => '');
-    try {
-      final manifest = jsonDecode(
-        await rootBundle.loadString('../data/oshipedia/seed_manifest.json'),
-      );
-      if (manifest is List) {
-        for (var index = 0; index < manifest.length; index++) {
-          final entry = manifest[index];
-          if (entry is! Map ||
-              (entry['group_id'] as num?)?.toInt() != groupId) {
-            continue;
-          }
-          final name = entry['name']?.toString() ?? groupName;
-          if (name.isEmpty) break;
-          for (final fileName in <String>{name, name.replaceAll('/', '_')}) {
-            try {
-              final decoded = jsonDecode(
-                await rootBundle.loadString(
-                  '../data/oshipedia/groups/${index + 1}_$fileName.json',
-                ),
-              );
-              if (decoded is Map) {
-                final data = Map<String, dynamic>.from(decoded);
-                if ((data['group_id'] as num?)?.toInt() == groupId) {
-                  return _normalizeDefault(data);
-                }
-              }
-            } on FlutterError {
-              // A manifest filename may use either spelling for slash characters.
-            }
-          }
+    final manifest = jsonDecode(
+      await rootBundle.loadString('../data/oshipedia/seed_manifest.json'),
+    );
+    if (manifest is! List) {
+      throw const FormatException('seed_manifest.json must contain a JSON array');
+    }
+
+    final entries = manifest
+        .whereType<Map>()
+        .map((entry) => Map<String, dynamic>.from(entry))
+        .toList();
+    Map<String, dynamic>? selected;
+    for (final entry in entries) {
+      if ((entry['group_id'] as num?)?.toInt() == groupId) {
+        selected = entry;
+        break;
+      }
+    }
+    if (selected == null && groupName.isNotEmpty) {
+      for (final entry in entries) {
+        if (entry['name']?.toString() == groupName) {
+          selected = entry;
           break;
         }
       }
-    } on FlutterError {
-      return _normalizeDefault(<String, dynamic>{'group_id': groupId});
-    } on FormatException {
-      return _normalizeDefault(<String, dynamic>{'group_id': groupId});
     }
-    return _normalizeDefault(<String, dynamic>{'group_id': groupId});
+    if (selected == null) {
+      throw StateError('No seed manifest entry found for group $groupId');
+    }
+
+    final selectedName = selected['name']?.toString() ?? groupName;
+    final selectedId =
+        (selected['group_id'] as num?)?.toInt() ?? groupId;
+    if (selectedName.isEmpty) {
+      throw StateError('No seed name found for group $groupId');
+    }
+    final fileNames = <String>{
+      selectedName,
+      selectedName.replaceAll('/', '_'),
+    };
+    Object? lastError;
+    for (final fileName in fileNames) {
+      final path =
+          '../data/oshipedia/groups/${selectedId}_$fileName.json';
+      try {
+        final decoded = jsonDecode(await rootBundle.loadString(path));
+        if (decoded is! Map) {
+          throw FormatException('$path must contain a JSON object');
+        }
+        final data = Map<String, dynamic>.from(decoded);
+        final candidateId = (data['group_id'] as num?)?.toInt();
+        if (candidateId != groupId &&
+            data['name']?.toString() != selectedName &&
+            data['name']?.toString() != groupName) {
+          throw StateError('$path does not match group $groupId');
+        }
+        return _normalizeDefault(data);
+      } on FlutterError catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError ?? StateError('No seed JSON found for group $groupId');
   }
 
   List<dynamic> _parseJsonList(String value, String label) {
@@ -305,9 +330,22 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         .whereType<Map>()
         .map((value) {
           final live = Map<String, dynamic>.from(value);
+          final dates = _listValue(live['dates'])
+            ..sort((a, b) {
+              final aDate = a is Map
+                  ? DateTime.tryParse(a['event_date']?.toString() ?? '')
+                  : null;
+              final bDate = b is Map
+                  ? DateTime.tryParse(b['event_date']?.toString() ?? '')
+                  : null;
+              if (aDate == null && bDate == null) return 0;
+              if (aDate == null) return 1;
+              if (bDate == null) return -1;
+              return aDate.compareTo(bDate);
+            });
           return {
             ...live,
-            'dates': _listValue(live['dates']),
+            'dates': dates,
             'setlist': _listValue(live['setlist']),
           };
         })
