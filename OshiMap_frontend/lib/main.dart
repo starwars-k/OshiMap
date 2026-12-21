@@ -13,6 +13,7 @@ import 'api_client.dart';
 import 'globe_map_widget.dart';
 import 'oshipedia_screen.dart';
 import 'profile_tab.dart';
+import 'settings_screen.dart';
 
 void main() {
   runApp(const OshiMapApp());
@@ -1793,6 +1794,8 @@ class _OshiMapAppState extends State<OshiMapApp> {
             title: const Text('ユーザーネーム変更'),
             onTap: _showUsernameDialog,
           ),
+          OshipediaTransferButton(api: _api, userOshis: _userOshis),
+          const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
@@ -2724,6 +2727,8 @@ class _OshiMapAppState extends State<OshiMapApp> {
           onTap: _showUsernameDialog,
         ),
         const SizedBox(height: 20),
+        OshipediaTransferButton(api: _api, userOshis: _userOshis),
+        const SizedBox(height: 8),
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
@@ -7320,51 +7325,14 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
           margin: const EdgeInsets.only(bottom: 12),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
-            onTap: () async {
-              final confirmed = await showDialog<bool>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  backgroundColor: _isDarkMode
-                      ? const Color(0xFF131B31)
-                      : Colors.white,
-                  title: Text(
-                    'Oshipediaに移動しますか？',
-                    style: TextStyle(
-                      color: _isDarkMode
-                          ? const Color(0xFFF8FAFC)
-                          : const Color(0xFF0F172A),
-                    ),
-                  ),
-                  content: Text(
-                    '「${item['group_name'] ?? 'グループ'}」のOshipediaを開きます。',
-                    style: TextStyle(
-                      color: _isDarkMode
-                          ? const Color(0xFFCBD5E1)
-                          : const Color(0xFF475569),
-                    ),
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx, false),
-                      child: const Text('キャンセル'),
-                    ),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: widget.themeColor,
-                      ),
-                      onPressed: () => Navigator.pop(ctx, true),
-                      child: const Text('移動する'),
-                    ),
-                  ],
-                ),
-              );
-              if (confirmed == true && mounted) {
-                setState(() {
-                  _oshipediaGroupId = groupId;
-                  _tabIndex = 2;
-                });
-              }
-            },
+            onTap: owned
+                ? () {
+                    setState(() {
+                      _oshipediaGroupId = groupId;
+                      _tabIndex = 2;
+                    });
+                  }
+                : null,
             child: Card(
               color: owned
                   ? widget.themeColor.withValues(
@@ -8582,6 +8550,8 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
           ),
         ),
         const SizedBox(height: 20),
+        OshipediaTransferButton(api: widget.api, userOshis: _userOshis),
+        const SizedBox(height: 8),
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
