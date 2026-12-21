@@ -13,20 +13,659 @@
     "official_url": "https://mrsgreenapple.com/"
   },
   "members": [
-    { "name": "大森元貴", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・ギター" },
-    { "name": "若井滉斗", "member_color_name": "", "member_color_hex": "", "role": "ギター" },
-    { "name": "藤澤涼架", "member_color_name": "", "member_color_hex": "", "role": "キーボード" }
+    {
+      "name": "大森元貴",
+      "member_color_name": "公式設定なし（ファン間イメージ: 赤）",
+      "member_color_hex": "",
+      "role": "ボーカル・ギター",
+      "birth_date": "1996-09-14",
+      "hometown": "東京都"
+    },
+    {
+      "name": "若井滉斗",
+      "member_color_name": "公式設定なし（ファン間イメージ: 青）",
+      "member_color_hex": "",
+      "role": "ギター",
+      "birth_date": "1996-10-08",
+      "hometown": "東京都（西東京市）"
+    },
+    {
+      "name": "藤澤涼架",
+      "member_color_name": "公式設定なし（ファン間イメージ: 黄）",
+      "member_color_hex": "",
+      "role": "キーボード",
+      "birth_date": "1993-05-19",
+      "hometown": "長野県"
+    }
   ],
   "lives": [
+    {
+      "title": "ゼンジン未到とコンフリクト 〜前奏編〜",
+      "event_date": "2014-07-05",
+      "venue": "渋谷LUSH",
+      "description": "初の自主企画イベント（会場限定CD『Introduction』解禁）",
+      "sort_order": 1,
+      "dates": [
+        { "event_date": "2014-07-05", "venue": "渋谷LUSH", "city": "東京都", "country": "日本", "notes": "自主企画第1弾", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "ゼンジン未到とプログレス 〜実戦編〜",
+      "event_date": "2015-03-26",
+      "venue": "新代田FEVER",
+      "description": "自主企画第3弾（メジャーデビュー発表公演）",
+      "sort_order": 2,
+      "dates": [
+        { "event_date": "2015-03-26", "venue": "新代田FEVER", "city": "東京都", "country": "日本", "notes": "メジャーデビュー発表", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Mrs. ONEMAN LIVE 〜武装と創と造〜",
+      "event_date": "2015-09-26",
+      "venue": "渋谷WWW",
+      "description": "初のワンマンライブ",
+      "sort_order": 3,
+      "dates": [
+        { "event_date": "2015-09-26", "venue": "渋谷WWW", "city": "東京都", "country": "日本", "notes": "初ワンマンライブ", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Mrs. ONEMAN TOUR 〜東と名と阪〜",
+      "event_date": "2015-12-16",
+      "venue": "心斎橋 Music Club JANUS ほか",
+      "description": "東名阪ワンマンツアー（確認分のみ収録。12月24日東京公演会場は未確認）",
+      "sort_order": 4,
+      "dates": [
+        { "event_date": "2015-12-16", "venue": "心斎橋 Music Club JANUS", "city": "大阪府", "country": "日本", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2015-12-17", "venue": "名古屋ell.FITS ALL", "city": "愛知県", "country": "日本", "notes": "", "sort_order": 2, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Mrs. TWOMAN TOUR 〜初夏とリンゴとロックバンド〜",
+      "event_date": "2016-06-13",
+      "venue": "名古屋・梅田・渋谷CLUB QUATTRO",
+      "description": "自主企画2マンツアー（対バン: 04 Limited Sazabys、キュウソネコカミ、SAKANAMON）",
+      "sort_order": 5,
+      "dates": [
+        { "event_date": "2016-06-13", "venue": "名古屋CLUB QUATTRO", "city": "愛知県", "country": "日本", "notes": "対バンツアー", "sort_order": 1, "verified": true },
+        { "event_date": "2016-06-14", "venue": "梅田CLUB QUATTRO", "city": "大阪府", "country": "日本", "notes": "対バンツアー", "sort_order": 2, "verified": true },
+        { "event_date": "2016-06-16", "venue": "渋谷CLUB QUATTRO", "city": "東京都", "country": "日本", "notes": "対バンツアー", "sort_order": 3, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "In the Morning Tour",
+      "event_date": "2016-11-20",
+      "venue": "札幌PENNY LANE 24 ほか全7公演",
+      "description": "2016年全国ワンマンツアー（全7公演）",
+      "sort_order": 6,
+      "dates": [
+        { "event_date": "2016-11-20", "venue": "札幌PENNY LANE 24", "city": "北海道", "country": "日本", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2016-11-22", "venue": "仙台Rensa", "city": "宮城県", "country": "日本", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2016-11-27", "venue": "福岡DRUM LOGOS", "city": "福岡県", "country": "日本", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2016-11-29", "venue": "なんばHatch", "city": "大阪府", "country": "日本", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2016-11-30", "venue": "Diamond Hall", "city": "愛知県", "country": "日本", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2016-12-07", "venue": "TOKYO DOME CITY HALL", "city": "東京都", "country": "日本", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2016-12-08", "venue": "TOKYO DOME CITY HALL", "city": "東京都", "country": "日本", "notes": "映像作品収録公演", "sort_order": 7, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "FM802 ROCK FESTIVAL RADIO CRAZY 2016",
+      "event_date": "2016-12-27",
+      "venue": "インテックス大阪（L-STAGE 5号館）",
+      "description": "フェス出演",
+      "sort_order": 7,
+      "dates": [
+        { "event_date": "2016-12-27", "venue": "インテックス大阪（L-STAGE 5号館）", "city": "大阪府", "country": "日本", "notes": "フェス", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "MGA MEET YOU TOUR",
+      "event_date": "2017-03-01",
+      "venue": "CLUB CITTA'川崎 ほか（確認済み11公演）",
+      "description": "2017年全国ツアー（全19か所20公演のうち確認済み11公演を収録）",
+      "sort_order": 8,
+      "dates": [
+        { "event_date": "2017-03-01", "venue": "CLUB CITTA'川崎", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2017-03-02", "venue": "CLUB CITTA'川崎", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2017-03-04", "venue": "高崎club FLEEZ", "city": "群馬県", "country": "日本", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2017-03-05", "venue": "mito LIGHT HOUSE", "city": "茨城県", "country": "日本", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2017-03-30", "venue": "浜松窓枠", "city": "静岡県", "country": "日本", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2017-03-31", "venue": "U☆STONE", "city": "滋賀県", "country": "日本", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2017-04-22", "venue": "三郷市文化会館 大ホール", "city": "埼玉県", "country": "日本", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2017-04-28", "venue": "わくわくホリデーホール", "city": "北海道", "country": "日本", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2017-05-11", "venue": "日本特殊陶業市民会館 フォレストホール", "city": "愛知県", "country": "日本", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2017-05-14", "venue": "仙台電力ホール", "city": "宮城県", "country": "日本", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2017-05-19", "venue": "東京国際フォーラム ホールA", "city": "東京都", "country": "日本", "notes": "ツアーファイナル", "sort_order": 11, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "TOKYO METROPOLITAN ROCK FESTIVAL 2017",
+      "event_date": "2017-05-21",
+      "venue": "新木場・若洲公園（NEW BEAT SQUARE）",
+      "description": "フェス出演",
+      "sort_order": 9,
+      "dates": [
+        { "event_date": "2017-05-21", "venue": "新木場・若洲公園（NEW BEAT SQUARE）", "city": "東京都", "country": "日本", "notes": "フェス", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "RINGO JAM TOUR 〜東と名と阪〜",
+      "event_date": "2017-12-12",
+      "venue": "Zepp Namba・Diamond Hall・Zepp DiverCity",
+      "description": "2017年FC限定ツアー",
+      "sort_order": 10,
+      "dates": [
+        { "event_date": "2017-12-12", "venue": "Zepp Namba", "city": "大阪府", "country": "日本", "notes": "FC限定ツアー", "sort_order": 1, "verified": true },
+        { "event_date": "2017-12-13", "venue": "Diamond Hall", "city": "愛知県", "country": "日本", "notes": "FC限定ツアー", "sort_order": 2, "verified": true },
+        { "event_date": "2017-12-20", "venue": "Zepp DiverCity", "city": "東京都", "country": "日本", "notes": "FC限定ツアー", "sort_order": 3, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "FM802 RADIO CRAZY 2017",
+      "event_date": "2017-12-28",
+      "venue": "インテックス大阪（L-STAGE 5号館）",
+      "description": "フェス出演",
+      "sort_order": 11,
+      "dates": [
+        { "event_date": "2017-12-28", "venue": "インテックス大阪（L-STAGE 5号館）", "city": "大阪府", "country": "日本", "notes": "フェス", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "COUNTDOWN JAPAN 17/18",
+      "event_date": "2017-12-29",
+      "venue": "幕張メッセ（GALAXY STAGE）",
+      "description": "フェス出演",
+      "sort_order": 12,
+      "dates": [
+        { "event_date": "2017-12-29", "venue": "幕張メッセ（GALAXY STAGE）", "city": "千葉県", "country": "日本", "notes": "フェス", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "ENSEMBLE TOUR",
+      "event_date": "2018-05-12",
+      "venue": "パルテノン多摩 大ホール ほか全15公演",
+      "description": "2018年全国ホールツアー＆幕張メッセ2DAYS",
+      "sort_order": 13,
+      "dates": [
+        { "event_date": "2018-05-12", "venue": "パルテノン多摩 大ホール", "city": "東京都", "country": "日本", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2018-05-19", "venue": "サンポートホール高松 大ホール", "city": "香川県", "country": "日本", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2018-05-20", "venue": "広島JMSアステールプラザ 大ホール", "city": "広島県", "country": "日本", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2018-05-26", "venue": "大宮ソニックシティ 大ホール", "city": "埼玉県", "country": "日本", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2018-05-27", "venue": "郡山市民文化センター 中ホール", "city": "福島県", "country": "日本", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2018-06-03", "venue": "わくわくホリデーホール（札幌市民ホール）", "city": "北海道", "country": "日本", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2018-06-09", "venue": "トークネットホール仙台大ホール（仙台市民会館）", "city": "宮城県", "country": "日本", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2018-06-15", "venue": "オリックス劇場", "city": "大阪府", "country": "日本", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2018-06-17", "venue": "神戸国際会館こくさいホール", "city": "兵庫県", "country": "日本", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2018-07-15", "venue": "福岡サンパレスホテル＆ホール", "city": "福岡県", "country": "日本", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2018-07-20", "venue": "静岡市民会館 中ホール", "city": "静岡県", "country": "日本", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2018-07-27", "venue": "名古屋国際会議場センチュリーホール", "city": "愛知県", "country": "日本", "notes": "", "sort_order": 12, "verified": true },
+        { "event_date": "2018-08-04", "venue": "ホクト文化ホール", "city": "長野県", "country": "日本", "notes": "", "sort_order": 13, "verified": true },
+        { "event_date": "2018-09-08", "venue": "幕張メッセ 国際展示場", "city": "千葉県", "country": "日本", "notes": "", "sort_order": 14, "verified": true },
+        { "event_date": "2018-09-09", "venue": "幕張メッセ 国際展示場", "city": "千葉県", "country": "日本", "notes": "ツアーファイナル", "sort_order": 15, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "テレビ朝日 ドリームフェスティバル2018",
+      "event_date": "2018-09-17",
+      "venue": "幕張メッセ 国際展示場 9〜11ホール",
+      "description": "イベント・フェス出演",
+      "sort_order": 14,
+      "dates": [
+        { "event_date": "2018-09-17", "venue": "幕張メッセ 国際展示場 9〜11ホール", "city": "千葉県", "country": "日本", "notes": "フェス", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Mrs. ONEMAN LIVE 〜青の海と夏〜",
+      "event_date": "2018-09-23",
+      "venue": "ミュージックタウン音市場",
+      "description": "沖縄単独公演",
+      "sort_order": 15,
+      "dates": [
+        { "event_date": "2018-09-23", "venue": "ミュージックタウン音市場", "city": "沖縄県", "country": "日本", "notes": "ワンマンライブ", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "LIVE HOUSE TOUR 2018 ゼンジン未到とプロテスト 〜回帰編〜",
+      "event_date": "2018-11-17",
+      "venue": "札幌PENNY LANE 24 ほか全17公演",
+      "description": "2018年全国ライブハウスツアー（全17公演）",
+      "sort_order": 16,
+      "dates": [
+        { "event_date": "2018-11-17", "venue": "札幌PENNY LANE 24", "city": "北海道", "country": "日本", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2018-11-18", "venue": "札幌PENNY LANE 24", "city": "北海道", "country": "日本", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2018-11-23", "venue": "新潟LOTS", "city": "新潟県", "country": "日本", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2018-11-26", "venue": "京都FANJ", "city": "京都府", "country": "日本", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2018-11-29", "venue": "Zepp Nagoya", "city": "愛知県", "country": "日本", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2018-11-30", "venue": "Zepp Osaka Bayside", "city": "大阪府", "country": "日本", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2018-12-02", "venue": "仙台PIT", "city": "宮城県", "country": "日本", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2018-12-07", "venue": "富山MAIRO", "city": "富山県", "country": "日本", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2018-12-08", "venue": "岐阜CLUB-G", "city": "岐阜県", "country": "日本", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2018-12-12", "venue": "Zepp Tokyo", "city": "東京都", "country": "日本", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2018-12-13", "venue": "Zepp Tokyo", "city": "東京都", "country": "日本", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2018-12-15", "venue": "CRAZYMAMA KINGDOM", "city": "岡山県", "country": "日本", "notes": "", "sort_order": 12, "verified": true },
+        { "event_date": "2018-12-16", "venue": "高松festhalle", "city": "香川県", "country": "日本", "notes": "", "sort_order": 13, "verified": true },
+        { "event_date": "2018-12-19", "venue": "熊本B.9 V1", "city": "熊本県", "country": "日本", "notes": "", "sort_order": 14, "verified": true },
+        { "event_date": "2018-12-21", "venue": "DRUM LOGOS", "city": "福岡県", "country": "日本", "notes": "", "sort_order": 15, "verified": true },
+        { "event_date": "2018-12-22", "venue": "DRUM LOGOS", "city": "福岡県", "country": "日本", "notes": "", "sort_order": 16, "verified": true },
+        { "event_date": "2018-12-25", "venue": "渋谷CLUB CRAWL", "city": "東京都", "country": "日本", "notes": "ツアーファイナル", "sort_order": 17, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "COUNTDOWN JAPAN 18/19",
+      "event_date": "2018-12-28",
+      "venue": "幕張メッセ（EARTH STAGE）",
+      "description": "フェス出演",
+      "sort_order": 17,
+      "dates": [
+        { "event_date": "2018-12-28", "venue": "幕張メッセ（EARTH STAGE）", "city": "千葉県", "country": "日本", "notes": "フェス", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "2019 HALL TOUR \"The ROOM TOUR\"",
+      "event_date": "2019-06-28",
+      "venue": "よこすか芸術劇場 ほか全16公演",
+      "description": "2019年全国ホールツアー（大阪8/15公演は台風のため9/17に延期振替）",
+      "sort_order": 18,
+      "dates": [
+        { "event_date": "2019-06-28", "venue": "よこすか芸術劇場", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2019-07-03", "venue": "NHKホール", "city": "東京都", "country": "日本", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2019-07-04", "venue": "NHKホール", "city": "東京都", "country": "日本", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2019-07-07", "venue": "札幌文化芸術劇場", "city": "北海道", "country": "日本", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2019-07-27", "venue": "岡山市民会館", "city": "岡山県", "country": "日本", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2019-07-28", "venue": "サンポートホール高松 大ホール", "city": "香川県", "country": "日本", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2019-08-01", "venue": "名古屋国際会議場 センチュリーホール", "city": "愛知県", "country": "日本", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2019-08-02", "venue": "名古屋国際会議場 センチュリーホール", "city": "愛知県", "country": "日本", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2019-08-04", "venue": "仙台サンプラザホール", "city": "宮城県", "country": "日本", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2019-08-14", "venue": "フェスティバルホール", "city": "大阪府", "country": "日本", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2019-08-17", "venue": "新潟県民会館 大ホール", "city": "新潟県", "country": "日本", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2019-08-18", "venue": "ホクト文化ホール", "city": "長野県", "country": "日本", "notes": "", "sort_order": 12, "verified": true },
+        { "event_date": "2019-08-23", "venue": "福岡サンパレスホール", "city": "福岡県", "country": "日本", "notes": "", "sort_order": 13, "verified": true },
+        { "event_date": "2019-08-24", "venue": "福岡サンパレスホール", "city": "福岡県", "country": "日本", "notes": "", "sort_order": 14, "verified": true },
+        { "event_date": "2019-08-30", "venue": "広島県立文化芸術ホール", "city": "広島県", "country": "日本", "notes": "", "sort_order": 15, "verified": true },
+        { "event_date": "2019-09-17", "venue": "フェスティバルホール", "city": "大阪府", "country": "日本", "notes": "8月15日台風延期振替公演", "sort_order": 16, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Mrs. ONEMAN LIVE 〜in TAIWAN〜",
+      "event_date": "2019-11-09",
+      "venue": "THE WALL公館",
+      "description": "初の海外ワンマンライブ（台湾・2公演）",
+      "sort_order": 19,
+      "dates": [
+        { "event_date": "2019-11-09", "venue": "THE WALL公館", "city": "台北", "country": "台湾", "notes": "海外ワンマン", "sort_order": 1, "verified": true },
+        { "event_date": "2019-11-10", "venue": "THE WALL公館", "city": "台北", "country": "台湾", "notes": "追加公演", "sort_order": 2, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "ARENA TOUR / エデンの園",
+      "event_date": "2019-12-07",
+      "venue": "横浜アリーナ ほか全4会場7公演",
+      "description": "初のアリーナツアー（Phase 1集大成）",
+      "sort_order": 20,
+      "dates": [
+        { "event_date": "2019-12-07", "venue": "横浜アリーナ", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2019-12-08", "venue": "横浜アリーナ", "city": "神奈川県", "country": "日本", "notes": "映像作品収録公演", "sort_order": 2, "verified": true },
+        { "event_date": "2020-01-23", "venue": "ドルフィンズアリーナ 第1競技場", "city": "愛知県", "country": "日本", "notes": "追加公演", "sort_order": 3, "verified": true },
+        { "event_date": "2020-02-10", "venue": "大阪城ホール", "city": "大阪府", "country": "日本", "notes": "追加公演", "sort_order": 4, "verified": true },
+        { "event_date": "2020-02-11", "venue": "大阪城ホール", "city": "大阪府", "country": "日本", "notes": "追加公演", "sort_order": 5, "verified": true },
+        { "event_date": "2020-02-15", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "country": "日本", "notes": "追加公演", "sort_order": 6, "verified": true },
+        { "event_date": "2020-02-16", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "country": "日本", "notes": "ツアーファイナル", "sort_order": 7, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "ARENA SHOW \"Utopia\"",
+      "event_date": "2022-07-08",
+      "venue": "ぴあアリーナMM",
+      "description": "3人体制でのフェーズ2復活ライブ",
+      "sort_order": 21,
+      "dates": [
+        { "event_date": "2022-07-08", "venue": "ぴあアリーナMM", "city": "神奈川県", "country": "日本", "notes": "フェーズ2開幕・一夜限り復活ライブ", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "ROCK IN JAPAN FESTIVAL 2022",
+      "event_date": "2022-08-06",
+      "venue": "千葉市蘇我スポーツ公園（GRASS STAGE）",
+      "description": "フェス出演",
+      "sort_order": 22,
+      "dates": [
+        { "event_date": "2022-08-06", "venue": "千葉市蘇我スポーツ公園（GRASS STAGE）", "city": "千葉県", "country": "日本", "notes": "フェス", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "SUMMER SONIC 2022",
+      "event_date": "2022-08-20",
+      "venue": "ZOZOマリンスタジアム＆幕張メッセ / 舞洲SONIC PARK",
+      "description": "フェス出演（東京・大阪）",
+      "sort_order": 23,
+      "dates": [
+        { "event_date": "2022-08-20", "venue": "ZOZOマリンスタジアム＆幕張メッセ（MARINE STAGE）", "city": "千葉県", "country": "日本", "notes": "フェス", "sort_order": 1, "verified": true },
+        { "event_date": "2022-08-21", "venue": "舞洲SONIC PARK（OCEAN STAGE）", "city": "大阪府", "country": "日本", "notes": "フェス", "sort_order": 2, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Mrs. GREEN APPLE プライム会員限定 特別ライブ",
+      "event_date": "2022-08-22",
+      "venue": "豊洲PIT",
+      "description": "会員限定特別ライブ",
+      "sort_order": 24,
+      "dates": [
+        { "event_date": "2022-08-22", "venue": "豊洲PIT", "city": "東京都", "country": "日本", "notes": "限定ライブ", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "PIA MUSIC COMPLEX 2022",
+      "event_date": "2022-10-20",
+      "venue": "新木場・若洲公園（WINDSTAGE）",
+      "description": "フェス出演（単一ソース参照・日程要再確認）",
+      "sort_order": 25,
+      "dates": [
+        { "event_date": "2022-10-20", "venue": "新木場・若洲公園（WINDSTAGE）", "city": "東京都", "country": "日本", "notes": "フェス・単一ソース参照", "sort_order": 1, "verified": false }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "ゼンジン未到とリライアンス 〜復誦編〜",
+      "event_date": "2022-11-09",
+      "venue": "KT Zepp Yokohama ほか全14公演",
+      "description": "2022年Zeppツアー（全14公演）",
+      "sort_order": 26,
+      "dates": [
+        { "event_date": "2022-11-09", "venue": "KT Zepp Yokohama", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2022-11-10", "venue": "KT Zepp Yokohama", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2022-11-14", "venue": "Zepp Haneda", "city": "東京都", "country": "日本", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2022-11-15", "venue": "Zepp Haneda", "city": "東京都", "country": "日本", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2022-11-21", "venue": "Zepp Nagoya", "city": "愛知県", "country": "日本", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2022-11-22", "venue": "Zepp Nagoya", "city": "愛知県", "country": "日本", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2022-11-29", "venue": "Zepp Sapporo", "city": "北海道", "country": "日本", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2022-11-30", "venue": "Zepp Sapporo", "city": "北海道", "country": "日本", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2022-12-06", "venue": "Zepp Osaka Bayside", "city": "大阪府", "country": "日本", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2022-12-07", "venue": "Zepp Osaka Bayside", "city": "大阪府", "country": "日本", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2022-12-13", "venue": "Zepp Fukuoka", "city": "福岡県", "country": "日本", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2022-12-14", "venue": "Zepp Fukuoka", "city": "福岡県", "country": "日本", "notes": "", "sort_order": 12, "verified": true },
+        { "event_date": "2022-12-26", "venue": "Zepp DiverCity", "city": "東京都", "country": "日本", "notes": "", "sort_order": 13, "verified": true },
+        { "event_date": "2022-12-27", "venue": "Zepp DiverCity", "city": "東京都", "country": "日本", "notes": "ツアーファイナル", "sort_order": 14, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Mrs. TAIBAN LIVE",
+      "event_date": "2023-04-04",
+      "venue": "Zepp DiverCity",
+      "description": "約7年ぶりの主催対バンライブ（DAY1: PEOPLE 1・ももいろクローバーZ / DAY2: ネクライトーキー・フジファブリック）",
+      "sort_order": 27,
+      "dates": [
+        { "event_date": "2023-04-04", "venue": "Zepp DiverCity", "city": "東京都", "country": "日本", "notes": "ゲスト: PEOPLE 1、ももいろクローバーZ", "sort_order": 1, "verified": true },
+        { "event_date": "2023-04-05", "venue": "Zepp DiverCity", "city": "東京都", "country": "日本", "notes": "ゲスト: ネクライトーキー、フジファブリック", "sort_order": 2, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "METROCK 2023",
+      "event_date": "2023-05-13",
+      "venue": "METROCK大阪特設会場 / 新木場・若洲公園",
+      "description": "フェス出演（大阪・東京）",
+      "sort_order": 28,
+      "dates": [
+        { "event_date": "2023-05-13", "venue": "METROCK大阪特設会場", "city": "大阪府", "country": "日本", "notes": "フェス", "sort_order": 1, "verified": true },
+        { "event_date": "2023-05-20", "venue": "新木場・若洲公園", "city": "東京都", "country": "日本", "notes": "フェス", "sort_order": 2, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "ARENA TOUR 2023 \"NOAH no HAKOBUNE\"",
+      "event_date": "2023-07-08",
+      "venue": "さいたまスーパーアリーナ ほか全3会場6公演",
+      "description": "2023年アリーナツアー（全6公演）",
+      "sort_order": 29,
+      "dates": [
+        { "event_date": "2023-07-08", "venue": "さいたまスーパーアリーナ", "city": "埼玉県", "country": "日本", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2023-07-09", "venue": "さいたまスーパーアリーナ", "city": "埼玉県", "country": "日本", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2023-07-15", "venue": "大阪城ホール", "city": "大阪府", "country": "日本", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2023-07-16", "venue": "大阪城ホール", "city": "大阪府", "country": "日本", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2023-08-03", "venue": "Aichi Sky Expo", "city": "愛知県", "country": "日本", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2023-08-04", "venue": "Aichi Sky Expo", "city": "愛知県", "country": "日本", "notes": "", "sort_order": 6, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "DOME LIVE 2023 \"Atlantis\"",
+      "event_date": "2023-08-12",
+      "venue": "ベルーナドーム",
+      "description": "初のドームライブ（2DAYS）",
+      "sort_order": 30,
+      "dates": [
+        { "event_date": "2023-08-12", "venue": "ベルーナドーム", "city": "埼玉県", "country": "日本", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2023-08-13", "venue": "ベルーナドーム", "city": "埼玉県", "country": "日本", "notes": "", "sort_order": 2, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "The MusiQuest",
+      "event_date": "2023-08-26",
+      "venue": "幕張メッセ国際展示場9-11ホール",
+      "description": "イベント・フェス出演（単一ソース参照・日程要再確認）",
+      "sort_order": 31,
+      "dates": [
+        { "event_date": "2023-08-26", "venue": "幕張メッセ国際展示場9-11ホール", "city": "千葉県", "country": "日本", "notes": "単一ソース参照", "sort_order": 1, "verified": false },
+        { "event_date": "2023-08-27", "venue": "幕張メッセ国際展示場9-11ホール", "city": "千葉県", "country": "日本", "notes": "単一ソース参照", "sort_order": 2, "verified": false }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "MTV VMAJ 2023",
+      "event_date": "2023-09-07",
+      "venue": "Kアリーナ横浜",
+      "description": "音楽イベント出演（単一ソース参照・日程要再確認）",
+      "sort_order": 32,
+      "dates": [
+        { "event_date": "2023-09-07", "venue": "Kアリーナ横浜", "city": "神奈川県", "country": "日本", "notes": "単一ソース参照", "sort_order": 1, "verified": false }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Coke STUDIO SUPERPOP JAPAN 2023",
+      "event_date": "2023-10-07",
+      "venue": "ぴあアリーナMM",
+      "description": "イベント・フェス出演（単一ソース参照・日程要再確認）",
+      "sort_order": 33,
+      "dates": [
+        { "event_date": "2023-10-07", "venue": "ぴあアリーナMM", "city": "神奈川県", "country": "日本", "notes": "単一ソース参照", "sort_order": 1, "verified": false },
+        { "event_date": "2023-10-08", "venue": "ぴあアリーナMM", "city": "神奈川県", "country": "日本", "notes": "単一ソース参照", "sort_order": 2, "verified": false }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "FM802 MINAMI WHEEL",
+      "event_date": "2023-10-09",
+      "venue": "BIGCAT",
+      "description": "イベント出演（単一ソース参照・日程要再確認）",
+      "sort_order": 34,
+      "dates": [
+        { "event_date": "2023-10-09", "venue": "BIGCAT", "city": "大阪府", "country": "日本", "notes": "単一ソース参照", "sort_order": 1, "verified": false }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "2023-2024 FC TOUR \"The White Lounge\"",
+      "event_date": "2023-12-20",
+      "venue": "J:COMホール八王子 ほか全22公演",
+      "description": "FC限定ツアー（音楽劇形式・全22公演）",
+      "sort_order": 35,
+      "dates": [
+        { "event_date": "2023-12-20", "venue": "J:COMホール八王子", "city": "東京都", "country": "日本", "notes": "FC限定", "sort_order": 1, "verified": true },
+        { "event_date": "2023-12-21", "venue": "J:COMホール八王子", "city": "東京都", "country": "日本", "notes": "FC限定", "sort_order": 2, "verified": true },
+        { "event_date": "2023-12-26", "venue": "フェニーチェ堺 大ホール", "city": "大阪府", "country": "日本", "notes": "FC限定", "sort_order": 3, "verified": true },
+        { "event_date": "2023-12-27", "venue": "フェニーチェ堺 大ホール", "city": "大阪府", "country": "日本", "notes": "FC限定", "sort_order": 4, "verified": true },
+        { "event_date": "2024-01-07", "venue": "仙台サンプラザホール", "city": "宮城県", "country": "日本", "notes": "FC限定", "sort_order": 5, "verified": true },
+        { "event_date": "2024-01-08", "venue": "仙台サンプラザホール", "city": "宮城県", "country": "日本", "notes": "FC限定", "sort_order": 6, "verified": true },
+        { "event_date": "2024-01-12", "venue": "福岡サンパレスホテル＆ホール", "city": "福岡県", "country": "日本", "notes": "FC限定", "sort_order": 7, "verified": true },
+        { "event_date": "2024-01-13", "venue": "福岡サンパレスホテル＆ホール", "city": "福岡県", "country": "日本", "notes": "FC限定", "sort_order": 8, "verified": true },
+        { "event_date": "2024-01-25", "venue": "名古屋国際会議場センチュリーホール", "city": "愛知県", "country": "日本", "notes": "FC限定", "sort_order": 9, "verified": true },
+        { "event_date": "2024-01-26", "venue": "名古屋国際会議場センチュリーホール", "city": "愛知県", "country": "日本", "notes": "FC限定", "sort_order": 10, "verified": true },
+        { "event_date": "2024-02-03", "venue": "札幌文化芸術劇場hitaru", "city": "北海道", "country": "日本", "notes": "FC限定", "sort_order": 11, "verified": true },
+        { "event_date": "2024-02-04", "venue": "札幌文化芸術劇場hitaru", "city": "北海道", "country": "日本", "notes": "FC限定", "sort_order": 12, "verified": true },
+        { "event_date": "2024-02-06", "venue": "東京国際フォーラム ホールA", "city": "東京都", "country": "日本", "notes": "FC限定", "sort_order": 13, "verified": true },
+        { "event_date": "2024-02-07", "venue": "東京国際フォーラム ホールA", "city": "東京都", "country": "日本", "notes": "FC限定", "sort_order": 14, "verified": true },
+        { "event_date": "2024-02-11", "venue": "キッセイ文化ホール（長野県松本文化会館）", "city": "長野県", "country": "日本", "notes": "FC限定", "sort_order": 15, "verified": true },
+        { "event_date": "2024-02-12", "venue": "新潟県民会館", "city": "新潟県", "country": "日本", "notes": "FC限定", "sort_order": 16, "verified": true },
+        { "event_date": "2024-02-16", "venue": "広島文化学園HBGホール", "city": "広島県", "country": "日本", "notes": "FC限定", "sort_order": 17, "verified": true },
+        { "event_date": "2024-02-18", "venue": "高知県立県民文化ホール オレンジホール", "city": "高知県", "country": "日本", "notes": "FC限定", "sort_order": 18, "verified": true },
+        { "event_date": "2024-02-26", "venue": "フェスティバルホール", "city": "大阪府", "country": "日本", "notes": "FC限定", "sort_order": 19, "verified": true },
+        { "event_date": "2024-02-27", "venue": "フェスティバルホール", "city": "大阪府", "country": "日本", "notes": "FC限定", "sort_order": 20, "verified": true },
+        { "event_date": "2024-03-02", "venue": "東京ガーデンシアター", "city": "東京都", "country": "日本", "notes": "FC限定", "sort_order": 21, "verified": true },
+        { "event_date": "2024-03-03", "venue": "東京ガーデンシアター", "city": "東京都", "country": "日本", "notes": "FC限定・ファイナル", "sort_order": 22, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "The Performance",
+      "event_date": "2024-04-12",
+      "venue": "Kアリーナ横浜",
+      "description": "イベント・フェス出演（単一ソース参照・出演日要再確認）",
+      "sort_order": 36,
+      "dates": [
+        { "event_date": "2024-04-12", "venue": "Kアリーナ横浜", "city": "神奈川県", "country": "日本", "notes": "単一ソース参照", "sort_order": 1, "verified": false },
+        { "event_date": "2024-04-13", "venue": "Kアリーナ横浜", "city": "神奈川県", "country": "日本", "notes": "単一ソース参照", "sort_order": 2, "verified": false },
+        { "event_date": "2024-04-14", "venue": "Kアリーナ横浜", "city": "神奈川県", "country": "日本", "notes": "単一ソース参照", "sort_order": 3, "verified": false }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Mrs. TAIBAN LIVE 2024",
+      "event_date": "2024-05-21",
+      "venue": "横浜アリーナ",
+      "description": "主催対バンライブ（DAY1: 乃木坂46 / DAY2: キタニタツヤ・imase）",
+      "sort_order": 37,
+      "dates": [
+        { "event_date": "2024-05-21", "venue": "横浜アリーナ", "city": "神奈川県", "country": "日本", "notes": "ゲスト: 乃木坂46", "sort_order": 1, "verified": true },
+        { "event_date": "2024-05-22", "venue": "横浜アリーナ", "city": "神奈川県", "country": "日本", "notes": "ゲスト: キタニタツヤ、imase", "sort_order": 2, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "ゼンジン未到とヴェルトラウム 〜銘銘編〜",
+      "event_date": "2024-07-06",
+      "venue": "ノエビアスタジアム神戸 / 横浜スタジアム",
+      "description": "初のスタジアムツアー（全4公演）",
+      "sort_order": 38,
+      "dates": [
+        { "event_date": "2024-07-06", "venue": "ノエビアスタジアム神戸", "city": "兵庫県", "country": "日本", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2024-07-07", "venue": "ノエビアスタジアム神戸", "city": "兵庫県", "country": "日本", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2024-07-20", "venue": "横浜スタジアム", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2024-07-21", "venue": "横浜スタジアム", "city": "神奈川県", "country": "日本", "notes": "映像作品収録公演", "sort_order": 4, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Mrs. GREEN APPLE on \"Harmony\"",
+      "event_date": "2024-10-05",
+      "venue": "Kアリーナ横浜",
+      "description": "Kアリーナ横浜 定期公演（全10公演）",
+      "sort_order": 39,
+      "dates": [
+        { "event_date": "2024-10-05", "venue": "Kアリーナ横浜", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2024-10-06", "venue": "Kアリーナ横浜", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2024-10-09", "venue": "Kアリーナ横浜", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2024-10-10", "venue": "Kアリーナ横浜", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2024-10-15", "venue": "Kアリーナ横浜", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2024-10-16", "venue": "Kアリーナ横浜", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2024-10-19", "venue": "Kアリーナ横浜", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2024-10-20", "venue": "Kアリーナ横浜", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2024-10-30", "venue": "Kアリーナ横浜", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2024-10-31", "venue": "Kアリーナ横浜", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 10, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "MGA LIVE in SEOUL, KOREA 2025",
+      "event_date": "2025-02-15",
+      "venue": "KOREA UNIVERSITY TIGER DOME",
+      "description": "韓国単独公演（2DAYS）",
+      "sort_order": 40,
+      "dates": [
+        { "event_date": "2025-02-15", "venue": "KOREA UNIVERSITY TIGER DOME", "city": "ソウル", "country": "韓国", "notes": "海外単独公演", "sort_order": 1, "verified": true },
+        { "event_date": "2025-02-16", "venue": "KOREA UNIVERSITY TIGER DOME", "city": "ソウル", "country": "韓国", "notes": "海外単独公演", "sort_order": 2, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Mrs. GREEN APPLE presents 『CEREMONY』 2025",
+      "event_date": "2025-06-18",
+      "venue": "Kアリーナ横浜",
+      "description": "主催エンタテインメントイベント",
+      "sort_order": 41,
+      "dates": [
+        { "event_date": "2025-06-18", "venue": "Kアリーナ横浜", "city": "神奈川県", "country": "日本", "notes": "主催イベント", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    },
     {
       "title": "MGA MAGICAL 10 YEARS ANNIVERSARY LIVE 〜FJORD〜",
       "event_date": "2025-07-26",
       "venue": "山下ふ頭特設会場",
       "description": "デビュー10周年記念ライブ（2DAYS）",
-      "sort_order": 10,
+      "sort_order": 42,
       "dates": [
-        { "event_date": "2025-07-26", "venue": "山下ふ頭特設会場", "city": "神奈川県", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2025-07-27", "venue": "山下ふ頭特設会場", "city": "神奈川県", "notes": "生中継・ライブビューイング実施", "sort_order": 2, "verified": true }
+        { "event_date": "2025-07-26", "venue": "山下ふ頭特設会場", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2025-07-27", "venue": "山下ふ頭特設会場", "city": "神奈川県", "country": "日本", "notes": "生中継・ライブビューイング実施", "sort_order": 2, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "SUMMER SONIC 2025",
+      "event_date": "2025-08-17",
+      "venue": "ZOZOマリンスタジアム",
+      "description": "フェス出演",
+      "sort_order": 43,
+      "dates": [
+        { "event_date": "2025-08-17", "venue": "ZOZOマリンスタジアム", "city": "千葉県", "country": "日本", "notes": "フェス", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "SPACE SHOWER SWEET LOVE SHOWER 2025 30th ANNIVERSARY",
+      "event_date": "2025-08-29",
+      "venue": "山中湖交流プラザ きらら",
+      "description": "フェス出演",
+      "sort_order": 44,
+      "dates": [
+        { "event_date": "2025-08-29", "venue": "山中湖交流プラザ きらら", "city": "山梨県", "country": "日本", "notes": "フェス", "sort_order": 1, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "ROCK IN JAPAN FESTIVAL 2025",
+      "event_date": "2025-09-15",
+      "venue": "千葉市蘇我スポーツ公園",
+      "description": "フェス出演",
+      "sort_order": 45,
+      "dates": [
+        { "event_date": "2025-09-15", "venue": "千葉市蘇我スポーツ公園", "city": "千葉県", "country": "日本", "notes": "フェス", "sort_order": 1, "verified": true }
       ],
       "setlist": []
     },
@@ -35,20 +674,48 @@
       "event_date": "2025-10-25",
       "venue": "バンテリンドーム ナゴヤ ほか全5大ドーム",
       "description": "2025年5大ドームツアー",
-      "sort_order": 11,
+      "sort_order": 46,
       "dates": [
-        { "event_date": "2025-10-25", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2025-10-26", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 2, "verified": true },
-        { "event_date": "2025-11-01", "venue": "大和ハウス プレミストドーム", "city": "北海道", "notes": "", "sort_order": 3, "verified": true },
-        { "event_date": "2025-11-02", "venue": "大和ハウス プレミストドーム", "city": "北海道", "notes": "", "sort_order": 4, "verified": true },
-        { "event_date": "2025-11-08", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 5, "verified": true },
-        { "event_date": "2025-11-09", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 6, "verified": true },
-        { "event_date": "2025-11-15", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 7, "verified": true },
-        { "event_date": "2025-11-16", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 8, "verified": true },
-        { "event_date": "2025-12-15", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 9, "verified": true },
-        { "event_date": "2025-12-16", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 10, "verified": true },
-        { "event_date": "2025-12-19", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 11, "verified": true },
-        { "event_date": "2025-12-20", "venue": "東京ドーム", "city": "東京都", "notes": "開場・開演時間変更あり", "sort_order": 12, "verified": true }
+        { "event_date": "2025-10-25", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "country": "日本", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2025-10-26", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "country": "日本", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2025-11-01", "venue": "大和ハウス プレミストドーム", "city": "北海道", "country": "日本", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2025-11-02", "venue": "大和ハウス プレミストドーム", "city": "北海道", "country": "日本", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2025-11-08", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "country": "日本", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2025-11-09", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "country": "日本", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2025-11-15", "venue": "京セラドーム大阪", "city": "大阪府", "country": "日本", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2025-11-16", "venue": "京セラドーム大阪", "city": "大阪府", "country": "日本", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2025-12-15", "venue": "東京ドーム", "city": "東京都", "country": "日本", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2025-12-16", "venue": "東京ドーム", "city": "東京都", "country": "日本", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2025-12-19", "venue": "東京ドーム", "city": "東京都", "country": "日本", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2025-12-20", "venue": "東京ドーム", "city": "東京都", "country": "日本", "notes": "開場・開演時間変更あり", "sort_order": 12, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "ゼンジン未到とイ/ミュータブル 〜間奏編〜",
+      "event_date": "2026-04-18",
+      "venue": "MUFGスタジアム（国立競技場） / ヤンマースタジアム長居",
+      "description": "2026年スタジアムツアー（全6公演・5月大阪と7月東京はFC限定公演）",
+      "sort_order": 47,
+      "dates": [
+        { "event_date": "2026-04-18", "venue": "MUFGスタジアム（国立競技場）", "city": "東京都", "country": "日本", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-04-19", "venue": "MUFGスタジアム（国立競技場）", "city": "東京都", "country": "日本", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-05-04", "venue": "ヤンマースタジアム長居", "city": "大阪府", "country": "日本", "notes": "FC限定公演", "sort_order": 3, "verified": true },
+        { "event_date": "2026-05-05", "venue": "ヤンマースタジアム長居", "city": "大阪府", "country": "日本", "notes": "FC限定公演", "sort_order": 4, "verified": true },
+        { "event_date": "2026-07-04", "venue": "MUFGスタジアム（国立競技場）", "city": "東京都", "country": "日本", "notes": "FC限定公演", "sort_order": 5, "verified": true },
+        { "event_date": "2026-07-05", "venue": "MUFGスタジアム（国立競技場）", "city": "東京都", "country": "日本", "notes": "FC限定公演・ファイナル（生配信＆海外含むライブビューイング）", "sort_order": 6, "verified": true }
+      ],
+      "setlist": []
+    },
+    {
+      "title": "Mrs. GREEN APPLE presents 『CEREMONY』 2026",
+      "event_date": "2026-06-10",
+      "venue": "Kアリーナ横浜",
+      "description": "主催エンタテインメントイベント（2DAYS）",
+      "sort_order": 48,
+      "dates": [
+        { "event_date": "2026-06-10", "venue": "Kアリーナ横浜", "city": "神奈川県", "country": "日本", "notes": "主催イベント", "sort_order": 1, "verified": true },
+        { "event_date": "2026-06-11", "venue": "Kアリーナ横浜", "city": "神奈川県", "country": "日本", "notes": "主催イベント", "sort_order": 2, "verified": true }
       ],
       "setlist": []
     },
@@ -56,37 +723,39 @@
       "title": "Mrs. GREEN APPLE Ringo Jam Tour “SHADOWS”",
       "event_date": "2026-09-30",
       "venue": "あなぶきアリーナ香川 ほか全国13会場",
-      "description": "2026年FC限定アリーナツアー",
-      "sort_order": 12,
+      "description": "2026年FC限定アリーナツアー（2027年3月長野公演を含む全30公演）",
+      "sort_order": 49,
       "dates": [
-        { "event_date": "2026-09-30", "venue": "あなぶきアリーナ香川", "city": "香川県", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2026-10-01", "venue": "あなぶきアリーナ香川", "city": "香川県", "notes": "", "sort_order": 2, "verified": true },
-        { "event_date": "2026-10-06", "venue": "広島グリーンアリーナ", "city": "広島県", "notes": "", "sort_order": 3, "verified": true },
-        { "event_date": "2026-10-07", "venue": "広島グリーンアリーナ", "city": "広島県", "notes": "", "sort_order": 4, "verified": true },
-        { "event_date": "2026-10-14", "venue": "LaLa arena TOKYO-BAY", "city": "千葉県", "notes": "", "sort_order": 5, "verified": true },
-        { "event_date": "2026-10-15", "venue": "LaLa arena TOKYO-BAY", "city": "千葉県", "notes": "", "sort_order": 6, "verified": true },
-        { "event_date": "2026-10-23", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "notes": "", "sort_order": 7, "verified": true },
-        { "event_date": "2026-10-24", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "notes": "", "sort_order": 8, "verified": true },
-        { "event_date": "2026-10-28", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "notes": "", "sort_order": 9, "verified": true },
-        { "event_date": "2026-10-29", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "notes": "", "sort_order": 10, "verified": true },
-        { "event_date": "2026-11-04", "venue": "SAGAアリーナ", "city": "佐賀県", "notes": "", "sort_order": 11, "verified": true },
-        { "event_date": "2026-11-05", "venue": "SAGAアリーナ", "city": "佐賀県", "notes": "", "sort_order": 12, "verified": true },
-        { "event_date": "2026-11-13", "venue": "サンドーム福井", "city": "福井県", "notes": "", "sort_order": 13, "verified": true },
-        { "event_date": "2026-11-14", "venue": "サンドーム福井", "city": "福井県", "notes": "", "sort_order": 14, "verified": true },
-        { "event_date": "2026-11-18", "venue": "長野市若里多目的スポーツアリーナ（ビッグハット）", "city": "長野県", "notes": "", "sort_order": 15, "verified": true },
-        { "event_date": "2026-11-19", "venue": "長野市若里多目的スポーツアリーナ（ビッグハット）", "city": "長野県", "notes": "", "sort_order": 16, "verified": true },
-        { "event_date": "2026-11-28", "venue": "LaLa arena TOKYO-BAY", "city": "千葉県", "notes": "", "sort_order": 17, "verified": true },
-        { "event_date": "2026-11-29", "venue": "LaLa arena TOKYO-BAY", "city": "千葉県", "notes": "", "sort_order": 18, "verified": true },
-        { "event_date": "2026-12-02", "venue": "GLION ARENA KOBE", "city": "兵庫県", "notes": "", "sort_order": 19, "verified": true },
-        { "event_date": "2026-12-03", "venue": "GLION ARENA KOBE", "city": "兵庫県", "notes": "", "sort_order": 20, "verified": true },
-        { "event_date": "2026-12-09", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 21, "verified": true },
-        { "event_date": "2026-12-10", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 22, "verified": true },
-        { "event_date": "2026-12-15", "venue": "宮城セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 23, "verified": true },
-        { "event_date": "2026-12-16", "venue": "宮城セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 24, "verified": true },
-        { "event_date": "2026-12-19", "venue": "ぴあアリーナMM", "city": "神奈川県", "notes": "", "sort_order": 25, "verified": true },
-        { "event_date": "2026-12-20", "venue": "ぴあアリーナMM", "city": "神奈川県", "notes": "", "sort_order": 26, "verified": true },
-        { "event_date": "2026-12-27", "venue": "Aichi Sky Expo", "city": "愛知県", "notes": "", "sort_order": 27, "verified": true },
-        { "event_date": "2026-12-28", "venue": "Aichi Sky Expo", "city": "愛知県", "notes": "", "sort_order": 28, "verified": true }
+        { "event_date": "2026-09-30", "venue": "あなぶきアリーナ香川", "city": "香川県", "country": "日本", "notes": "", "sort_order": 1, "verified": true },
+        { "event_date": "2026-10-01", "venue": "あなぶきアリーナ香川", "city": "香川県", "country": "日本", "notes": "", "sort_order": 2, "verified": true },
+        { "event_date": "2026-10-06", "venue": "広島グリーンアリーナ", "city": "広島県", "country": "日本", "notes": "", "sort_order": 3, "verified": true },
+        { "event_date": "2026-10-07", "venue": "広島グリーンアリーナ", "city": "広島県", "country": "日本", "notes": "", "sort_order": 4, "verified": true },
+        { "event_date": "2026-10-14", "venue": "LaLa arena TOKYO-BAY", "city": "千葉県", "country": "日本", "notes": "", "sort_order": 5, "verified": true },
+        { "event_date": "2026-10-15", "venue": "LaLa arena TOKYO-BAY", "city": "千葉県", "country": "日本", "notes": "", "sort_order": 6, "verified": true },
+        { "event_date": "2026-10-23", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "country": "日本", "notes": "", "sort_order": 7, "verified": true },
+        { "event_date": "2026-10-24", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "country": "日本", "notes": "", "sort_order": 8, "verified": true },
+        { "event_date": "2026-10-28", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "country": "日本", "notes": "", "sort_order": 9, "verified": true },
+        { "event_date": "2026-10-29", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "country": "日本", "notes": "", "sort_order": 10, "verified": true },
+        { "event_date": "2026-11-04", "venue": "SAGAアリーナ", "city": "佐賀県", "country": "日本", "notes": "", "sort_order": 11, "verified": true },
+        { "event_date": "2026-11-05", "venue": "SAGAアリーナ", "city": "佐賀県", "country": "日本", "notes": "", "sort_order": 12, "verified": true },
+        { "event_date": "2026-11-13", "venue": "サンドーム福井", "city": "福井県", "country": "日本", "notes": "", "sort_order": 13, "verified": true },
+        { "event_date": "2026-11-14", "venue": "サンドーム福井", "city": "福井県", "country": "日本", "notes": "", "sort_order": 14, "verified": true },
+        { "event_date": "2026-11-18", "venue": "長野市若里多目的スポーツアリーナ（ビッグハット）", "city": "長野県", "country": "日本", "notes": "", "sort_order": 15, "verified": true },
+        { "event_date": "2026-11-19", "venue": "長野市若里多目的スポーツアリーナ（ビッグハット）", "city": "長野県", "country": "日本", "notes": "", "sort_order": 16, "verified": true },
+        { "event_date": "2026-11-28", "venue": "LaLa arena TOKYO-BAY", "city": "千葉県", "country": "日本", "notes": "", "sort_order": 17, "verified": true },
+        { "event_date": "2026-11-29", "venue": "LaLa arena TOKYO-BAY", "city": "千葉県", "country": "日本", "notes": "", "sort_order": 18, "verified": true },
+        { "event_date": "2026-12-02", "venue": "GLION ARENA KOBE", "city": "兵庫県", "country": "日本", "notes": "", "sort_order": 19, "verified": true },
+        { "event_date": "2026-12-03", "venue": "GLION ARENA KOBE", "city": "兵庫県", "country": "日本", "notes": "", "sort_order": 20, "verified": true },
+        { "event_date": "2026-12-09", "venue": "マリンメッセ福岡A館", "city": "福岡県", "country": "日本", "notes": "", "sort_order": 21, "verified": true },
+        { "event_date": "2026-12-10", "venue": "マリンメッセ福岡A館", "city": "福岡県", "country": "日本", "notes": "", "sort_order": 22, "verified": true },
+        { "event_date": "2026-12-15", "venue": "宮城セキスイハイムスーパーアリーナ", "city": "宮城県", "country": "日本", "notes": "", "sort_order": 23, "verified": true },
+        { "event_date": "2026-12-16", "venue": "宮城セキスイハイムスーパーアリーナ", "city": "宮城県", "country": "日本", "notes": "", "sort_order": 24, "verified": true },
+        { "event_date": "2026-12-19", "venue": "ぴあアリーナMM", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 25, "verified": true },
+        { "event_date": "2026-12-20", "venue": "ぴあアリーナMM", "city": "神奈川県", "country": "日本", "notes": "", "sort_order": 26, "verified": true },
+        { "event_date": "2026-12-27", "venue": "Aichi Sky Expo", "city": "愛知県", "country": "日本", "notes": "", "sort_order": 27, "verified": true },
+        { "event_date": "2026-12-28", "venue": "Aichi Sky Expo", "city": "愛知県", "country": "日本", "notes": "", "sort_order": 28, "verified": true },
+        { "event_date": "2027-03-23", "venue": "長野市若里多目的スポーツアリーナ（ビッグハット）", "city": "長野県", "country": "日本", "notes": "", "sort_order": 29, "verified": true },
+        { "event_date": "2027-03-24", "venue": "長野市若里多目的スポーツアリーナ（ビッグハット）", "city": "長野県", "country": "日本", "notes": "", "sort_order": 30, "verified": true }
       ],
       "setlist": []
     }
