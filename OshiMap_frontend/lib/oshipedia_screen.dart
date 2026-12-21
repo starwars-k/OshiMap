@@ -3,7 +3,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_client.dart';
@@ -199,84 +199,71 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   }
 
   Future<Map<String, dynamic>> _loadDefault(int groupId) async {
+    if (!_isSelectedGroup(groupId)) return <String, dynamic>{};
     final groupName = widget.groups
         .whereType<Map>()
         .map((entry) => Map<String, dynamic>.from(entry))
         .where((entry) => (entry['id'] as num?)?.toInt() == groupId)
         .map((entry) => entry['name']?.toString() ?? '')
         .firstWhere((name) => name.isNotEmpty, orElse: () => '');
-    final names = <String>{if (groupName.isNotEmpty) groupName};
-    final relativeBases = <Uri>[
-      Uri.base,
-      Uri.base.resolve('../'),
-    ];
-    for (final base in relativeBases) {
-      try {
-        final manifest = await _fetchJson(
-          base.resolve('data/oshipedia/seed_manifest.json'),
-        );
-        if (manifest is List) {
-          for (var index = 0; index < manifest.length; index++) {
-            final entry = manifest[index];
-            if (entry is Map &&
-                (entry['group_id'] as num?)?.toInt() == groupId) {
-              names.add(entry['name']?.toString() ?? '');
-              if (entry['name'] != null) {
-                final name = entry['name'].toString();
-                for (final fileName in <String>{
-                  name,
-                  name.replaceAll('/', '_'),
-                }) {
-                  final path =
-                      'data/oshipedia/groups/${index + 1}_$fileName.json';
-                  final data = await _fetchGroup(base.resolve(path), groupId);
-                  if (data != null) return data;
+    try {
+      final manifest = jsonDecode(
+        await rootBundle.loadString('../data/oshipedia/seed_manifest.json'),
+      );
+      if (manifest is List) {
+        for (var index = 0; index < manifest.length; index++) {
+          final entry = manifest[index];
+          if (entry is! Map ||
+              (entry['group_id'] as num?)?.toInt() != groupId) {
+            continue;
+          }
+          final name = entry['name']?.toString() ?? groupName;
+          if (name.isEmpty) break;
+          for (final fileName in <String>{name, name.replaceAll('/', '_')}) {
+            try {
+              final decoded = jsonDecode(
+                await rootBundle.loadString(
+                  '../data/oshipedia/groups/${index + 1}_$fileName.json',
+                ),
+              );
+              if (decoded is Map) {
+                final data = Map<String, dynamic>.from(decoded);
+                if ((data['group_id'] as num?)?.toInt() == groupId) {
+                  return _normalizeDefault(data);
                 }
               }
+            } on FlutterError {
+              // A manifest filename may use either spelling for slash characters.
             }
           }
-        }
-      } catch (_) {
-        // Try the next base URL; local and GitHub Pages layouts differ.
-      }
-    }
-    for (final base in relativeBases) {
-      for (final name in names) {
-        for (var index = 1; index <= 53; index++) {
-          for (final fileName in <String>{name, name.replaceAll('/', '_')}) {
-            final data = await _fetchGroup(
-              base.resolve('data/oshipedia/groups/${index}_$fileName.json'),
-              groupId,
-            );
-            if (data != null) return data;
-          }
+          break;
         }
       }
+    } on FlutterError {
+      return _normalizeDefault(<String, dynamic>{'group_id': groupId});
+    } on FormatException {
+      return _normalizeDefault(<String, dynamic>{'group_id': groupId});
     }
-    return widget.api.fetchOshipedia(groupId).then(_normalizeDefault);
+    return _normalizeDefault(<String, dynamic>{'group_id': groupId});
   }
 
-  Future<dynamic> _fetchJson(Uri uri) async {
-    final response = await http.get(uri);
-    if (response.statusCode != 200) {
-      throw Exception('JSON seed not found: ${uri.path}');
-    }
-    return jsonDecode(utf8.decode(response.bodyBytes));
-  }
-
-  Future<Map<String, dynamic>?> _fetchGroup(Uri uri, int groupId) async {
+  List<dynamic> _parseJsonList(String value, String label) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return <dynamic>[];
     try {
-      final decoded = await _fetchJson(uri);
-      if (decoded is Map) {
-        final data = Map<String, dynamic>.from(decoded);
-        if ((data['group_id'] as num?)?.toInt() == groupId) {
-          return _normalizeDefault(data);
-        }
-      }
-    } catch (_) {
-      // A candidate path is allowed to be absent.
+      final decoded = jsonDecode(trimmed);
+      if (decoded is List) return List<dynamic>.from(decoded);
+    } on FormatException {
+      throw FormatException('$label はJSON配列で入力してください');
     }
-    return null;
+    throw FormatException('$label はJSON配列で入力してください');
+  }
+
+  String _formatJsonList(dynamic value) {
+    if (value is List) {
+      return const JsonEncoder.withIndent('  ').convert(value);
+    }
+    return '[]';
   }
 
   Map<String, dynamic> _normalizeDefault(Map<String, dynamic> value) {
@@ -1051,6 +1038,12 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       for (final k in ['title', 'event_date', 'venue', 'description'])
         TextEditingController(text: _text(live?[k])),
     ];
+    final datesController = TextEditingController(
+      text: _formatJsonList(live?['dates']),
+    );
+    final setlistController = TextEditingController(
+      text: _formatJsonList(live?['setlist']),
+    );
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -1099,6 +1092,24 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   ),
                   maxLines: 7,
                 ),
+                TextField(
+                  controller: datesController,
+                  decoration: const InputDecoration(
+                    labelText: '日程（dates・JSON配列）',
+                    helperText:
+                        '[{"event_date":"YYYY-MM-DD","venue":"","city":"","notes":""}]',
+                  ),
+                  maxLines: 6,
+                ),
+                TextField(
+                  controller: setlistController,
+                  decoration: const InputDecoration(
+                    labelText: 'セットリスト（setlist・JSON配列）',
+                    helperText:
+                        '[{"track_no":1,"section_label":"","song_title":"","notes":""}]',
+                  ),
+                  maxLines: 8,
+                ),
               ],
             ),
           ),
@@ -1124,14 +1135,27 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       ),
     );
     if (result == true) {
+      late final List<dynamic> dates;
+      late final List<dynamic> setlist;
+      try {
+        dates = _parseJsonList(datesController.text, '日程');
+        setlist = _parseJsonList(setlistController.text, 'セットリスト');
+      } on FormatException catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(error.message)),
+          );
+        }
+        return;
+      }
       final payload = {
         'title': _clean(tc[0].text),
         'event_date': tc[1].text.trim(),
         'venue': _clean(tc[2].text),
         'description': tc[3].text.trim(),
         'sort_order': live?['sort_order'] ?? 0,
-        'dates': List<dynamic>.from(live?['dates'] as List? ?? const []),
-        'setlist': List<dynamic>.from(live?['setlist'] as List? ?? const []),
+        'dates': dates,
+        'setlist': setlist,
       };
       _replaceRecord('lives', live, payload);
       await _savePersonal();
@@ -1642,12 +1666,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                                 Padding(
                                   padding: const EdgeInsets.all(8),
                                   child: memberColor == null
-                                      ? Text(
-                                          _display(
-                                            map['member_color_name'],
-                                            '未設定',
-                                          ),
-                                        )
+                                      ? const Text('なし')
                                       : Row(
                                           children: [
                                             Container(
@@ -1712,9 +1731,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                               ],
                             )
                           else
-                            Text(
-                              _display(map['member_color_name'], '未設定'),
-                            ),
+                            const Text('なし'),
                           Text(
                             _display(map['profile_bio'], 'プロフィールは未設定です。'),
                             style: const TextStyle(height: 1.5),
