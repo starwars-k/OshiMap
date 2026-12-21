@@ -1,12 +1,9 @@
 // ignore_for_file: curly_braces_in_flow_control_structures, deprecated_member_use, unnecessary_brace_in_string_interps, unnecessary_underscores, use_null_aware_elements, sized_box_for_whitespace
 
 import 'dart:convert';
-import 'dart:js_interop';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:web/web.dart' as web;
 
 import 'api_client.dart';
 import 'globe_map_widget.dart';
@@ -141,90 +138,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     }
   }
 
-  Future<void> _saveTabSettings() async {
-    await widget.api.updateOshipediaTabSettings({
-      'tabs': [
-        for (var index = 0; index < _tabOrder.length; index++)
-          {
-            'id': _tabOrder[index],
-            'visible': _visibleTabs.contains(_tabOrder[index]),
-            'order': index,
-          },
-      ],
-    });
-  }
-
-  Future<void> _showTabSettings() async {
-    var order = List<String>.from(_tabOrder);
-    var visible = Set<String>.from(_visibleTabs);
-    final titles = <String, String>{
-      'profile': 'グループプロフィール',
-      'members': 'メンバー',
-      'lives': 'ライブ・ツアー',
-      'spots': '聖地・ファン情報',
-    };
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('タブ表示設定'),
-          content: SizedBox(
-            width: 420,
-            height: 320,
-            child: ReorderableListView.builder(
-              shrinkWrap: true,
-              itemCount: order.length,
-              onReorder: (oldIndex, newIndex) {
-                setDialogState(() {
-                  if (newIndex > oldIndex) newIndex--;
-                  final id = order.removeAt(oldIndex);
-                  order.insert(newIndex, id);
-                });
-              },
-              itemBuilder: (context, index) {
-                final id = order[index];
-                return SwitchListTile(
-                  key: ValueKey(id),
-                  title: Text(titles[id] ?? id),
-                  value: visible.contains(id),
-                  onChanged: (enabled) {
-                    setDialogState(() {
-                      enabled ? visible.add(id) : visible.remove(id);
-                    });
-                  },
-                );
-              },
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('キャンセル'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('保存'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (saved != true) return;
-    setState(() {
-      _tabOrder = order;
-      _visibleTabs = visible;
-    });
-    try {
-      await _saveTabSettings();
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('タブ設定の保存に失敗しました: $error')));
-      }
-    }
-  }
-
   Future<void> _load() async {
     if (!_isSelectedGroup(_currentGroupId)) {
       setState(() {
@@ -355,132 +268,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     await _savePersonal();
   }
 
-  Future<void> _exportBundle() async {
-    if (_selectedGroupIds.isEmpty) return;
-    await _loadUserId();
-    final groups = <Map<String, dynamic>>[];
-    try {
-      for (final id in _selectedGroupIds) {
-        final stored = await _readPersonal(id);
-        final data = stored ?? await widget.api.fetchOshipedia(id);
-        groups.add({'group_id': id, 'data': data});
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('エクスポートに失敗しました: $e')));
-      }
-      return;
-    }
-    final json = jsonEncode({
-      'schema_version': 2,
-      'exported_at': DateTime.now().toUtc().toIso8601String(),
-      'selected_group_ids': _selectedGroupIds,
-      'groups': groups,
-    });
-    final blob = web.Blob(
-      [json.toJS].toJS,
-      web.BlobPropertyBag(type: 'application/json;charset=utf-8'),
-    );
-    final url = web.URL.createObjectURL(blob);
-    final anchor = web.HTMLAnchorElement()
-      ..href = url
-      ..download = 'oshipedia_personal_bundle.json';
-    anchor.click();
-    web.URL.revokeObjectURL(url);
-  }
-
-  Future<void> _importBundle() async {
-    await _loadUserId();
-    final picked = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['json'],
-      withData: true,
-    );
-    final file = picked?.files.single;
-    final bytes = file?.bytes;
-    if (file == null || bytes == null) return;
-    if (bytes.length > 2 * 1024 * 1024) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('インポートできるJSONは2MB以下です')));
-      }
-      return;
-    }
-    try {
-      final decoded = jsonDecode(utf8.decode(bytes));
-      if (decoded is! Map)
-        throw const FormatException('root must be an object');
-      final version = (decoded['schema_version'] as num?)?.toInt();
-      final restored = <int, Map<String, dynamic>>{};
-      if (version == 2) {
-        final ids = (decoded['selected_group_ids'] as List? ?? const [])
-            .map((value) => (value as num?)?.toInt())
-            .whereType<int>()
-            .toSet();
-        for (final raw in decoded['groups'] as List? ?? const []) {
-          if (raw is! Map) continue;
-          final id = (raw['group_id'] as num?)?.toInt();
-          final data = raw['data'];
-          if (id != null &&
-              ids.contains(id) &&
-              _isSelectedGroup(id) &&
-              data is Map) {
-            restored[id] = Map<String, dynamic>.from(data);
-          }
-        }
-      } else if (version == 1) {
-        final id = (decoded['group_id'] as num?)?.toInt();
-        final data = decoded['data'] ?? decoded;
-        if (id != null && _isSelectedGroup(id) && data is Map) {
-          restored[id] = Map<String, dynamic>.from(data);
-        }
-      } else {
-        throw const FormatException('unsupported schema_version');
-      }
-      if (restored.isEmpty) {
-        throw const FormatException('選択中の推しのデータがありません');
-      }
-      if (!mounted) return;
-      final overwrite = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('個人データを上書き'),
-          content: Text('${restored.length}件の選択中推しデータを上書きします。よろしいですか？'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('キャンセル'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('上書き'),
-            ),
-          ],
-        ),
-      );
-      if (overwrite != true) return;
-      final prefs = await SharedPreferences.getInstance();
-      for (final entry in restored.entries) {
-        await prefs.setString(_personalKey(entry.key), jsonEncode(entry.value));
-      }
-      await prefs.setString(_selectedKey, jsonEncode(_selectedGroupIds));
-      await _load();
-    } on FormatException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('インポートできないJSONです: ${e.message}')),
-        );
-      }
-    } on TypeError {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('インポートできないJSON形式です')));
-      }
-    }
-  }
-
   Map<String, dynamic> _map(dynamic value) =>
       value is Map<String, dynamic> ? value : <String, dynamic>{};
   List<dynamic> _list(String key) =>
@@ -523,10 +310,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     return clean.isEmpty || _validIsoDate(clean)
         ? null
         : 'YYYY-MM-DD 形式で入力してください';
-  }
-
-  Future<void> _showCreateSuggestion() async {
-    await _editProfile();
   }
 
   Map<String, dynamic>? _oshiEntryForGroup(int? groupId) {
@@ -1452,7 +1235,20 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     final group = _map(data['group']);
     final profile = _map(data['profile']);
     final members = _list('members');
-    final lives = _list('lives');
+    final lives = List<dynamic>.from(_list('lives'))
+      ..sort((a, b) {
+        DateTime? dateOf(dynamic value) {
+          if (value is! Map) return null;
+          return DateTime.tryParse(value['event_date']?.toString().trim() ?? '');
+        }
+
+        final aDate = dateOf(a);
+        final bDate = dateOf(b);
+        if (aDate == null && bDate == null) return 0;
+        if (aDate == null) return 1;
+        if (bDate == null) return -1;
+        return aDate.compareTo(bDate);
+      });
     final spots = _list('spots');
     final groupName = _text(group['name']).isEmpty
         ? '選択中の推しグループ'
@@ -1493,36 +1289,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
             Text(
               '出典: Oshipedia（推しペディア）',
               style: TextStyle(fontSize: 12, color: secondaryText),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Row(
-                children: [
-                  TextButton.icon(
-                    onPressed: _canEditCurrentGroup
-                        ? () => _showCreateSuggestion()
-                        : null,
-                    icon: const Icon(Icons.edit_note_outlined),
-                    label: const Text('個人メモを編集'),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: 'タブ表示設定',
-                    onPressed: _showTabSettings,
-                    icon: const Icon(Icons.tune),
-                  ),
-                  IconButton(
-                    tooltip: 'Oshipediaをエクスポート',
-                    onPressed: _exportBundle,
-                    icon: const Icon(Icons.file_download_outlined),
-                  ),
-                  IconButton(
-                    tooltip: 'Oshipediaをインポート',
-                    onPressed: _importBundle,
-                    icon: const Icon(Icons.file_upload_outlined),
-                  ),
-                ],
-              ),
             ),
             if (!_canEditCurrentGroup) ...[
               const SizedBox(height: 8),
