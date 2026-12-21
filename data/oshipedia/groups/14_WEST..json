@@ -13,41 +13,211 @@
     "official_url": "https://starto.jp/s/p/artist/29"
   },
   "members": [
-    { "name": "重岡大毅", "member_color_name": "赤", "member_color_hex": "", "role": "メンバー" },
-    { "name": "桐山照史", "member_color_name": "オレンジ", "member_color_hex": "", "role": "メンバー" },
-    { "name": "中間淳太", "member_color_name": "黄", "member_color_hex": "", "role": "メンバー" },
-    { "name": "神山智洋", "member_color_name": "緑", "member_color_hex": "", "role": "メンバー" },
-    { "name": "藤井流星", "member_color_name": "青", "member_color_hex": "", "role": "メンバー" },
-    { "name": "濵田崇裕", "member_color_name": "紫", "member_color_hex": "", "role": "メンバー" },
-    { "name": "小瀧望", "member_color_name": "ピンク", "member_color_hex": "", "role": "メンバー" }
+    {
+      "name": "重岡大毅",
+      "member_color_name": "赤",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "桐山照史",
+      "member_color_name": "オレンジ",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "中間淳太",
+      "member_color_name": "黄",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "神山智洋",
+      "member_color_name": "緑",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "藤井流星",
+      "member_color_name": "青",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "濵田崇裕",
+      "member_color_name": "紫",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "小瀧望",
+      "member_color_name": "ピンク",
+      "member_color_hex": "",
+      "role": "メンバー"
+    }
   ],
   "lives": [
     {
       "title": "WEST. LIVE TOUR 2026 唯一無二",
-      "event_date": "2026-03-21",
+      "host": "自主企画",
+      "FC": "一般",
+      "event_date": "2026.03 〜 2026.06",
       "venue": "真駒内セキスイハイムアイスアリーナ ほか全9会場",
       "description": "2026年アリーナツアー",
       "sort_order": 10,
       "dates": [
-        { "event_date": "2026-03-21", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2026-03-22", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "notes": "", "sort_order": 2, "verified": true },
-        { "event_date": "2026-03-30", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 3, "verified": true },
-        { "event_date": "2026-03-31", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 4, "verified": true },
-        { "event_date": "2026-04-05", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 5, "verified": true },
-        { "event_date": "2026-04-06", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 6, "verified": true },
-        { "event_date": "2026-04-18", "venue": "セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 7, "verified": true },
-        { "event_date": "2026-04-19", "venue": "セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 8, "verified": true },
-        { "event_date": "2026-05-05", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 9, "verified": true },
-        { "event_date": "2026-05-06", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 10, "verified": true },
-        { "event_date": "2026-05-16", "venue": "朱鷺メッセ 新潟コンベンションセンター", "city": "新潟県", "notes": "", "sort_order": 11, "verified": true },
-        { "event_date": "2026-05-17", "venue": "朱鷺メッセ 新潟コンベンションセンター", "city": "新潟県", "notes": "", "sort_order": 12, "verified": true },
-        { "event_date": "2026-05-23", "venue": "エコパアリーナ", "city": "静岡県", "notes": "", "sort_order": 13, "verified": true },
-        { "event_date": "2026-05-24", "venue": "エコパアリーナ", "city": "静岡県", "notes": "", "sort_order": 14, "verified": true },
-        { "event_date": "2026-05-29", "venue": "Aichi Sky Expo（愛知県国際展示場）Aホール", "city": "愛知県", "notes": "", "sort_order": 15, "verified": true },
-        { "event_date": "2026-05-30", "venue": "Aichi Sky Expo（愛知県国際展示場）Aホール", "city": "愛知県", "notes": "", "sort_order": 16, "verified": true },
-        { "event_date": "2026-06-26", "venue": "ららアリーナ 東京ベイ", "city": "千葉県", "notes": "", "sort_order": 17, "verified": true },
-        { "event_date": "2026-06-27", "venue": "ららアリーナ 東京ベイ", "city": "千葉県", "notes": "", "sort_order": 18, "verified": true },
-        { "event_date": "2026-06-28", "venue": "ららアリーナ 東京ベイ", "city": "千葉県", "notes": "", "sort_order": 19, "verified": true }
+        {
+          "event_date": "2026-03-21",
+          "venue": "真駒内セキスイハイムアイスアリーナ",
+          "city": "北海道",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2026-03-22",
+          "venue": "真駒内セキスイハイムアイスアリーナ",
+          "city": "北海道",
+          "notes": "",
+          "sort_order": 2,
+          "verified": true
+        },
+        {
+          "event_date": "2026-03-30",
+          "venue": "大阪城ホール",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 3,
+          "verified": true
+        },
+        {
+          "event_date": "2026-03-31",
+          "venue": "大阪城ホール",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 4,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-05",
+          "venue": "マリンメッセ福岡A館",
+          "city": "福岡県",
+          "notes": "",
+          "sort_order": 5,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-06",
+          "venue": "マリンメッセ福岡A館",
+          "city": "福岡県",
+          "notes": "",
+          "sort_order": 6,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-18",
+          "venue": "セキスイハイムスーパーアリーナ",
+          "city": "宮城県",
+          "notes": "",
+          "sort_order": 7,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-19",
+          "venue": "セキスイハイムスーパーアリーナ",
+          "city": "宮城県",
+          "notes": "",
+          "sort_order": 8,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-05",
+          "venue": "横浜アリーナ",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 9,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-06",
+          "venue": "横浜アリーナ",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 10,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-16",
+          "venue": "朱鷺メッセ 新潟コンベンションセンター",
+          "city": "新潟県",
+          "notes": "",
+          "sort_order": 11,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-17",
+          "venue": "朱鷺メッセ 新潟コンベンションセンター",
+          "city": "新潟県",
+          "notes": "",
+          "sort_order": 12,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-23",
+          "venue": "エコパアリーナ",
+          "city": "静岡県",
+          "notes": "",
+          "sort_order": 13,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-24",
+          "venue": "エコパアリーナ",
+          "city": "静岡県",
+          "notes": "",
+          "sort_order": 14,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-29",
+          "venue": "Aichi Sky Expo（愛知県国際展示場）Aホール",
+          "city": "愛知県",
+          "notes": "",
+          "sort_order": 15,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-30",
+          "venue": "Aichi Sky Expo（愛知県国際展示場）Aホール",
+          "city": "愛知県",
+          "notes": "",
+          "sort_order": 16,
+          "verified": true
+        },
+        {
+          "event_date": "2026-06-26",
+          "venue": "ららアリーナ 東京ベイ",
+          "city": "千葉県",
+          "notes": "",
+          "sort_order": 17,
+          "verified": true
+        },
+        {
+          "event_date": "2026-06-27",
+          "venue": "ららアリーナ 東京ベイ",
+          "city": "千葉県",
+          "notes": "",
+          "sort_order": 18,
+          "verified": true
+        },
+        {
+          "event_date": "2026-06-28",
+          "venue": "ららアリーナ 東京ベイ",
+          "city": "千葉県",
+          "notes": "",
+          "sort_order": 19,
+          "verified": true
+        }
       ],
       "setlist": []
     }

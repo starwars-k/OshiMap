@@ -13,27 +13,95 @@
     "official_url": "https://super-dragon.jp/"
   },
   "members": [
-    { "name": "志村玲於", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "古川毅", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "ジャン海渡", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "飯島颯", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "伊藤壮吾", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "田中洸希", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "池田彪馬", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "松村和哉", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "柴崎楽", "member_color_name": "", "member_color_hex": "", "role": "メンバー" }
+    {
+      "name": "志村玲於",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "古川毅",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "ジャン海渡",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "飯島颯",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "伊藤壮吾",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "田中洸希",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "池田彪馬",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "松村和哉",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "柴崎楽",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    }
   ],
   "lives": [
     {
       "title": "SUPER★DRAGON LIVE TOUR 2026「Studio」",
-      "event_date": "2026-04-12",
+      "host": "自主企画",
+      "FC": "一般",
+      "event_date": "2026.04 〜 2026.05",
       "venue": "NHK大阪ホール ほか全3会場",
       "description": "2026年ライブツアー",
       "sort_order": 10,
       "dates": [
-        { "event_date": "2026-04-12", "venue": "NHK大阪ホール", "city": "大阪府", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2026-04-19", "venue": "Kanadevia Hall", "city": "東京都", "notes": "1部・2部公演", "sort_order": 2, "verified": true },
-        { "event_date": "2026-05-09", "venue": "福岡国際会議場", "city": "福岡県", "notes": "1部・2部公演", "sort_order": 3, "verified": true }
+        {
+          "event_date": "2026-04-12",
+          "venue": "NHK大阪ホール",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-19",
+          "venue": "Kanadevia Hall",
+          "city": "東京都",
+          "notes": "1部・2部公演",
+          "sort_order": 2,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-09",
+          "venue": "福岡国際会議場",
+          "city": "福岡県",
+          "notes": "1部・2部公演",
+          "sort_order": 3,
+          "verified": true
+        }
       ],
       "setlist": []
     }

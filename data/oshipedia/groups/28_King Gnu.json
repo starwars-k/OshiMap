@@ -13,20 +13,49 @@
     "official_url": "https://kinggnu.jp/"
   },
   "members": [
-    { "name": "常田大希", "member_color_name": "", "member_color_hex": "", "role": "ギター・ボーカル" },
-    { "name": "井口理", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・キーボード" },
-    { "name": "新井和輝", "member_color_name": "", "member_color_hex": "", "role": "ベース" },
-    { "name": "勢喜遊", "member_color_name": "", "member_color_hex": "", "role": "ドラムス・サンプラー" }
+    {
+      "name": "常田大希",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "ギター・ボーカル"
+    },
+    {
+      "name": "井口理",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "ボーカル・キーボード"
+    },
+    {
+      "name": "新井和輝",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "ベース"
+    },
+    {
+      "name": "勢喜遊",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "ドラムス・サンプラー"
+    }
   ],
   "lives": [
     {
       "title": "King Gnu Dome Tour 2026「THE GREATEST UNKNOWN」",
+      "host": "自主企画",
+      "FC": "一般",
       "event_date": "2026-02-01",
       "venue": "東京ドーム ほか全国ドームツアー枠",
       "description": "2026年ドームツアー（要公式日程照合）",
       "sort_order": 10,
       "dates": [
-        { "event_date": "2026-02-01", "venue": "未確定（要公式照合）", "city": "", "notes": "公式サイト・ツアー情報と要照合", "sort_order": 1, "verified": false }
+        {
+          "event_date": "2026-02-01",
+          "venue": "未確定（要公式照合）",
+          "city": "",
+          "notes": "公式サイト・ツアー情報と要照合",
+          "sort_order": 1,
+          "verified": false
+        }
       ],
       "setlist": []
     }

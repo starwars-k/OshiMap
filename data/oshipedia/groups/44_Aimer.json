@@ -13,44 +13,111 @@
     "official_url": "https://www.aimer-web.jp/"
   },
   "members": [
-    { "name": "Aimer", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・作詞" }
+    {
+      "name": "Aimer",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "ボーカル・作詞"
+    }
   ],
   "lives": [
     {
       "title": "Aimer Hall Tour 2024-25 “lune blanche”",
-      "event_date": "2025-01-25",
+      "host": "自主企画",
+      "FC": "一般",
+      "event_date": "2025.01 〜 2025.03",
       "venue": "ロームシアター京都 メインホール ほか後半公演",
       "description": "ホールツアー後半公演（確認分）",
       "sort_order": 10,
       "dates": [
-        { "event_date": "2025-01-25", "venue": "ロームシアター京都 メインホール", "city": "京都府", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2025-01-26", "venue": "ロームシアター京都 メインホール", "city": "京都府", "notes": "", "sort_order": 2, "verified": true },
-        { "event_date": "2025-02-01", "venue": "高崎芸術劇場 大劇場", "city": "群馬県", "notes": "", "sort_order": 3, "verified": true },
-        { "event_date": "2025-03-09", "venue": "東京ガーデンシアター", "city": "東京都", "notes": "ツアーファイナル（確認分）", "sort_order": 4, "verified": true }
+        {
+          "event_date": "2025-01-25",
+          "venue": "ロームシアター京都 メインホール",
+          "city": "京都府",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2025-01-26",
+          "venue": "ロームシアター京都 メインホール",
+          "city": "京都府",
+          "notes": "",
+          "sort_order": 2,
+          "verified": true
+        },
+        {
+          "event_date": "2025-02-01",
+          "venue": "高崎芸術劇場 大劇場",
+          "city": "群馬県",
+          "notes": "",
+          "sort_order": 3,
+          "verified": true
+        },
+        {
+          "event_date": "2025-03-09",
+          "venue": "東京ガーデンシアター",
+          "city": "東京都",
+          "notes": "ツアーファイナル（確認分）",
+          "sort_order": 4,
+          "verified": true
+        }
       ],
       "setlist": []
     },
     {
       "title": "Aimer Premium Concert 2026 “Sing like a Stray Cat” – hiss –",
-      "event_date": "2026-11-03",
+      "host": "イベント",
+      "FC": "FC限定",
+      "event_date": "2026.11 〜 2027.01",
       "venue": "横浜BUNTAI ほかFC限定追加公演",
       "description": "15周年プロジェクト始動公演（FC限定追加公演含む）",
       "sort_order": 11,
       "dates": [
-        { "event_date": "2026-11-03", "venue": "横浜BUNTAI", "city": "神奈川県", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2026-12-25", "venue": "FanStream（オンライン配信）", "city": "配信", "notes": "別バージョン「– purr –」会員限定配信", "sort_order": 2, "verified": true },
-        { "event_date": "2027-01-23", "venue": "東京国際フォーラム ホールA", "city": "東京都", "notes": "FC限定追加公演", "sort_order": 3, "verified": true }
+        {
+          "event_date": "2026-11-03",
+          "venue": "横浜BUNTAI",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2026-12-25",
+          "venue": "FanStream（オンライン配信）",
+          "city": "配信",
+          "notes": "別バージョン「– purr –」会員限定配信",
+          "sort_order": 2,
+          "verified": true
+        },
+        {
+          "event_date": "2027-01-23",
+          "venue": "東京国際フォーラム ホールA",
+          "city": "東京都",
+          "notes": "FC限定追加公演",
+          "sort_order": 3,
+          "verified": true
+        }
       ],
       "setlist": []
     },
     {
       "title": "Aimer 全国ホール・ツアー 2027",
+      "host": "自主企画",
+      "FC": "一般",
       "event_date": "2027-09-01",
       "venue": "未確定（2027年9月開幕予定）",
       "description": "2027年9月より開催決定（日程・会場は後日発表）",
       "sort_order": 12,
       "dates": [
-        { "event_date": "2027-09-01", "venue": "未確定（要公式照合）", "city": "", "notes": "2027年9月開催発表済み・詳細未掲載", "sort_order": 1, "verified": false }
+        {
+          "event_date": "2027-09-01",
+          "venue": "未確定（要公式照合）",
+          "city": "",
+          "notes": "2027年9月開催発表済み・詳細未掲載",
+          "sort_order": 1,
+          "verified": false
+        }
       ],
       "setlist": []
     }

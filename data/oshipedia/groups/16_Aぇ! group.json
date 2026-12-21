@@ -13,40 +13,207 @@
     "official_url": "https://starto.jp/s/p/artist/157"
   },
   "members": [
-    { "name": "末澤誠也", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "正門良規", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "小島健", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "草間リチャード敬太", "member_color_name": "黄", "member_color_hex": "", "role": "メンバー" },
-    { "name": "佐野晶哉", "member_color_name": "", "member_color_hex": "", "role": "メンバー" }
+    {
+      "name": "末澤誠也",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "正門良規",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "小島健",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "草間リチャード敬太",
+      "member_color_name": "黄",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "佐野晶哉",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    }
   ],
   "lives": [
     {
       "title": "Aぇ! group LIVE TOUR 2026 Runway",
-      "event_date": "2026-03-07",
+      "host": "自主企画",
+      "FC": "一般",
+      "event_date": "2026.03 〜 2026.07",
       "venue": "Aichi Sky Expo（愛知県国際展示場）Aホール ほか全8都市",
       "description": "2ndアルバム「Runway」を携えた全国アリーナツアー（全30公演）",
       "sort_order": 10,
       "dates": [
-        { "event_date": "2026-03-07", "venue": "Aichi Sky Expo（愛知県国際展示場）Aホール", "city": "愛知県", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2026-03-08", "venue": "Aichi Sky Expo（愛知県国際展示場）Aホール", "city": "愛知県", "notes": "", "sort_order": 2, "verified": true },
-        { "event_date": "2026-03-13", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 3, "verified": true },
-        { "event_date": "2026-03-14", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 4, "verified": true },
-        { "event_date": "2026-03-15", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 5, "verified": true },
-        { "event_date": "2026-03-28", "venue": "セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 6, "verified": true },
-        { "event_date": "2026-03-29", "venue": "セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 7, "verified": true },
-        { "event_date": "2026-04-25", "venue": "朱鷺メッセ 新潟コンベンションセンター", "city": "新潟県", "notes": "", "sort_order": 8, "verified": true },
-        { "event_date": "2026-04-26", "venue": "朱鷺メッセ 新潟コンベンションセンター", "city": "新潟県", "notes": "", "sort_order": 9, "verified": true },
-        { "event_date": "2026-05-01", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 10, "verified": true },
-        { "event_date": "2026-05-02", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 11, "verified": true },
-        { "event_date": "2026-05-03", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 12, "verified": true },
-        { "event_date": "2026-05-30", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "notes": "", "sort_order": 13, "verified": true },
-        { "event_date": "2026-05-31", "venue": "真駒内セキスイハイムアイスアリーナ", "city": "北海道", "notes": "", "sort_order": 14, "verified": true },
-        { "event_date": "2026-07-04", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 15, "verified": true },
-        { "event_date": "2026-07-05", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 16, "verified": true },
-        { "event_date": "2026-07-06", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 17, "verified": true },
-        { "event_date": "2026-07-07", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 18, "verified": true },
-        { "event_date": "2026-07-11", "venue": "エコパアリーナ", "city": "静岡県", "notes": "", "sort_order": 19, "verified": true },
-        { "event_date": "2026-07-12", "venue": "エコパアリーナ", "city": "静岡県", "notes": "", "sort_order": 20, "verified": true }
+        {
+          "event_date": "2026-03-07",
+          "venue": "Aichi Sky Expo（愛知県国際展示場）Aホール",
+          "city": "愛知県",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2026-03-08",
+          "venue": "Aichi Sky Expo（愛知県国際展示場）Aホール",
+          "city": "愛知県",
+          "notes": "",
+          "sort_order": 2,
+          "verified": true
+        },
+        {
+          "event_date": "2026-03-13",
+          "venue": "マリンメッセ福岡A館",
+          "city": "福岡県",
+          "notes": "",
+          "sort_order": 3,
+          "verified": true
+        },
+        {
+          "event_date": "2026-03-14",
+          "venue": "マリンメッセ福岡A館",
+          "city": "福岡県",
+          "notes": "",
+          "sort_order": 4,
+          "verified": true
+        },
+        {
+          "event_date": "2026-03-15",
+          "venue": "マリンメッセ福岡A館",
+          "city": "福岡県",
+          "notes": "",
+          "sort_order": 5,
+          "verified": true
+        },
+        {
+          "event_date": "2026-03-28",
+          "venue": "セキスイハイムスーパーアリーナ",
+          "city": "宮城県",
+          "notes": "",
+          "sort_order": 6,
+          "verified": true
+        },
+        {
+          "event_date": "2026-03-29",
+          "venue": "セキスイハイムスーパーアリーナ",
+          "city": "宮城県",
+          "notes": "",
+          "sort_order": 7,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-25",
+          "venue": "朱鷺メッセ 新潟コンベンションセンター",
+          "city": "新潟県",
+          "notes": "",
+          "sort_order": 8,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-26",
+          "venue": "朱鷺メッセ 新潟コンベンションセンター",
+          "city": "新潟県",
+          "notes": "",
+          "sort_order": 9,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-01",
+          "venue": "大阪城ホール",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 10,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-02",
+          "venue": "大阪城ホール",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 11,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-03",
+          "venue": "大阪城ホール",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 12,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-30",
+          "venue": "真駒内セキスイハイムアイスアリーナ",
+          "city": "北海道",
+          "notes": "",
+          "sort_order": 13,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-31",
+          "venue": "真駒内セキスイハイムアイスアリーナ",
+          "city": "北海道",
+          "notes": "",
+          "sort_order": 14,
+          "verified": true
+        },
+        {
+          "event_date": "2026-07-04",
+          "venue": "横浜アリーナ",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 15,
+          "verified": true
+        },
+        {
+          "event_date": "2026-07-05",
+          "venue": "横浜アリーナ",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 16,
+          "verified": true
+        },
+        {
+          "event_date": "2026-07-06",
+          "venue": "横浜アリーナ",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 17,
+          "verified": true
+        },
+        {
+          "event_date": "2026-07-07",
+          "venue": "横浜アリーナ",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 18,
+          "verified": true
+        },
+        {
+          "event_date": "2026-07-11",
+          "venue": "エコパアリーナ",
+          "city": "静岡県",
+          "notes": "",
+          "sort_order": 19,
+          "verified": true
+        },
+        {
+          "event_date": "2026-07-12",
+          "venue": "エコパアリーナ",
+          "city": "静岡県",
+          "notes": "",
+          "sort_order": 20,
+          "verified": true
+        }
       ],
       "setlist": []
     }

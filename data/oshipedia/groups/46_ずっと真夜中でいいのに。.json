@@ -13,31 +13,143 @@
     "official_url": "https://zutomayo.net/"
   },
   "members": [
-    { "name": "ACAね", "member_color_name": "", "member_color_hex": "", "role": "作詞・作曲・ボーカル" }
+    {
+      "name": "ACAね",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "作詞・作曲・ボーカル"
+    }
   ],
   "lives": [
     {
       "title": "JAPAN & ASIA TOUR 『ZUTOMAYO INTENSE II』",
-      "event_date": "2026-02-28",
+      "host": "自主企画",
+      "FC": "一般",
+      "event_date": "2026.02 〜 2026.06",
       "venue": "日本武道館 ほか日本・アジア公演",
       "description": "2026年日本＆アジアツアー（確認分・追加公演含む）",
       "sort_order": 10,
       "dates": [
-        { "event_date": "2026-02-28", "venue": "日本武道館", "city": "東京都", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2026-03-01", "venue": "日本武道館", "city": "東京都", "notes": "", "sort_order": 2, "verified": true },
-        { "event_date": "2026-03-14", "venue": "KOREA UNIVERSITY, TIGER DOME", "city": "韓国（ソウル）", "notes": "", "sort_order": 3, "verified": true },
-        { "event_date": "2026-03-28", "venue": "未確定（要公式照合）", "city": "中国（上海）", "notes": "発表時点の会場未定枠", "sort_order": 4, "verified": false },
-        { "event_date": "2026-04-04", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 5, "verified": true },
-        { "event_date": "2026-04-05", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 6, "verified": true },
-        { "event_date": "2026-04-17", "venue": "The Star Theatre", "city": "シンガポール（ブオナビスタ）", "notes": "", "sort_order": 7, "verified": true },
-        { "event_date": "2026-04-24", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 8, "verified": true },
-        { "event_date": "2026-04-25", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 9, "verified": true },
-        { "event_date": "2026-05-02", "venue": "Union Hall", "city": "タイ（バンコク）", "notes": "", "sort_order": 10, "verified": true },
-        { "event_date": "2026-05-16", "venue": "未確定（要公式照合）", "city": "台湾（台北）", "notes": "発表時点の会場未定枠", "sort_order": 11, "verified": false },
-        { "event_date": "2026-06-02", "venue": "Kアリーナ横浜", "city": "神奈川県", "notes": "", "sort_order": 12, "verified": true },
-        { "event_date": "2026-06-03", "venue": "Kアリーナ横浜", "city": "神奈川県", "notes": "", "sort_order": 13, "verified": true },
-        { "event_date": "2026-06-06", "venue": "AsiaWorld-Expo", "city": "香港", "notes": "追加公演", "sort_order": 14, "verified": true },
-        { "event_date": "2026-06-17", "venue": "GLION ARENA KOBE", "city": "兵庫県", "notes": "追加公演", "sort_order": 15, "verified": true }
+        {
+          "event_date": "2026-02-28",
+          "venue": "日本武道館",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2026-03-01",
+          "venue": "日本武道館",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 2,
+          "verified": true
+        },
+        {
+          "event_date": "2026-03-14",
+          "venue": "KOREA UNIVERSITY, TIGER DOME",
+          "city": "韓国（ソウル）",
+          "notes": "",
+          "sort_order": 3,
+          "verified": true
+        },
+        {
+          "event_date": "2026-03-28",
+          "venue": "未確定（要公式照合）",
+          "city": "中国（上海）",
+          "notes": "発表時点の会場未定枠",
+          "sort_order": 4,
+          "verified": false
+        },
+        {
+          "event_date": "2026-04-04",
+          "venue": "横浜アリーナ",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 5,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-05",
+          "venue": "横浜アリーナ",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 6,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-17",
+          "venue": "The Star Theatre",
+          "city": "シンガポール（ブオナビスタ）",
+          "notes": "",
+          "sort_order": 7,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-24",
+          "venue": "大阪城ホール",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 8,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-25",
+          "venue": "大阪城ホール",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 9,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-02",
+          "venue": "Union Hall",
+          "city": "タイ（バンコク）",
+          "notes": "",
+          "sort_order": 10,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-16",
+          "venue": "未確定（要公式照合）",
+          "city": "台湾（台北）",
+          "notes": "発表時点の会場未定枠",
+          "sort_order": 11,
+          "verified": false
+        },
+        {
+          "event_date": "2026-06-02",
+          "venue": "Kアリーナ横浜",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 12,
+          "verified": true
+        },
+        {
+          "event_date": "2026-06-03",
+          "venue": "Kアリーナ横浜",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 13,
+          "verified": true
+        },
+        {
+          "event_date": "2026-06-06",
+          "venue": "AsiaWorld-Expo",
+          "city": "香港",
+          "notes": "追加公演",
+          "sort_order": 14,
+          "verified": true
+        },
+        {
+          "event_date": "2026-06-17",
+          "venue": "GLION ARENA KOBE",
+          "city": "兵庫県",
+          "notes": "追加公演",
+          "sort_order": 15,
+          "verified": true
+        }
       ],
       "setlist": []
     }

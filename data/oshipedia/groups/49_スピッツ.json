@@ -13,48 +13,205 @@
     "official_url": "https://spitz-web.com/profile/"
   },
   "members": [
-    { "name": "草野マサムネ", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・ギター" },
-    { "name": "三輪テツヤ", "member_color_name": "", "member_color_hex": "", "role": "ギター" },
-    { "name": "田村明浩", "member_color_name": "", "member_color_hex": "", "role": "ベース・リーダー" },
-    { "name": "﨑山龍男", "member_color_name": "", "member_color_hex": "", "role": "ドラムス" }
+    {
+      "name": "草野マサムネ",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "ボーカル・ギター"
+    },
+    {
+      "name": "三輪テツヤ",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "ギター"
+    },
+    {
+      "name": "田村明浩",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "ベース・リーダー"
+    },
+    {
+      "name": "﨑山龍男",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "ドラムス"
+    }
   ],
   "lives": [
     {
       "title": "Spitzbergen tour 2026 “GO!GO!スカンジナビア vol.9”",
-      "event_date": "2026-03-14",
+      "host": "フェス・対バン",
+      "FC": "FC限定",
+      "event_date": "2026.03 〜 2026.05",
       "venue": "福岡サンパレス ほか全国8都市・全17公演",
       "description": "ファンクラブ会員限定ツアー（ゴースカ9）",
       "sort_order": 10,
       "dates": [
-        { "event_date": "2026-03-14", "venue": "福岡サンパレス", "city": "福岡県", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2026-03-15", "venue": "福岡サンパレス", "city": "福岡県", "notes": "", "sort_order": 2, "verified": true },
-        { "event_date": "2026-03-22", "venue": "札幌文化芸術劇場 hitaru", "city": "北海道", "notes": "", "sort_order": 3, "verified": true },
-        { "event_date": "2026-04-04", "venue": "広島文化学園HBGホール", "city": "広島県", "notes": "", "sort_order": 4, "verified": true },
-        { "event_date": "2026-04-05", "venue": "広島文化学園HBGホール", "city": "広島県", "notes": "", "sort_order": 5, "verified": true },
-        { "event_date": "2026-04-11", "venue": "神戸国際会館こくさいホール", "city": "兵庫県", "notes": "", "sort_order": 6, "verified": true },
-        { "event_date": "2026-04-13", "venue": "フェスティバルホール", "city": "大阪府", "notes": "", "sort_order": 7, "verified": true },
-        { "event_date": "2026-04-18", "venue": "東京ガーデンシアター", "city": "東京都", "notes": "", "sort_order": 8, "verified": true },
-        { "event_date": "2026-04-19", "venue": "東京ガーデンシアター", "city": "東京都", "notes": "", "sort_order": 9, "verified": true },
-        { "event_date": "2026-04-25", "venue": "東京ガーデンシアター", "city": "東京都", "notes": "", "sort_order": 10, "verified": true },
-        { "event_date": "2026-04-26", "venue": "東京ガーデンシアター", "city": "東京都", "notes": "", "sort_order": 11, "verified": true },
-        { "event_date": "2026-04-30", "venue": "仙台サンプラザホール", "city": "宮城県", "notes": "", "sort_order": 12, "verified": true },
-        { "event_date": "2026-05-01", "venue": "仙台サンプラザホール", "city": "宮城県", "notes": "", "sort_order": 13, "verified": true },
-        { "event_date": "2026-05-05", "venue": "愛知県芸術劇場", "city": "愛知県", "notes": "", "sort_order": 14, "verified": true },
-        { "event_date": "2026-05-06", "venue": "愛知県芸術劇場", "city": "愛知県", "notes": "", "sort_order": 15, "verified": true },
-        { "event_date": "2026-05-12", "venue": "フェスティバルホール", "city": "大阪府", "notes": "", "sort_order": 16, "verified": true },
-        { "event_date": "2026-05-13", "venue": "フェスティバルホール", "city": "大阪府", "notes": "", "sort_order": 17, "verified": true }
+        {
+          "event_date": "2026-03-14",
+          "venue": "福岡サンパレス",
+          "city": "福岡県",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2026-03-15",
+          "venue": "福岡サンパレス",
+          "city": "福岡県",
+          "notes": "",
+          "sort_order": 2,
+          "verified": true
+        },
+        {
+          "event_date": "2026-03-22",
+          "venue": "札幌文化芸術劇場 hitaru",
+          "city": "北海道",
+          "notes": "",
+          "sort_order": 3,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-04",
+          "venue": "広島文化学園HBGホール",
+          "city": "広島県",
+          "notes": "",
+          "sort_order": 4,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-05",
+          "venue": "広島文化学園HBGホール",
+          "city": "広島県",
+          "notes": "",
+          "sort_order": 5,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-11",
+          "venue": "神戸国際会館こくさいホール",
+          "city": "兵庫県",
+          "notes": "",
+          "sort_order": 6,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-13",
+          "venue": "フェスティバルホール",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 7,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-18",
+          "venue": "東京ガーデンシアター",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 8,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-19",
+          "venue": "東京ガーデンシアター",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 9,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-25",
+          "venue": "東京ガーデンシアター",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 10,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-26",
+          "venue": "東京ガーデンシアター",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 11,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-30",
+          "venue": "仙台サンプラザホール",
+          "city": "宮城県",
+          "notes": "",
+          "sort_order": 12,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-01",
+          "venue": "仙台サンプラザホール",
+          "city": "宮城県",
+          "notes": "",
+          "sort_order": 13,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-05",
+          "venue": "愛知県芸術劇場",
+          "city": "愛知県",
+          "notes": "",
+          "sort_order": 14,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-06",
+          "venue": "愛知県芸術劇場",
+          "city": "愛知県",
+          "notes": "",
+          "sort_order": 15,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-12",
+          "venue": "フェスティバルホール",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 16,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-13",
+          "venue": "フェスティバルホール",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 17,
+          "verified": true
+        }
       ],
       "setlist": []
     },
     {
       "title": "Spitz × VINTAGE ROCK std. presents 有明サンセット 2026",
-      "event_date": "2026-09-02",
+      "host": "自主企画",
+      "FC": "一般",
+      "event_date": "2026-09",
       "venue": "SGC HALL ARIAKE",
       "description": "主催イベント（2DAYS）",
       "sort_order": 11,
       "dates": [
-        { "event_date": "2026-09-02", "venue": "SGC HALL ARIAKE", "city": "東京都", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2026-09-03", "venue": "SGC HALL ARIAKE", "city": "東京都", "notes": "", "sort_order": 2, "verified": true }
+        {
+          "event_date": "2026-09-02",
+          "venue": "SGC HALL ARIAKE",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2026-09-03",
+          "venue": "SGC HALL ARIAKE",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 2,
+          "verified": true
+        }
       ],
       "setlist": []
     }

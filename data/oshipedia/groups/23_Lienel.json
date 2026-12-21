@@ -13,26 +13,93 @@
     "official_url": "https://www.universal-music.co.jp/lienel/"
   },
   "members": [
-    { "name": "芳賀柊斗", "member_color_name": "赤", "member_color_hex": "", "role": "メンバー" },
-    { "name": "近藤駿太", "member_color_name": "青", "member_color_hex": "", "role": "メンバー" },
-    { "name": "高岡ミロ", "member_color_name": "緑", "member_color_hex": "", "role": "メンバー" },
-    { "name": "森田璃空", "member_color_name": "ピンク", "member_color_hex": "", "role": "メンバー" },
-    { "name": "武田創世", "member_color_name": "オレンジ", "member_color_hex": "", "role": "メンバー" },
-    { "name": "高桑真之", "member_color_name": "黄色", "member_color_hex": "", "role": "メンバー" }
+    {
+      "name": "芳賀柊斗",
+      "member_color_name": "赤",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "近藤駿太",
+      "member_color_name": "青",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "高岡ミロ",
+      "member_color_name": "緑",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "森田璃空",
+      "member_color_name": "ピンク",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "武田創世",
+      "member_color_name": "オレンジ",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "高桑真之",
+      "member_color_name": "黄色",
+      "member_color_hex": "",
+      "role": "メンバー"
+    }
   ],
   "lives": [
     {
       "title": "Lienel 6th Live Tour 2026「ロマンティック・シンドローーム!!!!!!」",
-      "event_date": "2026-09-13",
+      "host": "自主企画",
+      "FC": "一般",
+      "event_date": "2026.09 〜 2026.11",
       "venue": "大阪国際会議場 メインホール ほか全3会場",
       "description": "2026年ライブツアー",
       "sort_order": 10,
       "dates": [
-        { "event_date": "2026-09-13", "venue": "大阪国際会議場 メインホール（グランキューブ大阪）", "city": "大阪府", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2026-10-03", "venue": "岡谷鋼機名古屋公会堂 大ホール", "city": "愛知県", "notes": "", "sort_order": 2, "verified": true },
-        { "event_date": "2026-10-04", "venue": "岡谷鋼機名古屋公会堂 大ホール", "city": "愛知県", "notes": "1部・2部公演", "sort_order": 3, "verified": true },
-        { "event_date": "2026-11-18", "venue": "Kanadevia Hall", "city": "東京都", "notes": "", "sort_order": 4, "verified": true },
-        { "event_date": "2026-11-19", "venue": "Kanadevia Hall", "city": "東京都", "notes": "", "sort_order": 5, "verified": true }
+        {
+          "event_date": "2026-09-13",
+          "venue": "大阪国際会議場 メインホール（グランキューブ大阪）",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2026-10-03",
+          "venue": "岡谷鋼機名古屋公会堂 大ホール",
+          "city": "愛知県",
+          "notes": "",
+          "sort_order": 2,
+          "verified": true
+        },
+        {
+          "event_date": "2026-10-04",
+          "venue": "岡谷鋼機名古屋公会堂 大ホール",
+          "city": "愛知県",
+          "notes": "1部・2部公演",
+          "sort_order": 3,
+          "verified": true
+        },
+        {
+          "event_date": "2026-11-18",
+          "venue": "Kanadevia Hall",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 4,
+          "verified": true
+        },
+        {
+          "event_date": "2026-11-19",
+          "venue": "Kanadevia Hall",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 5,
+          "verified": true
+        }
       ],
       "setlist": []
     }

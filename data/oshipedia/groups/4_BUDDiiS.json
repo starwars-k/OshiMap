@@ -13,34 +13,153 @@
     "official_url": "https://buddiis.com/"
   },
   "members": [
-    { "name": "FUMINORI", "member_color_name": "", "member_color_hex": "", "role": "リーダー・メンバー" },
-    { "name": "KEVIN", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "MORRIE", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "SEIYA", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "SHOW", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "TAKUYA", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "FUMIYA", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "SHOOT", "member_color_name": "", "member_color_hex": "", "role": "メンバー" }
+    {
+      "name": "FUMINORI",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "リーダー・メンバー"
+    },
+    {
+      "name": "KEVIN",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "MORRIE",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "SEIYA",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "SHOW",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "TAKUYA",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "FUMIYA",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "SHOOT",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    }
   ],
   "lives": [
     {
       "title": "BUDDiiS vol.11 Hall Tour - FLORiiA -",
-      "event_date": "2026-02-27",
+      "host": "フェス・対バン",
+      "FC": "一般",
+      "event_date": "2026.02 〜 2026.06",
       "venue": "市川市文化会館 ほか全9会場＋追加公演",
       "description": "2026年春の全国ホールツアー（幕張メッセ追加公演含む）",
       "sort_order": 10,
       "dates": [
-        { "event_date": "2026-02-27", "venue": "市川市文化会館", "city": "千葉県", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2026-03-01", "venue": "愛知県芸術劇場", "city": "愛知県", "notes": "", "sort_order": 2, "verified": true },
-        { "event_date": "2026-03-22", "venue": "東京エレクトロンホール宮城", "city": "宮城県", "notes": "", "sort_order": 3, "verified": true },
-        { "event_date": "2026-03-28", "venue": "びわ湖ホール 大ホール", "city": "滋賀県", "notes": "", "sort_order": 4, "verified": true },
-        { "event_date": "2026-03-29", "venue": "フェスティバルホール", "city": "大阪府", "notes": "", "sort_order": 5, "verified": true },
-        { "event_date": "2026-04-12", "venue": "カナモトホール", "city": "北海道", "notes": "", "sort_order": 6, "verified": true },
-        { "event_date": "2026-04-29", "venue": "パシフィコ横浜 国立大ホール", "city": "神奈川県", "notes": "", "sort_order": 7, "verified": true },
-        { "event_date": "2026-05-02", "venue": "福岡サンパレス", "city": "福岡県", "notes": "", "sort_order": 8, "verified": true },
-        { "event_date": "2026-05-04", "venue": "神戸国際会館こくさいホール", "city": "兵庫県", "notes": "", "sort_order": 9, "verified": true },
-        { "event_date": "2026-06-06", "venue": "幕張メッセ 幕張イベントホール", "city": "千葉県", "notes": "追加公演", "sort_order": 10, "verified": true },
-        { "event_date": "2026-06-07", "venue": "幕張メッセ 幕張イベントホール", "city": "千葉県", "notes": "追加公演", "sort_order": 11, "verified": true }
+        {
+          "event_date": "2026-02-27",
+          "venue": "市川市文化会館",
+          "city": "千葉県",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2026-03-01",
+          "venue": "愛知県芸術劇場",
+          "city": "愛知県",
+          "notes": "",
+          "sort_order": 2,
+          "verified": true
+        },
+        {
+          "event_date": "2026-03-22",
+          "venue": "東京エレクトロンホール宮城",
+          "city": "宮城県",
+          "notes": "",
+          "sort_order": 3,
+          "verified": true
+        },
+        {
+          "event_date": "2026-03-28",
+          "venue": "びわ湖ホール 大ホール",
+          "city": "滋賀県",
+          "notes": "",
+          "sort_order": 4,
+          "verified": true
+        },
+        {
+          "event_date": "2026-03-29",
+          "venue": "フェスティバルホール",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 5,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-12",
+          "venue": "カナモトホール",
+          "city": "北海道",
+          "notes": "",
+          "sort_order": 6,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-29",
+          "venue": "パシフィコ横浜 国立大ホール",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 7,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-02",
+          "venue": "福岡サンパレス",
+          "city": "福岡県",
+          "notes": "",
+          "sort_order": 8,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-04",
+          "venue": "神戸国際会館こくさいホール",
+          "city": "兵庫県",
+          "notes": "",
+          "sort_order": 9,
+          "verified": true
+        },
+        {
+          "event_date": "2026-06-06",
+          "venue": "幕張メッセ 幕張イベントホール",
+          "city": "千葉県",
+          "notes": "追加公演",
+          "sort_order": 10,
+          "verified": true
+        },
+        {
+          "event_date": "2026-06-07",
+          "venue": "幕張メッセ 幕張イベントホール",
+          "city": "千葉県",
+          "notes": "追加公演",
+          "sort_order": 11,
+          "verified": true
+        }
       ],
       "setlist": []
     }

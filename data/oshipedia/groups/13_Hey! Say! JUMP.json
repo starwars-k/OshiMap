@@ -13,32 +13,139 @@
     "official_url": "https://starto.jp/s/p/artist/15"
   },
   "members": [
-    { "name": "山田涼介", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "知念侑李", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "有岡大貴", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "髙木雄也", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "伊野尾慧", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "八乙女光", "member_color_name": "", "member_color_hex": "", "role": "メンバー" },
-    { "name": "薮宏太", "member_color_name": "", "member_color_hex": "", "role": "メンバー" }
+    {
+      "name": "山田涼介",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "知念侑李",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "有岡大貴",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "髙木雄也",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "伊野尾慧",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "八乙女光",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "薮宏太",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メンバー"
+    }
   ],
   "lives": [
     {
       "title": "Hey! Say! JUMP DOME TOUR 2025-2026 S say",
-      "event_date": "2025-12-13",
+      "host": "自主企画",
+      "FC": "一般",
+      "event_date": "2025.12 〜 2026.01",
       "venue": "みずほPayPayドーム福岡 ほか全4大ドーム",
       "description": "4大ドームツアー（全10公演）",
       "sort_order": 10,
       "dates": [
-        { "event_date": "2025-12-13", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2025-12-14", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 2, "verified": true },
-        { "event_date": "2025-12-20", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 3, "verified": true },
-        { "event_date": "2025-12-21", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 4, "verified": true },
-        { "event_date": "2025-12-29", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 5, "verified": true },
-        { "event_date": "2025-12-30", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 6, "verified": true },
-        { "event_date": "2026-01-01", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 7, "verified": true },
-        { "event_date": "2026-01-10", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 8, "verified": true },
-        { "event_date": "2026-01-11", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 9, "verified": true },
-        { "event_date": "2026-01-12", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 10, "verified": true }
+        {
+          "event_date": "2025-12-13",
+          "venue": "みずほPayPayドーム福岡",
+          "city": "福岡県",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2025-12-14",
+          "venue": "みずほPayPayドーム福岡",
+          "city": "福岡県",
+          "notes": "",
+          "sort_order": 2,
+          "verified": true
+        },
+        {
+          "event_date": "2025-12-20",
+          "venue": "バンテリンドーム ナゴヤ",
+          "city": "愛知県",
+          "notes": "",
+          "sort_order": 3,
+          "verified": true
+        },
+        {
+          "event_date": "2025-12-21",
+          "venue": "バンテリンドーム ナゴヤ",
+          "city": "愛知県",
+          "notes": "",
+          "sort_order": 4,
+          "verified": true
+        },
+        {
+          "event_date": "2025-12-29",
+          "venue": "東京ドーム",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 5,
+          "verified": true
+        },
+        {
+          "event_date": "2025-12-30",
+          "venue": "東京ドーム",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 6,
+          "verified": true
+        },
+        {
+          "event_date": "2026-01-01",
+          "venue": "東京ドーム",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 7,
+          "verified": true
+        },
+        {
+          "event_date": "2026-01-10",
+          "venue": "京セラドーム大阪",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 8,
+          "verified": true
+        },
+        {
+          "event_date": "2026-01-11",
+          "venue": "京セラドーム大阪",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 9,
+          "verified": true
+        },
+        {
+          "event_date": "2026-01-12",
+          "venue": "京セラドーム大阪",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 10,
+          "verified": true
+        }
       ],
       "setlist": []
     }
