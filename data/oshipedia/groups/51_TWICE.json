@@ -13,35 +13,159 @@
     "official_url": "https://www.twicejapan.com/"
   },
   "members": [
-    { "name": "NAYEON", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・センター" },
-    { "name": "JEONGYEON", "member_color_name": "", "member_color_hex": "", "role": "ボーカル" },
-    { "name": "MOMO", "member_color_name": "", "member_color_hex": "", "role": "メインダンサー・サブボーカル" },
-    { "name": "SANA", "member_color_name": "", "member_color_hex": "", "role": "サブボーカル" },
-    { "name": "JIHYO", "member_color_name": "", "member_color_hex": "", "role": "リーダー・メインボーカル" },
-    { "name": "MINA", "member_color_name": "", "member_color_hex": "", "role": "メインダンサー・サブボーカル" },
-    { "name": "DAHYUN", "member_color_name": "", "member_color_hex": "", "role": "リードボーカル・リードダンサー" },
-    { "name": "CHAEYOUNG", "member_color_name": "", "member_color_hex": "", "role": "メインラッパー・サブボーカル" },
-    { "name": "TZUYU", "member_color_name": "", "member_color_hex": "", "role": "リードダンサー・サブボーカル" }
+    {
+      "name": "NAYEON",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "ボーカル・センター"
+    },
+    {
+      "name": "JEONGYEON",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "ボーカル"
+    },
+    {
+      "name": "MOMO",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メインダンサー・サブボーカル"
+    },
+    {
+      "name": "SANA",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "サブボーカル"
+    },
+    {
+      "name": "JIHYO",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "リーダー・メインボーカル"
+    },
+    {
+      "name": "MINA",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メインダンサー・サブボーカル"
+    },
+    {
+      "name": "DAHYUN",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "リードボーカル・リードダンサー"
+    },
+    {
+      "name": "CHAEYOUNG",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "メインラッパー・サブボーカル"
+    },
+    {
+      "name": "TZUYU",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "リードダンサー・サブボーカル"
+    }
   ],
   "lives": [
     {
       "title": "TWICE <THIS IS FOR> WORLD TOUR IN JAPAN",
-      "event_date": "2025-07-26",
+      "host": "自主企画",
+      "FC": "一般",
+      "event_date": "2025.07 〜 2026.04",
       "venue": "京セラドーム大阪 ほか4大ドーム（追加公演含む）",
       "description": "2025年日本ドームツアーおよび2026年MUFGスタジアム追加公演（確認分）",
       "sort_order": 10,
       "dates": [
-        { "event_date": "2025-07-26", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2025-07-27", "venue": "京セラドーム大阪", "city": "大阪府", "notes": "", "sort_order": 2, "verified": true },
-        { "event_date": "2025-08-23", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 3, "verified": true },
-        { "event_date": "2025-08-24", "venue": "バンテリンドーム ナゴヤ", "city": "愛知県", "notes": "", "sort_order": 4, "verified": true },
-        { "event_date": "2025-08-30", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 5, "verified": true },
-        { "event_date": "2025-08-31", "venue": "みずほPayPayドーム福岡", "city": "福岡県", "notes": "", "sort_order": 6, "verified": true },
-        { "event_date": "2025-09-16", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 7, "verified": true },
-        { "event_date": "2025-09-17", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 8, "verified": true },
-        { "event_date": "2026-04-25", "venue": "MUFGスタジアム（国立競技場）", "city": "東京都", "notes": "追加公演", "sort_order": 9, "verified": true },
-        { "event_date": "2026-04-26", "venue": "MUFGスタジアム（国立競技場）", "city": "東京都", "notes": "追加公演", "sort_order": 10, "verified": true },
-        { "event_date": "2026-04-28", "venue": "MUFGスタジアム（国立競技場）", "city": "東京都", "notes": "追加公演", "sort_order": 11, "verified": true }
+        {
+          "event_date": "2025-07-26",
+          "venue": "京セラドーム大阪",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2025-07-27",
+          "venue": "京セラドーム大阪",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 2,
+          "verified": true
+        },
+        {
+          "event_date": "2025-08-23",
+          "venue": "バンテリンドーム ナゴヤ",
+          "city": "愛知県",
+          "notes": "",
+          "sort_order": 3,
+          "verified": true
+        },
+        {
+          "event_date": "2025-08-24",
+          "venue": "バンテリンドーム ナゴヤ",
+          "city": "愛知県",
+          "notes": "",
+          "sort_order": 4,
+          "verified": true
+        },
+        {
+          "event_date": "2025-08-30",
+          "venue": "みずほPayPayドーム福岡",
+          "city": "福岡県",
+          "notes": "",
+          "sort_order": 5,
+          "verified": true
+        },
+        {
+          "event_date": "2025-08-31",
+          "venue": "みずほPayPayドーム福岡",
+          "city": "福岡県",
+          "notes": "",
+          "sort_order": 6,
+          "verified": true
+        },
+        {
+          "event_date": "2025-09-16",
+          "venue": "東京ドーム",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 7,
+          "verified": true
+        },
+        {
+          "event_date": "2025-09-17",
+          "venue": "東京ドーム",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 8,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-25",
+          "venue": "MUFGスタジアム（国立競技場）",
+          "city": "東京都",
+          "notes": "追加公演",
+          "sort_order": 9,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-26",
+          "venue": "MUFGスタジアム（国立競技場）",
+          "city": "東京都",
+          "notes": "追加公演",
+          "sort_order": 10,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-28",
+          "venue": "MUFGスタジアム（国立競技場）",
+          "city": "東京都",
+          "notes": "追加公演",
+          "sort_order": 11,
+          "verified": true
+        }
       ],
       "setlist": []
     }

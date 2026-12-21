@@ -13,27 +13,107 @@
     "official_url": "https://backnumber.info/"
   },
   "members": [
-    { "name": "清水依与吏", "member_color_name": "", "member_color_hex": "", "role": "ボーカル・ギター" },
-    { "name": "小島和也", "member_color_name": "", "member_color_hex": "", "role": "ベース・コーラス" },
-    { "name": "栗原寿", "member_color_name": "", "member_color_hex": "", "role": "ドラムス" }
+    {
+      "name": "清水依与吏",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "ボーカル・ギター"
+    },
+    {
+      "name": "小島和也",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "ベース・コーラス"
+    },
+    {
+      "name": "栗原寿",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "ドラムス"
+    }
   ],
   "lives": [
     {
       "title": "back number Grateful Yesterdays Tour 2026",
-      "event_date": "2026-05-02",
+      "host": "自主企画",
+      "FC": "一般",
+      "event_date": "2026.05 〜 2026.06",
       "venue": "キューアンドエースタジアムみやぎ ほか全5大スタジアム",
       "description": "初の5大スタジアムツアー（全9公演）",
       "sort_order": 10,
       "dates": [
-        { "event_date": "2026-05-02", "venue": "キューアンドエースタジアムみやぎ", "city": "宮城県", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2026-05-16", "venue": "静岡エコパスタジアム", "city": "静岡県", "notes": "", "sort_order": 2, "verified": true },
-        { "event_date": "2026-05-17", "venue": "静岡エコパスタジアム", "city": "静岡県", "notes": "", "sort_order": 3, "verified": true },
-        { "event_date": "2026-05-23", "venue": "ヤンマースタジアム長居", "city": "大阪府", "notes": "", "sort_order": 4, "verified": true },
-        { "event_date": "2026-05-24", "venue": "ヤンマースタジアム長居", "city": "大阪府", "notes": "", "sort_order": 5, "verified": true },
-        { "event_date": "2026-06-13", "venue": "日産スタジアム", "city": "神奈川県", "notes": "", "sort_order": 6, "verified": true },
-        { "event_date": "2026-06-14", "venue": "日産スタジアム", "city": "神奈川県", "notes": "", "sort_order": 7, "verified": true },
-        { "event_date": "2026-06-27", "venue": "えがお健康スタジアム", "city": "熊本県", "notes": "", "sort_order": 8, "verified": true },
-        { "event_date": "2026-06-28", "venue": "えがお健康スタジアム", "city": "熊本県", "notes": "", "sort_order": 9, "verified": true }
+        {
+          "event_date": "2026-05-02",
+          "venue": "キューアンドエースタジアムみやぎ",
+          "city": "宮城県",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-16",
+          "venue": "静岡エコパスタジアム",
+          "city": "静岡県",
+          "notes": "",
+          "sort_order": 2,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-17",
+          "venue": "静岡エコパスタジアム",
+          "city": "静岡県",
+          "notes": "",
+          "sort_order": 3,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-23",
+          "venue": "ヤンマースタジアム長居",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 4,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-24",
+          "venue": "ヤンマースタジアム長居",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 5,
+          "verified": true
+        },
+        {
+          "event_date": "2026-06-13",
+          "venue": "日産スタジアム",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 6,
+          "verified": true
+        },
+        {
+          "event_date": "2026-06-14",
+          "venue": "日産スタジアム",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 7,
+          "verified": true
+        },
+        {
+          "event_date": "2026-06-27",
+          "venue": "えがお健康スタジアム",
+          "city": "熊本県",
+          "notes": "",
+          "sort_order": 8,
+          "verified": true
+        },
+        {
+          "event_date": "2026-06-28",
+          "venue": "えがお健康スタジアム",
+          "city": "熊本県",
+          "notes": "",
+          "sort_order": 9,
+          "verified": true
+        }
       ],
       "setlist": []
     }

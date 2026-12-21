@@ -13,39 +13,71 @@
     "official_url": "https://www.universal-music.co.jp/ado/"
   },
   "members": [
-    { "name": "Ado", "member_color_name": "", "member_color_hex": "", "role": "ボーカル" }
+    {
+      "name": "Ado",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "ボーカル"
+    }
   ],
   "lives": [
     {
       "title": "Ado WORLD TOUR 2025 “Hibana”",
+      "host": "自主企画",
+      "FC": "一般",
       "event_date": "2025-04-26",
       "venue": "ワールドツアー公演（詳細は要公式照合）",
       "description": "2025年ワールドツアー",
       "sort_order": 10,
       "dates": [
-        { "event_date": "2025-04-26", "venue": "未確定（要公式照合）", "city": "", "notes": "公式サイト・特設サイトと要照合", "sort_order": 1, "verified": false }
+        {
+          "event_date": "2025-04-26",
+          "venue": "未確定（要公式照合）",
+          "city": "",
+          "notes": "公式サイト・特設サイトと要照合",
+          "sort_order": 1,
+          "verified": false
+        }
       ],
       "setlist": []
     },
     {
       "title": "Ado DOME TOUR 2025「よだか」",
+      "host": "自主企画",
+      "FC": "一般",
       "event_date": "2025-11-01",
       "venue": "ドームツアー公演（詳細は要公式照合）",
       "description": "2025年ドームツアー",
       "sort_order": 11,
       "dates": [
-        { "event_date": "2025-11-01", "venue": "未確定（要公式照合）", "city": "", "notes": "公式サイト・FC案内と要照合", "sort_order": 1, "verified": false }
+        {
+          "event_date": "2025-11-01",
+          "venue": "未確定（要公式照合）",
+          "city": "",
+          "notes": "公式サイト・FC案内と要照合",
+          "sort_order": 1,
+          "verified": false
+        }
       ],
       "setlist": []
     },
     {
       "title": "Ado STADIUM LIVE 2026「Ao」",
+      "host": "自主企画",
+      "FC": "一般",
       "event_date": "2026-08-01",
       "venue": "スタジアムライブ（詳細は要公式照合）",
       "description": "2026年スタジアムライブ（FCライブレポート掲載予定）",
       "sort_order": 12,
       "dates": [
-        { "event_date": "2026-08-01", "venue": "未確定（要公式照合）", "city": "", "notes": "Adoのドキドキ秘密基地と要照合", "sort_order": 1, "verified": false }
+        {
+          "event_date": "2026-08-01",
+          "venue": "未確定（要公式照合）",
+          "city": "",
+          "notes": "Adoのドキドキ秘密基地と要照合",
+          "sort_order": 1,
+          "verified": false
+        }
       ],
       "setlist": []
     }

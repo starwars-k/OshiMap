@@ -63,6 +63,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   String? _liveCountryFilter;
   String? _livePrefectureFilter;
   String? _liveTitleFilter;
+  String? _liveHostFilter;
+  String? _liveFCFilter;
   String _liveKeyword = '';
   String _liveSetlistKeyword = '';
 
@@ -419,7 +421,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('初期化しますか？'),
-        content: const Text('個人で保存したOshipediaデータを削除し、Default JSONを再読み込みします。'),
+        content: const Text('個人で保存したOshipediaデータを削除し、デフォルトの推しデータを再読み込みします。'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -437,6 +439,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       _loading = true;
       _error = null;
     });
+    await Future<void>.delayed(const Duration(milliseconds: 120));
     try {
       final data = _normalizeDefault(await _loadDefault(groupId!));
       await _loadUserId();
@@ -786,6 +789,16 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
             for (final value in rawDate.values) _text(value),
       ].join(' ').toLowerCase();
       if (keyword.isNotEmpty && !searchable.contains(keyword)) continue;
+      if (_liveHostFilter != null &&
+          _liveHostFilter!.isNotEmpty &&
+          _text(live['host']) != _liveHostFilter) {
+        continue;
+      }
+      if (_liveFCFilter != null &&
+          _liveFCFilter!.isNotEmpty &&
+          _text(live['FC']) != _liveFCFilter) {
+        continue;
+      }
       if (setlistKeyword.isNotEmpty) {
         final setlistText = _listValue(live['setlist'])
             .whereType<Map>()
@@ -832,6 +845,36 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       if (hasLocationOrDateFilter && selectedDates.isEmpty) continue;
       yield raw;
     }
+  }
+
+  DateTime _liveSortDate(dynamic raw) {
+    if (raw is! Map) return DateTime.fromMillisecondsSinceEpoch(0);
+    final dates = _listValue(raw['dates']);
+    DateTime? latest;
+    for (final rawDate in dates) {
+      if (rawDate is! Map) continue;
+      final parsed = DateTime.tryParse(_text(rawDate['event_date']).trim());
+      if (parsed != null && (latest == null || parsed.isAfter(latest))) {
+        latest = parsed;
+      }
+    }
+    if (latest != null) return latest;
+
+    final value = _text(raw['event_date']).trim();
+    final range = RegExp(r'(\d{4})[.](\d{2})\s*〜\s*(\d{4})[.](\d{2})').firstMatch(value);
+    if (range != null) {
+      final year = int.tryParse(range.group(3) ?? '');
+      final month = int.tryParse(range.group(4) ?? '');
+      if (year != null && month != null) return DateTime(year, month + 1, 0);
+    }
+    final match = RegExp(r'(\d{4})[.-](\d{2})(?:[.-](\d{2}))?').firstMatch(value);
+    if (match != null) {
+      final year = int.tryParse(match.group(1) ?? '');
+      final month = int.tryParse(match.group(2) ?? '');
+      final day = int.tryParse(match.group(3) ?? '') ?? 1;
+      if (year != null && month != null) return DateTime(year, month, day);
+    }
+    return DateTime.fromMillisecondsSinceEpoch(0);
   }
 
   Widget _liveFilterDropdown({
@@ -939,6 +982,19 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   onChanged: (value) =>
                       setState(() => _liveTitleFilter = value),
                 ),
+                _liveFilterDropdown(
+                  label: '主催',
+                  value: _liveHostFilter,
+                  items: const ['自主企画', 'フェス・対バン', 'イベント'],
+                  onChanged: (value) =>
+                      setState(() => _liveHostFilter = value),
+                ),
+                _liveFilterDropdown(
+                  label: 'FC',
+                  value: _liveFCFilter,
+                  items: const ['一般', 'FC限定', '一部FC限定'],
+                  onChanged: (value) => setState(() => _liveFCFilter = value),
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -968,6 +1024,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   _liveCountryFilter = null;
                   _livePrefectureFilter = null;
                   _liveTitleFilter = null;
+                  _liveHostFilter = null;
+                  _liveFCFilter = null;
                   _liveKeyword = '';
                   _liveSetlistKeyword = '';
                 }),
@@ -1327,6 +1385,18 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
 
   Future<void> _liveDialog([Map<String, dynamic>? live]) async {
     if (!_canEditCurrentGroup) return;
+    var selectedHost = _text(live?['host']).isNotEmpty
+        ? _text(live?['host'])
+        : '自主企画';
+    var selectedFC = _text(live?['FC']).isNotEmpty
+        ? _text(live?['FC'])
+        : '一般';
+    if (!const ['自主企画', 'フェス・対バン', 'イベント'].contains(selectedHost)) {
+      selectedHost = '自主企画';
+    }
+    if (!const ['一般', 'FC限定', '一部FC限定'].contains(selectedFC)) {
+      selectedFC = '一般';
+    }
     final tc = [
       for (final k in ['title', 'event_date', 'venue', 'description'])
         TextEditingController(text: _text(live?[k])),
@@ -1384,6 +1454,31 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                     labelText: '詳細・セットリスト・ハイライト',
                   ),
                   maxLines: 7,
+                ),
+                DropdownButtonFormField<String>(
+                  initialValue: selectedHost,
+                  decoration: const InputDecoration(labelText: '主催'),
+                  items: const [
+                    DropdownMenuItem(value: '自主企画', child: Text('自主企画')),
+                    DropdownMenuItem(value: 'フェス・対バン', child: Text('フェス・対バン')),
+                    DropdownMenuItem(value: 'イベント', child: Text('イベント')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) selectedHost = value;
+                  },
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: selectedFC,
+                  decoration: const InputDecoration(labelText: 'FC'),
+                  items: const [
+                    DropdownMenuItem(value: '一般', child: Text('一般')),
+                    DropdownMenuItem(value: 'FC限定', child: Text('FC限定')),
+                    DropdownMenuItem(value: '一部FC限定', child: Text('一部FC限定')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) selectedFC = value;
+                  },
                 ),
                 TextField(
                   controller: datesController,
@@ -1443,6 +1538,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         'event_date': tc[1].text.trim(),
         'venue': _clean(tc[2].text),
         'description': tc[3].text.trim(),
+        'host': selectedHost,
+        'FC': selectedFC,
         'sort_order': live?['sort_order'] ?? 0,
         'dates': dates,
         'setlist': setlist,
@@ -1725,21 +1822,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     final profile = _map(data['profile']);
     final members = _list('members');
     final lives = List<dynamic>.from(_list('lives'))
-      ..sort((a, b) {
-        DateTime? dateOf(dynamic value) {
-          if (value is! Map) return null;
-          return DateTime.tryParse(
-            value['event_date']?.toString().trim() ?? '',
-          );
-        }
-
-        final aDate = dateOf(a);
-        final bDate = dateOf(b);
-        if (aDate == null && bDate == null) return 0;
-        if (aDate == null) return 1;
-        if (bDate == null) return -1;
-        return aDate.compareTo(bDate);
-      });
+      ..sort((a, b) => _liveSortDate(b).compareTo(_liveSortDate(a)));
     final spots = _list('spots');
     final groupName = _text(group['name']).isEmpty
         ? '選択中の推しグループ'
@@ -1827,67 +1910,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
             ),
             const SizedBox(height: 12),
             Container(
-              decoration: BoxDecoration(
-                color: cardBackground,
-                border: Border.all(color: borderColor),
-              ),
-              child: Table(
-                border: TableBorder.all(color: borderColor, width: 1),
-                columnWidths: width < 480
-                    ? const {0: FixedColumnWidth(116), 1: FlexColumnWidth()}
-                    : const {0: FixedColumnWidth(180), 1: FlexColumnWidth()},
-                children: [
-                  TableRow(
-                    children: [_cell('グループ名', label: true), _cell(groupName)],
-                  ),
-                  TableRow(
-                    children: [
-                      _cell('結成・デビュー年', label: true),
-                      _cell(_display(profile['formed_year'])),
-                    ],
-                  ),
-                  TableRow(
-                    children: [
-                      _cell('事務所・レーベル', label: true),
-                      _cell(_display(profile['agency_label'])),
-                    ],
-                  ),
-                  if (_text(profile['fan_name']).trim().isNotEmpty)
-                    TableRow(
-                      children: [
-                        _cell('ファンネーム', label: true),
-                        _cell(_text(profile['fan_name']).trim()),
-                      ],
-                    ),
-                  TableRow(
-                    children: [
-                      _cell('公式URL', label: true),
-                      _cell(_display(profile['official_url'])),
-                    ],
-                  ),
-                  TableRow(
-                    children: [
-                      _cell('メンバー数', label: true),
-                      _cell('${members.length}'),
-                    ],
-                  ),
-                  TableRow(
-                    children: [
-                      _cell('ライブ数', label: true),
-                      _cell('${lives.length}'),
-                    ],
-                  ),
-                  TableRow(
-                    children: [
-                      _cell('聖地数', label: true),
-                      _cell('${spots.length}'),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: cardBackground,
@@ -1911,7 +1933,134 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 ],
               ),
             ),
-            for (final tabId in _tabOrder.where(_visibleTabs.contains)) ...[
+            const SizedBox(height: 12),
+            Container(
+              decoration: BoxDecoration(
+                color: cardBackground,
+                border: Border.all(color: borderColor),
+              ),
+              child: Table(
+                border: TableBorder.all(color: borderColor, width: 1),
+                columnWidths: width < 480
+                    ? const {0: FixedColumnWidth(116), 1: FlexColumnWidth()}
+                    : const {0: FixedColumnWidth(180), 1: FlexColumnWidth()},
+                children: [
+                  TableRow(
+                    children: [_cell('グループ名', label: true), _cell(groupName)],
+                  ),
+                  TableRow(
+                    children: [
+                      _cell('結成年・デビュー年', label: true),
+                      _cell((() {
+                        final formed = _text(profile['formed_year']).trim();
+                        final debut = _text(profile['debut_year']).trim();
+                        if (formed.isNotEmpty && debut.isNotEmpty) {
+                          return '$formed／$debut';
+                        }
+                        return formed.isNotEmpty ? formed : debut;
+                      })()),
+                    ],
+                  ),
+                  TableRow(
+                    children: [
+                      _cell('事務所・レーベル', label: true),
+                      _cell((() {
+                        final agency = _text(profile['agency']).trim();
+                        final agencyLabel = _text(profile['agency_label']).trim();
+                        final label = _text(profile['label']).trim();
+                        final parts = [
+                          if (agency.isNotEmpty) agency
+                          else if (agencyLabel.isNotEmpty) agencyLabel,
+                          if (label.isNotEmpty) label,
+                        ];
+                        return parts.join(' ／ ');
+                      })()),
+                    ],
+                  ),
+                  TableRow(
+                    children: [
+                      _cell('ファンネーム', label: true),
+                      _cell(_text(profile['fan_name']).trim()),
+                    ],
+                  ),
+                  TableRow(
+                    children: [
+                      _cell('公式URL', label: true),
+                      _cell(_text(profile['official_url']).trim()),
+                    ],
+                  ),
+                  TableRow(
+                    children: [
+                      _cell('メンバー', label: true),
+                      _cell((() {
+                        final names = members
+                            .whereType<Map>()
+                            .map((map) => _text(map['name']).trim())
+                            .where((name) => name.isNotEmpty)
+                            .take(3)
+                            .join('、');
+                        return names;
+                      })()),
+                    ],
+                  ),
+                  if (members.length >= 4)
+                    TableRow(
+                      children: [
+                        _cell('', label: false),
+                        TextButton(
+                          onPressed: () {
+                            final context = k2.currentContext;
+                            if (context != null) {
+                              Scrollable.ensureVisible(
+                                context,
+                                duration: const Duration(milliseconds: 300),
+                              );
+                            }
+                          },
+                          child: const Text('すべて表示'),
+                        ),
+                      ],
+                    ),
+                  TableRow(
+                    children: [
+                      _cell('ライブ', label: true),
+                      _cell(lives.take(2).map((raw) {
+                        final live = _map(raw);
+                        final title = _text(live['title']).trim();
+                        final date = _text(live['event_date']).trim();
+                        return title.isNotEmpty
+                            ? (date.isNotEmpty ? '$title（$date）' : title)
+                            : date;
+                      }).join('\n')),
+                    ],
+                  ),
+                  TableRow(
+                    children: [
+                      _cell('', label: false),
+                      TextButton(
+                        onPressed: () {
+                          final context = k3.currentContext;
+                          if (context != null) {
+                            Scrollable.ensureVisible(
+                              context,
+                              duration: const Duration(milliseconds: 300),
+                            );
+                          }
+                        },
+                        child: const Text('すべて表示'),
+                      ),
+                    ],
+                  ),
+                  TableRow(
+                    children: [
+                      _cell('聖地数', label: true),
+                      _cell('${spots.length}'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            for (final tabId in ['members', 'profile', 'lives', 'spots'].where(_visibleTabs.contains)) ...[
               if (tabId == 'profile')
                 _section(
                   'グループプロフィール',

@@ -13,18 +13,37 @@
     "official_url": "https://creepynuts.com/"
   },
   "members": [
-    { "name": "R-指定", "member_color_name": "", "member_color_hex": "", "role": "MC" },
-    { "name": "DJ松永", "member_color_name": "", "member_color_hex": "", "role": "DJ" }
+    {
+      "name": "R-指定",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "MC"
+    },
+    {
+      "name": "DJ松永",
+      "member_color_name": "",
+      "member_color_hex": "",
+      "role": "DJ"
+    }
   ],
   "lives": [
     {
       "title": "Creepy Nuts LIVE at TOKYO DOME",
+      "host": "イベント",
+      "FC": "一般",
       "event_date": "2026-02-11",
       "venue": "東京ドーム",
       "description": "初の東京ドーム単独公演",
       "sort_order": 10,
       "dates": [
-        { "event_date": "2026-02-11", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 1, "verified": false }
+        {
+          "event_date": "2026-02-11",
+          "venue": "東京ドーム",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 1,
+          "verified": false
+        }
       ],
       "setlist": []
     }

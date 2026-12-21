@@ -29,6 +29,8 @@
   "lives": [
     {
       "title": "LIVE TOUR 2026「一人称」",
+      "host": "自主企画",
+      "FC": "一般",
       "dates": [
         {
           "event_date": "2026-03-21",
@@ -131,6 +133,8 @@
     },
     {
       "title": "LIVE TOUR 2025「盗作 再演」",
+      "host": "自主企画",
+      "FC": "一般",
       "dates": [
         {
           "event_date": "2025-09-06",
@@ -145,6 +149,8 @@
     },
     {
       "title": "LIVE TOUR 2024「前世」",
+      "host": "自主企画",
+      "FC": "一般",
       "dates": [
         {
           "event_date": "2024-10-18",

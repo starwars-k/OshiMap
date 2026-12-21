@@ -13,60 +13,225 @@
     "official_url": "https://cutiestreet.asobisystem.com/"
   },
   "members": [
-    { "name": "古澤里紗", "member_color_name": "黄色", "member_color_hex": "", "role": "メンバー" },
-    { "name": "佐野愛花", "member_color_name": "赤", "member_color_hex": "", "role": "メンバー" },
-    { "name": "板倉可奈", "member_color_name": "ミントグリーン", "member_color_hex": "", "role": "メンバー" },
-    { "name": "増田彩乃", "member_color_name": "青", "member_color_hex": "", "role": "メンバー" },
-    { "name": "川本笑瑠", "member_color_name": "オレンジ", "member_color_hex": "", "role": "メンバー" },
-    { "name": "梅田みゆ", "member_color_name": "水色", "member_color_hex": "", "role": "メンバー" },
-    { "name": "真鍋凪咲", "member_color_name": "紫", "member_color_hex": "", "role": "メンバー" },
-    { "name": "桜庭遥花", "member_color_name": "ピンク", "member_color_hex": "", "role": "メンバー" }
+    {
+      "name": "古澤里紗",
+      "member_color_name": "黄色",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "佐野愛花",
+      "member_color_name": "赤",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "板倉可奈",
+      "member_color_name": "ミントグリーン",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "増田彩乃",
+      "member_color_name": "青",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "川本笑瑠",
+      "member_color_name": "オレンジ",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "梅田みゆ",
+      "member_color_name": "水色",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "真鍋凪咲",
+      "member_color_name": "紫",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "桜庭遥花",
+      "member_color_name": "ピンク",
+      "member_color_hex": "",
+      "role": "メンバー"
+    }
   ],
   "lives": [
     {
       "title": "CUTIE STREET 単独LIVE -05 STREET-",
-      "event_date": "2026-06-16",
+      "host": "イベント",
+      "FC": "一般",
+      "event_date": "2026-06",
       "venue": "有明アリーナ",
       "description": "2026年6月の単独アリーナ公演",
       "sort_order": 10,
       "dates": [
-        { "event_date": "2026-06-16", "venue": "有明アリーナ", "city": "東京都", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2026-06-17", "venue": "有明アリーナ", "city": "東京都", "notes": "", "sort_order": 2, "verified": true }
+        {
+          "event_date": "2026-06-16",
+          "venue": "有明アリーナ",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2026-06-17",
+          "venue": "有明アリーナ",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 2,
+          "verified": true
+        }
       ],
       "setlist": []
     },
     {
       "title": "CUTIE STREET 2nd ANNIVERSARY LIVE 2026",
-      "event_date": "2026-08-25",
+      "host": "自主企画",
+      "FC": "一般",
+      "event_date": "2026-08",
       "venue": "日本武道館",
       "description": "2周年記念ライブ",
       "sort_order": 11,
       "dates": [
-        { "event_date": "2026-08-25", "venue": "日本武道館", "city": "東京都", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2026-08-26", "venue": "日本武道館", "city": "東京都", "notes": "", "sort_order": 2, "verified": true }
+        {
+          "event_date": "2026-08-25",
+          "venue": "日本武道館",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2026-08-26",
+          "venue": "日本武道館",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 2,
+          "verified": true
+        }
       ],
       "setlist": []
     },
     {
       "title": "CUTIE STREET JAPAN ARENA TOUR 2026 -AUTUMN-",
-      "event_date": "2026-09-23",
+      "host": "自主企画",
+      "FC": "一般",
+      "event_date": "2026.09 〜 2026.11",
       "venue": "横浜アリーナ ほか全7都市",
       "description": "7都市13公演の初アリーナツアー",
       "sort_order": 12,
       "dates": [
-        { "event_date": "2026-09-23", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2026-09-29", "venue": "有明アリーナ", "city": "東京都", "notes": "", "sort_order": 2, "verified": true },
-        { "event_date": "2026-09-30", "venue": "有明アリーナ", "city": "東京都", "notes": "", "sort_order": 3, "verified": true },
-        { "event_date": "2026-10-03", "venue": "セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 4, "verified": true },
-        { "event_date": "2026-10-04", "venue": "セキスイハイムスーパーアリーナ", "city": "宮城県", "notes": "", "sort_order": 5, "verified": true },
-        { "event_date": "2026-10-28", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 6, "verified": true },
-        { "event_date": "2026-10-29", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 7, "verified": true },
-        { "event_date": "2026-10-31", "venue": "神戸ワールド記念ホール", "city": "兵庫県", "notes": "", "sort_order": 8, "verified": true },
-        { "event_date": "2026-11-01", "venue": "神戸ワールド記念ホール", "city": "兵庫県", "notes": "", "sort_order": 9, "verified": true },
-        { "event_date": "2026-11-14", "venue": "広島グリーンアリーナ", "city": "広島県", "notes": "", "sort_order": 10, "verified": true },
-        { "event_date": "2026-11-15", "venue": "広島グリーンアリーナ", "city": "広島県", "notes": "", "sort_order": 11, "verified": true },
-        { "event_date": "2026-11-28", "venue": "IGアリーナ", "city": "愛知県", "notes": "", "sort_order": 12, "verified": true },
-        { "event_date": "2026-11-29", "venue": "IGアリーナ", "city": "愛知県", "notes": "", "sort_order": 13, "verified": true }
+        {
+          "event_date": "2026-09-23",
+          "venue": "横浜アリーナ",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2026-09-29",
+          "venue": "有明アリーナ",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 2,
+          "verified": true
+        },
+        {
+          "event_date": "2026-09-30",
+          "venue": "有明アリーナ",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 3,
+          "verified": true
+        },
+        {
+          "event_date": "2026-10-03",
+          "venue": "セキスイハイムスーパーアリーナ",
+          "city": "宮城県",
+          "notes": "",
+          "sort_order": 4,
+          "verified": true
+        },
+        {
+          "event_date": "2026-10-04",
+          "venue": "セキスイハイムスーパーアリーナ",
+          "city": "宮城県",
+          "notes": "",
+          "sort_order": 5,
+          "verified": true
+        },
+        {
+          "event_date": "2026-10-28",
+          "venue": "マリンメッセ福岡A館",
+          "city": "福岡県",
+          "notes": "",
+          "sort_order": 6,
+          "verified": true
+        },
+        {
+          "event_date": "2026-10-29",
+          "venue": "マリンメッセ福岡A館",
+          "city": "福岡県",
+          "notes": "",
+          "sort_order": 7,
+          "verified": true
+        },
+        {
+          "event_date": "2026-10-31",
+          "venue": "神戸ワールド記念ホール",
+          "city": "兵庫県",
+          "notes": "",
+          "sort_order": 8,
+          "verified": true
+        },
+        {
+          "event_date": "2026-11-01",
+          "venue": "神戸ワールド記念ホール",
+          "city": "兵庫県",
+          "notes": "",
+          "sort_order": 9,
+          "verified": true
+        },
+        {
+          "event_date": "2026-11-14",
+          "venue": "広島グリーンアリーナ",
+          "city": "広島県",
+          "notes": "",
+          "sort_order": 10,
+          "verified": true
+        },
+        {
+          "event_date": "2026-11-15",
+          "venue": "広島グリーンアリーナ",
+          "city": "広島県",
+          "notes": "",
+          "sort_order": 11,
+          "verified": true
+        },
+        {
+          "event_date": "2026-11-28",
+          "venue": "IGアリーナ",
+          "city": "愛知県",
+          "notes": "",
+          "sort_order": 12,
+          "verified": true
+        },
+        {
+          "event_date": "2026-11-29",
+          "venue": "IGアリーナ",
+          "city": "愛知県",
+          "notes": "",
+          "sort_order": 13,
+          "verified": true
+        }
       ],
       "setlist": []
     }

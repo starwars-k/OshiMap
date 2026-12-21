@@ -13,84 +13,419 @@
     "official_url": "https://fruitszipper.asobisystem.com/"
   },
   "members": [
-    { "name": "月足天音", "member_color_name": "レッド", "member_color_hex": "", "role": "メンバー" },
-    { "name": "鎮西寿々歌", "member_color_name": "オレンジ", "member_color_hex": "", "role": "メンバー" },
-    { "name": "櫻井優衣", "member_color_name": "ミントグリーン", "member_color_hex": "", "role": "メンバー" },
-    { "name": "仲川瑠夏", "member_color_name": "パープル", "member_color_hex": "", "role": "メンバー" },
-    { "name": "真中まな", "member_color_name": "スカイブルー", "member_color_hex": "", "role": "メンバー" },
-    { "name": "松本かれん", "member_color_name": "ベビーピンク", "member_color_hex": "", "role": "メンバー" },
-    { "name": "早瀬ノエル", "member_color_name": "イエロー", "member_color_hex": "", "role": "メンバー" }
+    {
+      "name": "月足天音",
+      "member_color_name": "レッド",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "鎮西寿々歌",
+      "member_color_name": "オレンジ",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "櫻井優衣",
+      "member_color_name": "ミントグリーン",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "仲川瑠夏",
+      "member_color_name": "パープル",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "真中まな",
+      "member_color_name": "スカイブルー",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "松本かれん",
+      "member_color_name": "ベビーピンク",
+      "member_color_hex": "",
+      "role": "メンバー"
+    },
+    {
+      "name": "早瀬ノエル",
+      "member_color_name": "イエロー",
+      "member_color_hex": "",
+      "role": "メンバー"
+    }
   ],
   "lives": [
     {
       "title": "FRUITS ZIPPER SPECIAL LIVE 2026 IN TOKYO DOME「ENERGY」",
+      "host": "イベント",
+      "FC": "一般",
       "event_date": "2026-02-01",
       "venue": "東京ドーム",
       "description": "初の東京ドーム公演",
       "sort_order": 10,
       "dates": [
-        { "event_date": "2026-02-01", "venue": "東京ドーム", "city": "東京都", "notes": "", "sort_order": 1, "verified": true }
+        {
+          "event_date": "2026-02-01",
+          "venue": "東京ドーム",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        }
       ],
       "setlist": []
     },
     {
       "title": "FRUITS ZIPPER 4TH ANNIVERSARY ARENA TOUR「DREAM WITH IN」",
-      "event_date": "2026-04-24",
+      "host": "自主企画",
+      "FC": "一般",
+      "event_date": "2026.04 〜 2026.07",
       "venue": "横浜アリーナ ほか全8都市",
       "description": "4周年アリーナツアー（全18公演）",
       "sort_order": 11,
       "dates": [
-        { "event_date": "2026-04-24", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2026-04-25", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 2, "verified": true },
-        { "event_date": "2026-05-02", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "notes": "", "sort_order": 3, "verified": true },
-        { "event_date": "2026-05-03", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "notes": "", "sort_order": 4, "verified": true },
-        { "event_date": "2026-05-05", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "notes": "", "sort_order": 5, "verified": true },
-        { "event_date": "2026-05-06", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "notes": "", "sort_order": 6, "verified": true },
-        { "event_date": "2026-05-19", "venue": "広島グリーンアリーナ", "city": "広島県", "notes": "", "sort_order": 7, "verified": true },
-        { "event_date": "2026-05-20", "venue": "広島グリーンアリーナ", "city": "広島県", "notes": "", "sort_order": 8, "verified": true },
-        { "event_date": "2026-05-30", "venue": "あなぶきアリーナ香川", "city": "香川県", "notes": "", "sort_order": 9, "verified": true },
-        { "event_date": "2026-05-31", "venue": "あなぶきアリーナ香川", "city": "香川県", "notes": "", "sort_order": 10, "verified": true },
-        { "event_date": "2026-06-06", "venue": "北海きたえーる", "city": "北海道", "notes": "", "sort_order": 11, "verified": true },
-        { "event_date": "2026-06-07", "venue": "北海きたえーる", "city": "北海道", "notes": "", "sort_order": 12, "verified": true },
-        { "event_date": "2026-06-24", "venue": "IG アリーナ", "city": "愛知県", "notes": "", "sort_order": 13, "verified": true },
-        { "event_date": "2026-06-25", "venue": "IG アリーナ", "city": "愛知県", "notes": "", "sort_order": 14, "verified": true },
-        { "event_date": "2026-07-03", "venue": "GLION ARENA KOBE", "city": "兵庫県", "notes": "追加公演", "sort_order": 15, "verified": true },
-        { "event_date": "2026-07-04", "venue": "GLION ARENA KOBE", "city": "兵庫県", "notes": "", "sort_order": 16, "verified": true },
-        { "event_date": "2026-07-14", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "追加公演", "sort_order": 17, "verified": true },
-        { "event_date": "2026-07-15", "venue": "マリンメッセ福岡A館", "city": "福岡県", "notes": "", "sort_order": 18, "verified": true }
+        {
+          "event_date": "2026-04-24",
+          "venue": "横浜アリーナ",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2026-04-25",
+          "venue": "横浜アリーナ",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 2,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-02",
+          "venue": "国立代々木競技場 第一体育館",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 3,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-03",
+          "venue": "国立代々木競技場 第一体育館",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 4,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-05",
+          "venue": "国立代々木競技場 第一体育館",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 5,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-06",
+          "venue": "国立代々木競技場 第一体育館",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 6,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-19",
+          "venue": "広島グリーンアリーナ",
+          "city": "広島県",
+          "notes": "",
+          "sort_order": 7,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-20",
+          "venue": "広島グリーンアリーナ",
+          "city": "広島県",
+          "notes": "",
+          "sort_order": 8,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-30",
+          "venue": "あなぶきアリーナ香川",
+          "city": "香川県",
+          "notes": "",
+          "sort_order": 9,
+          "verified": true
+        },
+        {
+          "event_date": "2026-05-31",
+          "venue": "あなぶきアリーナ香川",
+          "city": "香川県",
+          "notes": "",
+          "sort_order": 10,
+          "verified": true
+        },
+        {
+          "event_date": "2026-06-06",
+          "venue": "北海きたえーる",
+          "city": "北海道",
+          "notes": "",
+          "sort_order": 11,
+          "verified": true
+        },
+        {
+          "event_date": "2026-06-07",
+          "venue": "北海きたえーる",
+          "city": "北海道",
+          "notes": "",
+          "sort_order": 12,
+          "verified": true
+        },
+        {
+          "event_date": "2026-06-24",
+          "venue": "IG アリーナ",
+          "city": "愛知県",
+          "notes": "",
+          "sort_order": 13,
+          "verified": true
+        },
+        {
+          "event_date": "2026-06-25",
+          "venue": "IG アリーナ",
+          "city": "愛知県",
+          "notes": "",
+          "sort_order": 14,
+          "verified": true
+        },
+        {
+          "event_date": "2026-07-03",
+          "venue": "GLION ARENA KOBE",
+          "city": "兵庫県",
+          "notes": "追加公演",
+          "sort_order": 15,
+          "verified": true
+        },
+        {
+          "event_date": "2026-07-04",
+          "venue": "GLION ARENA KOBE",
+          "city": "兵庫県",
+          "notes": "",
+          "sort_order": 16,
+          "verified": true
+        },
+        {
+          "event_date": "2026-07-14",
+          "venue": "マリンメッセ福岡A館",
+          "city": "福岡県",
+          "notes": "追加公演",
+          "sort_order": 17,
+          "verified": true
+        },
+        {
+          "event_date": "2026-07-15",
+          "venue": "マリンメッセ福岡A館",
+          "city": "福岡県",
+          "notes": "",
+          "sort_order": 18,
+          "verified": true
+        }
       ],
       "setlist": []
     },
     {
       "title": "FRUITS ZIPPER JAPAN TOUR 2026 - AUTUMN -",
-      "event_date": "2026-09-03",
+      "host": "自主企画",
+      "FC": "一般",
+      "event_date": "2026.09 〜 2026.11",
       "venue": "よこすか芸術劇場（大劇場） ほか全18都市",
       "description": "全国18都市23公演のホールツアー",
       "sort_order": 12,
       "dates": [
-        { "event_date": "2026-09-03", "venue": "よこすか芸術劇場（大劇場）", "city": "神奈川県", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2026-09-16", "venue": "大宮ソニックシティ 大ホール", "city": "埼玉県", "notes": "", "sort_order": 2, "verified": true },
-        { "event_date": "2026-09-18", "venue": "松戸・森のホール21 大ホール", "city": "千葉県", "notes": "", "sort_order": 3, "verified": true },
-        { "event_date": "2026-09-21", "venue": "三重県文化会館 大ホール", "city": "三重県", "notes": "", "sort_order": 4, "verified": true },
-        { "event_date": "2026-09-23", "venue": "長良川国際会議場 メインホール", "city": "岐阜県", "notes": "", "sort_order": 5, "verified": true },
-        { "event_date": "2026-09-25", "venue": "Niterra日本特殊陶業市民会館フォレストホール", "city": "愛知県", "notes": "", "sort_order": 6, "verified": true },
-        { "event_date": "2026-09-30", "venue": "グランキューブ大阪 メインホール", "city": "大阪府", "notes": "", "sort_order": 7, "verified": true },
-        { "event_date": "2026-10-01", "venue": "グランキューブ大阪 メインホール", "city": "大阪府", "notes": "", "sort_order": 8, "verified": true },
-        { "event_date": "2026-10-04", "venue": "宇都宮市文化会館 大ホール", "city": "栃木県", "notes": "", "sort_order": 9, "verified": true },
-        { "event_date": "2026-10-06", "venue": "仙台サンプラザホール", "city": "宮城県", "notes": "", "sort_order": 10, "verified": true },
-        { "event_date": "2026-10-07", "venue": "仙台サンプラザホール", "city": "宮城県", "notes": "", "sort_order": 11, "verified": true },
-        { "event_date": "2026-10-11", "venue": "本多の森北電ホール", "city": "石川県", "notes": "", "sort_order": 12, "verified": true },
-        { "event_date": "2026-10-13", "venue": "レクザムホール 大ホール", "city": "香川県", "notes": "", "sort_order": 13, "verified": true },
-        { "event_date": "2026-10-15", "venue": "松山市民会館 大ホール", "city": "愛媛県", "notes": "", "sort_order": 14, "verified": true },
-        { "event_date": "2026-10-26", "venue": "福岡サンパレス", "city": "福岡県", "notes": "", "sort_order": 15, "verified": true },
-        { "event_date": "2026-10-27", "venue": "熊本城ホール メインホール", "city": "熊本県", "notes": "", "sort_order": 16, "verified": true },
-        { "event_date": "2026-11-05", "venue": "広島文化学園HBGホール", "city": "広島県", "notes": "", "sort_order": 17, "verified": true },
-        { "event_date": "2026-11-06", "venue": "広島文化学園HBGホール", "city": "広島県", "notes": "", "sort_order": 18, "verified": true },
-        { "event_date": "2026-11-12", "venue": "札幌文化芸術劇場 hitaru", "city": "北海道", "notes": "", "sort_order": 19, "verified": true },
-        { "event_date": "2026-11-14", "venue": "東京ガーデンシアター", "city": "東京都", "notes": "", "sort_order": 20, "verified": true },
-        { "event_date": "2026-11-15", "venue": "東京ガーデンシアター", "city": "東京都", "notes": "", "sort_order": 21, "verified": true },
-        { "event_date": "2026-11-21", "venue": "沖縄コンベンションセンター 劇場棟", "city": "沖縄県", "notes": "", "sort_order": 22, "verified": true },
-        { "event_date": "2026-11-22", "venue": "沖縄コンベンションセンター 劇場棟", "city": "沖縄県", "notes": "", "sort_order": 23, "verified": true }
+        {
+          "event_date": "2026-09-03",
+          "venue": "よこすか芸術劇場（大劇場）",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2026-09-16",
+          "venue": "大宮ソニックシティ 大ホール",
+          "city": "埼玉県",
+          "notes": "",
+          "sort_order": 2,
+          "verified": true
+        },
+        {
+          "event_date": "2026-09-18",
+          "venue": "松戸・森のホール21 大ホール",
+          "city": "千葉県",
+          "notes": "",
+          "sort_order": 3,
+          "verified": true
+        },
+        {
+          "event_date": "2026-09-21",
+          "venue": "三重県文化会館 大ホール",
+          "city": "三重県",
+          "notes": "",
+          "sort_order": 4,
+          "verified": true
+        },
+        {
+          "event_date": "2026-09-23",
+          "venue": "長良川国際会議場 メインホール",
+          "city": "岐阜県",
+          "notes": "",
+          "sort_order": 5,
+          "verified": true
+        },
+        {
+          "event_date": "2026-09-25",
+          "venue": "Niterra日本特殊陶業市民会館フォレストホール",
+          "city": "愛知県",
+          "notes": "",
+          "sort_order": 6,
+          "verified": true
+        },
+        {
+          "event_date": "2026-09-30",
+          "venue": "グランキューブ大阪 メインホール",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 7,
+          "verified": true
+        },
+        {
+          "event_date": "2026-10-01",
+          "venue": "グランキューブ大阪 メインホール",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 8,
+          "verified": true
+        },
+        {
+          "event_date": "2026-10-04",
+          "venue": "宇都宮市文化会館 大ホール",
+          "city": "栃木県",
+          "notes": "",
+          "sort_order": 9,
+          "verified": true
+        },
+        {
+          "event_date": "2026-10-06",
+          "venue": "仙台サンプラザホール",
+          "city": "宮城県",
+          "notes": "",
+          "sort_order": 10,
+          "verified": true
+        },
+        {
+          "event_date": "2026-10-07",
+          "venue": "仙台サンプラザホール",
+          "city": "宮城県",
+          "notes": "",
+          "sort_order": 11,
+          "verified": true
+        },
+        {
+          "event_date": "2026-10-11",
+          "venue": "本多の森北電ホール",
+          "city": "石川県",
+          "notes": "",
+          "sort_order": 12,
+          "verified": true
+        },
+        {
+          "event_date": "2026-10-13",
+          "venue": "レクザムホール 大ホール",
+          "city": "香川県",
+          "notes": "",
+          "sort_order": 13,
+          "verified": true
+        },
+        {
+          "event_date": "2026-10-15",
+          "venue": "松山市民会館 大ホール",
+          "city": "愛媛県",
+          "notes": "",
+          "sort_order": 14,
+          "verified": true
+        },
+        {
+          "event_date": "2026-10-26",
+          "venue": "福岡サンパレス",
+          "city": "福岡県",
+          "notes": "",
+          "sort_order": 15,
+          "verified": true
+        },
+        {
+          "event_date": "2026-10-27",
+          "venue": "熊本城ホール メインホール",
+          "city": "熊本県",
+          "notes": "",
+          "sort_order": 16,
+          "verified": true
+        },
+        {
+          "event_date": "2026-11-05",
+          "venue": "広島文化学園HBGホール",
+          "city": "広島県",
+          "notes": "",
+          "sort_order": 17,
+          "verified": true
+        },
+        {
+          "event_date": "2026-11-06",
+          "venue": "広島文化学園HBGホール",
+          "city": "広島県",
+          "notes": "",
+          "sort_order": 18,
+          "verified": true
+        },
+        {
+          "event_date": "2026-11-12",
+          "venue": "札幌文化芸術劇場 hitaru",
+          "city": "北海道",
+          "notes": "",
+          "sort_order": 19,
+          "verified": true
+        },
+        {
+          "event_date": "2026-11-14",
+          "venue": "東京ガーデンシアター",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 20,
+          "verified": true
+        },
+        {
+          "event_date": "2026-11-15",
+          "venue": "東京ガーデンシアター",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 21,
+          "verified": true
+        },
+        {
+          "event_date": "2026-11-21",
+          "venue": "沖縄コンベンションセンター 劇場棟",
+          "city": "沖縄県",
+          "notes": "",
+          "sort_order": 22,
+          "verified": true
+        },
+        {
+          "event_date": "2026-11-22",
+          "venue": "沖縄コンベンションセンター 劇場棟",
+          "city": "沖縄県",
+          "notes": "",
+          "sort_order": 23,
+          "verified": true
+        }
       ],
       "setlist": []
     }

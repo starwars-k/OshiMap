@@ -13,36 +13,167 @@
     "official_url": "https://bullettrain.jp/"
   },
   "members": [
-    { "name": "カイ", "member_color_name": "青", "member_color_hex": "", "role": "2号車・ダンサー" },
-    { "name": "リョウガ", "member_color_name": "紫", "member_color_hex": "", "role": "3号車・ダンサー" },
-    { "name": "タクヤ", "member_color_name": "緑", "member_color_hex": "", "role": "4号車・ダンサー" },
-    { "name": "ユーキ", "member_color_name": "赤", "member_color_hex": "", "role": "5号車・ダンサー" },
-    { "name": "タカシ", "member_color_name": "純白", "member_color_hex": "", "role": "7号車・バックボーカル" },
-    { "name": "シューヤ", "member_color_name": "チャコール", "member_color_hex": "", "role": "11号車・バックボーカル" },
-    { "name": "マサヒロ", "member_color_name": "ブラウン", "member_color_hex": "", "role": "12号車・ダンサー" },
-    { "name": "アロハ", "member_color_name": "ターコイズ", "member_color_hex": "", "role": "13号車・ダンサー" },
-    { "name": "ハル", "member_color_name": "オレンジ", "member_color_hex": "", "role": "14号車・ダンサー" }
+    {
+      "name": "カイ",
+      "member_color_name": "青",
+      "member_color_hex": "",
+      "role": "2号車・ダンサー"
+    },
+    {
+      "name": "リョウガ",
+      "member_color_name": "紫",
+      "member_color_hex": "",
+      "role": "3号車・ダンサー"
+    },
+    {
+      "name": "タクヤ",
+      "member_color_name": "緑",
+      "member_color_hex": "",
+      "role": "4号車・ダンサー"
+    },
+    {
+      "name": "ユーキ",
+      "member_color_name": "赤",
+      "member_color_hex": "",
+      "role": "5号車・ダンサー"
+    },
+    {
+      "name": "タカシ",
+      "member_color_name": "純白",
+      "member_color_hex": "",
+      "role": "7号車・バックボーカル"
+    },
+    {
+      "name": "シューヤ",
+      "member_color_name": "チャコール",
+      "member_color_hex": "",
+      "role": "11号車・バックボーカル"
+    },
+    {
+      "name": "マサヒロ",
+      "member_color_name": "ブラウン",
+      "member_color_hex": "",
+      "role": "12号車・ダンサー"
+    },
+    {
+      "name": "アロハ",
+      "member_color_name": "ターコイズ",
+      "member_color_hex": "",
+      "role": "13号車・ダンサー"
+    },
+    {
+      "name": "ハル",
+      "member_color_name": "オレンジ",
+      "member_color_hex": "",
+      "role": "14号車・ダンサー"
+    }
   ],
   "lives": [
     {
       "title": "BULLET TRAIN ARENA TOUR 2025-2026「REAL?」",
-      "event_date": "2025-11-29",
+      "host": "自主企画",
+      "FC": "一般",
+      "event_date": "2025.11 〜 2026.02",
       "venue": "グランメッセ熊本 ほか全6会場",
       "description": "2025-2026年アリーナツアー",
       "sort_order": 10,
       "dates": [
-        { "event_date": "2025-11-29", "venue": "グランメッセ熊本", "city": "熊本県", "notes": "", "sort_order": 1, "verified": true },
-        { "event_date": "2025-11-30", "venue": "グランメッセ熊本", "city": "熊本県", "notes": "", "sort_order": 2, "verified": true },
-        { "event_date": "2025-12-17", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 3, "verified": true },
-        { "event_date": "2025-12-18", "venue": "横浜アリーナ", "city": "神奈川県", "notes": "", "sort_order": 4, "verified": true },
-        { "event_date": "2025-12-26", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 5, "verified": true },
-        { "event_date": "2025-12-27", "venue": "大阪城ホール", "city": "大阪府", "notes": "", "sort_order": 6, "verified": true },
-        { "event_date": "2026-01-10", "venue": "Aichi Sky Expo ホールA", "city": "愛知県", "notes": "", "sort_order": 7, "verified": true },
-        { "event_date": "2026-01-11", "venue": "Aichi Sky Expo ホールA", "city": "愛知県", "notes": "", "sort_order": 8, "verified": true },
-        { "event_date": "2026-02-07", "venue": "あなぶきアリーナ香川", "city": "香川県", "notes": "", "sort_order": 9, "verified": true },
-        { "event_date": "2026-02-08", "venue": "あなぶきアリーナ香川", "city": "香川県", "notes": "", "sort_order": 10, "verified": true },
-        { "event_date": "2026-02-20", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "notes": "", "sort_order": 11, "verified": true },
-        { "event_date": "2026-02-21", "venue": "国立代々木競技場 第一体育館", "city": "東京都", "notes": "ツアーファイナル", "sort_order": 12, "verified": true }
+        {
+          "event_date": "2025-11-29",
+          "venue": "グランメッセ熊本",
+          "city": "熊本県",
+          "notes": "",
+          "sort_order": 1,
+          "verified": true
+        },
+        {
+          "event_date": "2025-11-30",
+          "venue": "グランメッセ熊本",
+          "city": "熊本県",
+          "notes": "",
+          "sort_order": 2,
+          "verified": true
+        },
+        {
+          "event_date": "2025-12-17",
+          "venue": "横浜アリーナ",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 3,
+          "verified": true
+        },
+        {
+          "event_date": "2025-12-18",
+          "venue": "横浜アリーナ",
+          "city": "神奈川県",
+          "notes": "",
+          "sort_order": 4,
+          "verified": true
+        },
+        {
+          "event_date": "2025-12-26",
+          "venue": "大阪城ホール",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 5,
+          "verified": true
+        },
+        {
+          "event_date": "2025-12-27",
+          "venue": "大阪城ホール",
+          "city": "大阪府",
+          "notes": "",
+          "sort_order": 6,
+          "verified": true
+        },
+        {
+          "event_date": "2026-01-10",
+          "venue": "Aichi Sky Expo ホールA",
+          "city": "愛知県",
+          "notes": "",
+          "sort_order": 7,
+          "verified": true
+        },
+        {
+          "event_date": "2026-01-11",
+          "venue": "Aichi Sky Expo ホールA",
+          "city": "愛知県",
+          "notes": "",
+          "sort_order": 8,
+          "verified": true
+        },
+        {
+          "event_date": "2026-02-07",
+          "venue": "あなぶきアリーナ香川",
+          "city": "香川県",
+          "notes": "",
+          "sort_order": 9,
+          "verified": true
+        },
+        {
+          "event_date": "2026-02-08",
+          "venue": "あなぶきアリーナ香川",
+          "city": "香川県",
+          "notes": "",
+          "sort_order": 10,
+          "verified": true
+        },
+        {
+          "event_date": "2026-02-20",
+          "venue": "国立代々木競技場 第一体育館",
+          "city": "東京都",
+          "notes": "",
+          "sort_order": 11,
+          "verified": true
+        },
+        {
+          "event_date": "2026-02-21",
+          "venue": "国立代々木競技場 第一体育館",
+          "city": "東京都",
+          "notes": "ツアーファイナル",
+          "sort_order": 12,
+          "verified": true
+        }
       ],
       "setlist": []
     }
