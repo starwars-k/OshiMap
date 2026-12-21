@@ -279,12 +279,38 @@ class _AddFavoriteSongPageState extends State<_AddFavoriteSongPage> {
       try {
         final results = await widget.api.searchMusic(query);
         if (!mounted || request != _requestSeq) return;
-        setState(() {
-          _results = results
+        final normalizedQuery = query.toLowerCase();
+        bool matches(Map<String, dynamic> song) {
+          final title = song['title']?.toString().toLowerCase() ?? '';
+          final artist =
+              (song['artist'] ?? song['artist_name'])
+                  ?.toString()
+                  .toLowerCase() ??
+              '';
+          return title.startsWith(normalizedQuery) ||
+              artist.startsWith(normalizedQuery) ||
+              title.contains(normalizedQuery) ||
+              artist.contains(normalizedQuery);
+        }
+
+        final candidates = widget.candidates
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .where(_belongsToOshiGroup)
+            .where(matches);
+        final combined = <String, Map<String, dynamic>>{};
+        for (final song in [
+          ...candidates,
+          ...results
               .whereType<Map>()
               .map((item) => Map<String, dynamic>.from(item))
-              .where(_belongsToOshiGroup)
-              .toList();
+              .where(_belongsToOshiGroup),
+        ]) {
+          final id = _trackId(song);
+          combined[id.isEmpty ? jsonEncode(song) : id] = song;
+        }
+        setState(() {
+          _results = combined.values.toList();
           _searching = false;
         });
       } catch (_) {
@@ -1390,8 +1416,8 @@ class _ProfileTabState extends State<ProfileTab> {
           }
         }
         if (groupId != null) {
-          try {
-            final oshipedia = await widget.api.fetchOshipedia(groupId);
+          final oshipedia = await _loadOshipediaData(groupId);
+          if (oshipedia != null) {
             _attendedLiveCandidates = oshipedia['lives'] is List
                 ? List<dynamic>.from(oshipedia['lives'] as List)
                 : [];
@@ -1410,7 +1436,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   .toSet()
                   .toList();
             }
-          } catch (_) {
+          } else {
             _attendedLiveCandidates = [];
           }
         }
@@ -1423,6 +1449,59 @@ class _ProfileTabState extends State<ProfileTab> {
           : visibleKeys.toSet();
     } catch (_) {}
     if (mounted) setState(() => _loading = false);
+  }
+
+  Future<Map<String, dynamic>?> _loadOshipediaData(int groupId) async {
+    final groupName = widget.groups
+        .whereType<Map>()
+        .map((raw) => Map<String, dynamic>.from(raw))
+        .where((group) => (group['id'] as num?)?.toInt() == groupId)
+        .map((group) => group['name']?.toString().trim() ?? '')
+        .firstWhere((name) => name.isNotEmpty, orElse: () => '');
+    try {
+      final manifestRaw = jsonDecode(
+        await rootBundle.loadString('../data/oshipedia/seed_manifest.json'),
+      );
+      Map<String, dynamic>? manifestEntry;
+      if (manifestRaw is List) {
+        for (final raw in manifestRaw.whereType<Map>()) {
+          final entry = Map<String, dynamic>.from(raw);
+          if ((entry['group_id'] as num?)?.toInt() == groupId ||
+              (groupName.isNotEmpty &&
+                  entry['name']?.toString() == groupName)) {
+            manifestEntry = entry;
+            break;
+          }
+        }
+      }
+      final name = manifestEntry?['name']?.toString().trim() ?? groupName;
+      final seedId = (manifestEntry?['group_id'] as num?)?.toInt() ?? groupId;
+      if (name.isEmpty) return null;
+      final defaultsRaw = jsonDecode(
+        await rootBundle.loadString(
+          '../data/oshipedia/groups/${seedId}_${name.replaceAll('/', '_')}.json',
+        ),
+      );
+      if (defaultsRaw is! Map) return null;
+      final defaults = Map<String, dynamic>.from(defaultsRaw);
+      final userId =
+          widget.activeOshi?['user_id']?.toString() ??
+          widget.me?['id']?.toString() ??
+          'anonymous';
+      final prefs = await SharedPreferences.getInstance();
+      final personalRaw = prefs.getString(
+        'oshipedia_personal_v1:$userId:$groupId',
+      );
+      if (personalRaw != null) {
+        final personal = jsonDecode(personalRaw);
+        if (personal is Map) return Map<String, dynamic>.from(personal);
+      }
+      return defaults;
+    } on FormatException {
+      return null;
+    } on FlutterError {
+      return null;
+    }
   }
 
   JsonMap _payload() => {
@@ -1457,9 +1536,14 @@ class _ProfileTabState extends State<ProfileTab> {
           }
         }
         if (saved['layout_options'] is Map) {
-          _layoutOptions = Map<String, dynamic>.from(
+          final returned = Map<String, dynamic>.from(
             saved['layout_options'] as Map,
           );
+          _layoutOptions = {
+            ..._defaultLayoutOptions(),
+            ...returned,
+            ..._layoutOptions,
+          };
         }
       });
       ScaffoldMessenger.of(context).clearSnackBars();
@@ -2096,7 +2180,8 @@ class _ProfileTabState extends State<ProfileTab> {
         .toList();
     for (final raw in draft) {
       final title = raw['title']?.toString().trim() ?? '';
-      if (title.isNotEmpty && !liveTitles.contains(title)) liveTitles.add(title);
+      if (title.isNotEmpty && !liveTitles.contains(title))
+        liveTitles.add(title);
     }
     await showDialog<void>(
       context: context,
@@ -2179,7 +2264,9 @@ class _ProfileTabState extends State<ProfileTab> {
                       const Divider(),
                     ],
                     DropdownButtonFormField<String>(
-                      key: ValueKey('live-title:$selectedGroupId:$editingIndex'),
+                      key: ValueKey(
+                        'live-title:$selectedGroupId:$editingIndex',
+                      ),
                       initialValue: selectedTitle.isEmpty
                           ? null
                           : liveTitles.contains(selectedTitle)

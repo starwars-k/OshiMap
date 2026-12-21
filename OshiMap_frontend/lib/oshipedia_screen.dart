@@ -212,7 +212,9 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       await rootBundle.loadString('../data/oshipedia/seed_manifest.json'),
     );
     if (manifest is! List) {
-      throw const FormatException('seed_manifest.json must contain a JSON array');
+      throw const FormatException(
+        'seed_manifest.json must contain a JSON array',
+      );
     }
 
     final entries = manifest
@@ -239,19 +241,14 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     }
 
     final selectedName = selected['name']?.toString() ?? groupName;
-    final selectedId =
-        (selected['group_id'] as num?)?.toInt() ?? groupId;
+    final selectedId = (selected['group_id'] as num?)?.toInt() ?? groupId;
     if (selectedName.isEmpty) {
       throw StateError('No seed name found for group $groupId');
     }
-    final fileNames = <String>{
-      selectedName,
-      selectedName.replaceAll('/', '_'),
-    };
+    final fileNames = <String>{selectedName, selectedName.replaceAll('/', '_')};
     Object? lastError;
     for (final fileName in fileNames) {
-      final path =
-          '../data/oshipedia/groups/${selectedId}_$fileName.json';
+      final path = '../data/oshipedia/groups/${selectedId}_$fileName.json';
       try {
         final decoded = jsonDecode(await rootBundle.loadString(path));
         if (decoded is! Map) {
@@ -300,7 +297,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
           profile['lead_summary']?.toString().trim() ??
           profile['biography']?.toString().trim() ??
           '',
-      'agency_label': profile['agency_label']?.toString().trim() ??
+      'agency_label':
+          profile['agency_label']?.toString().trim() ??
           [
             profile['agency']?.toString().trim() ?? '',
             profile['label']?.toString().trim() ?? '',
@@ -321,35 +319,27 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
           final member = Map<String, dynamic>.from(value);
           return {
             ...member,
-            'position_role':
-                member['position_role'] ?? member['role'] ?? '',
+            'position_role': member['position_role'] ?? member['role'] ?? '',
           };
         })
         .toList();
-    data['lives'] = (_listValue(data['lives']))
-        .whereType<Map>()
-        .map((value) {
-          final live = Map<String, dynamic>.from(value);
-          final dates = _listValue(live['dates'])
-            ..sort((a, b) {
-              final aDate = a is Map
-                  ? DateTime.tryParse(a['event_date']?.toString() ?? '')
-                  : null;
-              final bDate = b is Map
-                  ? DateTime.tryParse(b['event_date']?.toString() ?? '')
-                  : null;
-              if (aDate == null && bDate == null) return 0;
-              if (aDate == null) return 1;
-              if (bDate == null) return -1;
-              return aDate.compareTo(bDate);
-            });
-          return {
-            ...live,
-            'dates': dates,
-            'setlist': _listValue(live['setlist']),
-          };
-        })
-        .toList();
+    data['lives'] = (_listValue(data['lives'])).whereType<Map>().map((value) {
+      final live = Map<String, dynamic>.from(value);
+      final dates = _listValue(live['dates'])
+        ..sort((a, b) {
+          final aDate = a is Map
+              ? DateTime.tryParse(a['event_date']?.toString() ?? '')
+              : null;
+          final bDate = b is Map
+              ? DateTime.tryParse(b['event_date']?.toString() ?? '')
+              : null;
+          if (aDate == null && bDate == null) return 0;
+          if (aDate == null) return 1;
+          if (bDate == null) return -1;
+          return aDate.compareTo(bDate);
+        });
+      return {...live, 'dates': dates, 'setlist': _listValue(live['setlist'])};
+    }).toList();
     data['spots'] = _listValue(data['spots']);
     return data;
   }
@@ -415,6 +405,32 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _resetPersonal() async {
+    final groupId = _currentGroupId;
+    if (!_isSelectedGroup(groupId)) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final data = _normalizeDefault(await _loadDefault(groupId!));
+      await _loadUserId();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_personalKey(groupId));
+      if (!mounted || _currentGroupId != groupId) return;
+      setState(() {
+        _data = data;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error.toString();
+        _loading = false;
+      });
+    }
+  }
+
   void _replaceRecord(
     String key,
     Map<String, dynamic>? current,
@@ -458,6 +474,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     final text = _text(value);
     return text.isEmpty ? unset : text;
   }
+
   String _clean(String value) => value.trim().replaceAll(RegExp(r'\s+'), ' ');
   bool _validHttpUrl(String value) {
     final uri = Uri.tryParse(value.trim());
@@ -1134,8 +1151,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   controller: datesController,
                   decoration: const InputDecoration(
                     labelText: '日程（dates・JSON配列）',
-                    helperText:
-                        '[{"event_date":"YYYY-MM-DD","venue":"","city":"","notes":""}]',
+                    helperText: '[{"event_date":"YYYY-MM-DD","venue":"","city":"","notes":""}]',
                   ),
                   maxLines: 6,
                 ),
@@ -1143,8 +1159,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   controller: setlistController,
                   decoration: const InputDecoration(
                     labelText: 'セットリスト（setlist・JSON配列）',
-                    helperText:
-                        '[{"track_no":1,"section_label":"","song_title":"","notes":""}]',
+                    helperText: '[{"track_no":1,"section_label":"","song_title":"","notes":""}]',
                   ),
                   maxLines: 8,
                 ),
@@ -1180,9 +1195,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         setlist = _parseJsonList(setlistController.text, 'セットリスト');
       } on FormatException catch (error) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(error.message)),
-          );
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(error.message)));
         }
         return;
       }
@@ -1464,7 +1478,9 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       ..sort((a, b) {
         DateTime? dateOf(dynamic value) {
           if (value is! Map) return null;
-          return DateTime.tryParse(value['event_date']?.toString().trim() ?? '');
+          return DateTime.tryParse(
+            value['event_date']?.toString().trim() ?? '',
+          );
         }
 
         final aDate = dateOf(a);
@@ -1515,6 +1531,15 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
               '出典: Oshipedia（推しペディア）',
               style: TextStyle(fontSize: 12, color: secondaryText),
             ),
+            if (_canEditCurrentGroup)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: _loading ? null : _resetPersonal,
+                  icon: const Icon(Icons.restart_alt),
+                  label: const Text('初期化'),
+                ),
+              ),
             if (!_canEditCurrentGroup) ...[
               const SizedBox(height: 8),
               Container(
@@ -1627,317 +1652,275 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   ),
                   for (final tabId in _tabOrder)
                     if (_visibleTabs.contains(tabId))
-                      _tocItem(
-                        _tabNumber(tabId),
-                        switch (tabId) {
-                          'profile' => 'グループプロフィール',
-                          'members' => 'メンバー',
-                          'lives' => 'ライブ・ツアー',
-                          _ => '聖地・ファン情報',
-                        },
-                      ),
+                      _tocItem(_tabNumber(tabId), switch (tabId) {
+                        'profile' => 'グループプロフィール',
+                        'members' => 'メンバー',
+                        'lives' => 'ライブ・ツアー',
+                        _ => '聖地・ファン情報',
+                      }),
                 ],
               ),
             ),
             for (final tabId in _tabOrder.where(_visibleTabs.contains)) ...[
               if (tabId == 'profile')
                 _section(
-              'グループプロフィール',
-              Container(
-                key: k1,
-                width: double.infinity,
-                child: Text(
-                  _display(
-                    profile['biography'],
-                    'プロフィール情報は未設定です。',
+                  'グループプロフィール',
+                  Container(
+                    key: k1,
+                    width: double.infinity,
+                    child: Text(
+                      _display(profile['biography'], 'プロフィール情報は未設定です。'),
+                      style: const TextStyle(height: 1.7),
+                    ),
                   ),
-                  style: const TextStyle(height: 1.7),
+                  number: 1,
+                  action: TextButton(
+                    onPressed: _editProfile,
+                    child: const Text('[編集]'),
+                  ),
                 ),
-              ),
-              number: 1,
-              action: TextButton(
-                onPressed: _editProfile,
-                child: const Text('[編集]'),
-              ),
-            ),
               if (tabId == 'members')
                 _section(
-              'メンバー',
-              Column(
-                key: k2,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: SizedBox(
-                      width: 760,
-                      child: Table(
-                        border: TableBorder.all(color: const Color(0xFFA2A9B1)),
-                        columnWidths: const {
-                          0: FixedColumnWidth(140),
-                          1: FixedColumnWidth(120),
-                          2: FixedColumnWidth(130),
-                          3: FixedColumnWidth(230),
-                          4: FixedColumnWidth(140),
-                        },
-                        children: [
-                          TableRow(
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFEAECF0),
+                  'メンバー',
+                  Column(
+                    key: k2,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: SizedBox(
+                          width: 760,
+                          child: Table(
+                            border: TableBorder.all(
+                              color: const Color(0xFFA2A9B1),
                             ),
+                            columnWidths: const {
+                              0: FixedColumnWidth(140),
+                              1: FixedColumnWidth(120),
+                              2: FixedColumnWidth(130),
+                              3: FixedColumnWidth(230),
+                              4: FixedColumnWidth(140),
+                            },
                             children: [
-                              _cell('名前', label: true),
-                              _cell('担当カラー', label: true),
-                              _cell('生年月日', label: true),
-                              _cell('担当・特徴', label: true),
-                              _cell('編集', label: true),
+                              TableRow(
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFEAECF0),
+                                ),
+                                children: [
+                                  _cell('名前', label: true),
+                                  _cell('担当カラー', label: true),
+                                  _cell('生年月日', label: true),
+                                  _cell('担当・特徴', label: true),
+                                  _cell('編集', label: true),
+                                ],
+                              ),
+                              ...members.map((m) {
+                                final map = _map(m);
+                                final memberColor = _normalizeMemberColorHex(
+                                  map['member_color_hex'],
+                                );
+                                return TableRow(
+                                  children: [
+                                    _cell(_text(map['name'])),
+                                    Padding(
+                                      padding: const EdgeInsets.all(8),
+                                      child: memberColor == null
+                                          ? const Text('なし')
+                                          : Row(
+                                              children: [
+                                                Container(
+                                                  width: 18,
+                                                  height: 18,
+                                                  decoration: BoxDecoration(
+                                                    color: _parseColor(
+                                                      memberColor,
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Expanded(
+                                                  child: Text(
+                                                    _fanColorName(memberColor),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                    ),
+                                    _cell(_display(map['birth_date'])),
+                                    _cell(_display(map['position_role'])),
+                                    TextButton(
+                                      onPressed: () => _memberDialog(map),
+                                      child: const Text('[編集]'),
+                                    ),
+                                  ],
+                                );
+                              }),
                             ],
                           ),
-                          ...members.map((m) {
-                            final map = _map(m);
-                            final memberColor = _normalizeMemberColorHex(
-                              map['member_color_hex'],
-                            );
-                            return TableRow(
-                              children: [
-                                _cell(_text(map['name'])),
-                                Padding(
-                                  padding: const EdgeInsets.all(8),
-                                  child: memberColor == null
-                                      ? const Text('なし')
-                                      : Row(
-                                          children: [
-                                            Container(
-                                              width: 18,
-                                              height: 18,
-                                              decoration: BoxDecoration(
-                                                color: _parseColor(memberColor),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Expanded(
-                                              child: Text(
-                                                _fanColorName(memberColor),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                ),
-                                _cell(_display(map['birth_date'])),
-                                _cell(_display(map['position_role'])),
-                                TextButton(
-                                  onPressed: () => _memberDialog(map),
-                                  child: const Text('[編集]'),
-                                ),
-                              ],
-                            );
-                          }),
-                        ],
+                        ),
                       ),
-                    ),
+                      ...members.map((m) {
+                        final map = _map(m);
+                        final memberColor = _normalizeMemberColorHex(
+                          map['member_color_hex'],
+                        );
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _text(map['name']),
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              if (memberColor != null)
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 18,
+                                      height: 18,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: _parseColor(memberColor),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(_fanColorName(memberColor)),
+                                  ],
+                                )
+                              else
+                                const Text('なし'),
+                              Text(
+                                _display(map['profile_bio'], 'プロフィールは未設定です。'),
+                                style: const TextStyle(height: 1.5),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    ],
                   ),
-                  ...members.map((m) {
-                    final map = _map(m);
-                    final memberColor = _normalizeMemberColorHex(
-                      map['member_color_hex'],
-                    );
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _text(map['name']),
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          if (memberColor != null)
-                            Row(
-                              children: [
-                                Container(
-                                  width: 18,
-                                  height: 18,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: _parseColor(memberColor),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(_fanColorName(memberColor)),
-                              ],
-                            )
-                          else
-                            const Text('なし'),
-                          Text(
-                            _display(map['profile_bio'], 'プロフィールは未設定です。'),
-                            style: const TextStyle(height: 1.5),
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
-                ],
-              ),
-              number: 2,
-              action: TextButton(
-                onPressed: () => _memberDialog(),
-                child: const Text('[+ メンバー追加]'),
-              ),
-            ),
+                  number: 2,
+                  action: TextButton(
+                    onPressed: () => _memberDialog(),
+                    child: const Text('[+ メンバー追加]'),
+                  ),
+                ),
               if (tabId == 'lives')
                 _section(
-              'ライブ・ツアー',
-              Column(
-                key: k3,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: SizedBox(
-                      width: 760,
-                      child: Table(
-                        border: TableBorder.all(color: const Color(0xFFA2A9B1)),
-                        columnWidths: const {
-                          0: FixedColumnWidth(300),
-                          1: FixedColumnWidth(150),
-                          2: FixedColumnWidth(180),
-                          3: FixedColumnWidth(130),
-                        },
-                        children: [
-                          TableRow(
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFEAECF0),
-                            ),
-                            children: [
-                              _cell('ライブタイトル', label: true),
-                              _cell('開催時期', label: true),
-                              _cell('会場・規模', label: true),
-                              _cell('編集', label: true),
-                            ],
-                          ),
-                          ...lives.map((l) {
-                            final map = _map(l);
-                            return TableRow(
-                              children: [
-                                _cell(_text(map['title'])),
-                                _cell(_display(map['event_date'])),
-                                _cell(_display(map['venue'])),
-                                TextButton(
-                                  onPressed: () => _liveDialog(map),
-                                  child: const Text('[編集]'),
-                                ),
-                              ],
-                            );
-                          }),
-                        ],
-                      ),
-                    ),
+                  'ライブ・ツアー',
+                  Column(
+                    key: k3,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ...lives.map((l) {
+                        final map = _map(l);
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: _liveDetails(map),
+                        );
+                      }),
+                    ],
                   ),
-                  ...lives.map((l) {
-                    final map = _map(l);
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: _liveDetails(map),
-                    );
-                  }),
-                ],
-              ),
-              number: 3,
-              action: TextButton(
-                onPressed: () => _liveDialog(),
-                child: const Text('[+ ライブ追加]'),
-              ),
-            ),
+                  number: 3,
+                  action: TextButton(
+                    onPressed: () => _liveDialog(),
+                    child: const Text('[+ ライブ追加]'),
+                  ),
+                ),
               if (tabId == 'spots')
                 _section(
-              '聖地・ファン情報',
-              Column(
-                key: k4,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: SizedBox(
-                      width: 760,
-                      child: Table(
-                        border: TableBorder.all(color: const Color(0xFFA2A9B1)),
-                        columnWidths: const {
-                          0: FixedColumnWidth(180),
-                          1: FixedColumnWidth(170),
-                          2: FixedColumnWidth(150),
-                          3: FixedColumnWidth(120),
-                          4: FixedColumnWidth(140),
-                        },
-                        children: [
-                          TableRow(
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFEAECF0),
+                  '聖地・ファン情報',
+                  Column(
+                    key: k4,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: SizedBox(
+                          width: 760,
+                          child: Table(
+                            border: TableBorder.all(
+                              color: const Color(0xFFA2A9B1),
                             ),
+                            columnWidths: const {
+                              0: FixedColumnWidth(180),
+                              1: FixedColumnWidth(170),
+                              2: FixedColumnWidth(150),
+                              3: FixedColumnWidth(120),
+                              4: FixedColumnWidth(140),
+                            },
                             children: [
-                              _cell('スポット名', label: true),
-                              _cell('関連作品', label: true),
-                              _cell('エリア', label: true),
-                              _cell('マップピン', label: true),
-                              _cell('編集', label: true),
+                              TableRow(
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFEAECF0),
+                                ),
+                                children: [
+                                  _cell('スポット名', label: true),
+                                  _cell('関連作品', label: true),
+                                  _cell('エリア', label: true),
+                                  _cell('マップピン', label: true),
+                                  _cell('編集', label: true),
+                                ],
+                              ),
+                              ...spots.map((s) {
+                                final map = _map(s);
+                                final pin = map['has_map_pin'] == true;
+                                return TableRow(
+                                  children: [
+                                    _cell(_text(map['name'])),
+                                    _cell(_text(map['related_work'])),
+                                    _cell(_text(map['area_label'])),
+                                    pin
+                                        ? TextButton(
+                                            onPressed: () {
+                                              final lat = (map['lat'] as num?)
+                                                  ?.toDouble();
+                                              final lng = (map['lng'] as num?)
+                                                  ?.toDouble();
+                                              if (lat != null && lng != null)
+                                                widget.onJumpToMapSpot?.call(
+                                                  lat,
+                                                  lng,
+                                                );
+                                            },
+                                            child: const Text('地図へ'),
+                                          )
+                                        : _cell('なし'),
+                                    TextButton(
+                                      onPressed: () => _spotDialog(map),
+                                      child: const Text('[編集]'),
+                                    ),
+                                  ],
+                                );
+                              }),
                             ],
                           ),
-                          ...spots.map((s) {
-                            final map = _map(s);
-                            final pin = map['has_map_pin'] == true;
-                            return TableRow(
-                              children: [
-                                _cell(_text(map['name'])),
-                                _cell(_text(map['related_work'])),
-                                _cell(_text(map['area_label'])),
-                                pin
-                                    ? TextButton(
-                                        onPressed: () {
-                                          final lat = (map['lat'] as num?)
-                                              ?.toDouble();
-                                          final lng = (map['lng'] as num?)
-                                              ?.toDouble();
-                                          if (lat != null && lng != null)
-                                            widget.onJumpToMapSpot?.call(
-                                              lat,
-                                              lng,
-                                            );
-                                        },
-                                        child: const Text('地図へ'),
-                                      )
-                                    : _cell('なし'),
-                                TextButton(
-                                  onPressed: () => _spotDialog(map),
-                                  child: const Text('[編集]'),
-                                ),
-                              ],
-                            );
-                          }),
-                        ],
+                        ),
                       ),
-                    ),
+                      ...spots.map((s) {
+                        final map = _map(s);
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            _text(map['fan_note']).isEmpty
+                                ? 'ファンメモ未登録'
+                                : _text(map['fan_note']),
+                            style: const TextStyle(height: 1.5),
+                          ),
+                        );
+                      }),
+                    ],
                   ),
-                  ...spots.map((s) {
-                    final map = _map(s);
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Text(
-                        _text(map['fan_note']).isEmpty
-                            ? 'ファンメモ未登録'
-                            : _text(map['fan_note']),
-                        style: const TextStyle(height: 1.5),
-                      ),
-                    );
-                  }),
-                ],
-              ),
-              number: 4,
-              action: TextButton(
-                onPressed: () => _spotDialog(),
-                child: const Text('[+ 聖地情報を追加]'),
-              ),
-            ),
+                  number: 4,
+                  action: TextButton(
+                    onPressed: () => _spotDialog(),
+                    child: const Text('[+ 聖地情報を追加]'),
+                  ),
+                ),
             ],
           ],
         ),
