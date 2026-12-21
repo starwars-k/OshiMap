@@ -58,6 +58,13 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   bool _loading = false;
   String? _error;
   String? _userId;
+  String? _liveYearFilter;
+  String? _liveMonthFilter;
+  String? _liveCountryFilter;
+  String? _livePrefectureFilter;
+  String? _liveTitleFilter;
+  String _liveKeyword = '';
+  String _liveSetlistKeyword = '';
 
   List<int> get _selectedGroupIds {
     final ids = <int>{};
@@ -408,6 +415,24 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   Future<void> _resetPersonal() async {
     final groupId = _currentGroupId;
     if (!_isSelectedGroup(groupId)) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('初期化しますか？'),
+        content: const Text('個人で保存したOshipediaデータを削除し、Default JSONを再読み込みします。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('キャンセル'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('初期化'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -738,6 +763,213 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
               );
             }),
         ],
+      ),
+    );
+  }
+
+  Iterable<dynamic> _filteredLives(Iterable<dynamic> lives) sync* {
+    final keyword = _liveKeyword.trim().toLowerCase();
+    final setlistKeyword = _liveSetlistKeyword.trim().toLowerCase();
+    for (final raw in lives) {
+      final live = _map(raw);
+      final title = _text(live['title']);
+      if (_liveTitleFilter != null &&
+          _liveTitleFilter!.isNotEmpty &&
+          title != _liveTitleFilter) {
+        continue;
+      }
+      final searchable = <String>[
+        title,
+        _text(live['description']),
+        for (final rawDate in _listValue(live['dates']))
+          if (rawDate is Map)
+            for (final value in rawDate.values) _text(value),
+      ].join(' ').toLowerCase();
+      if (keyword.isNotEmpty && !searchable.contains(keyword)) continue;
+      if (setlistKeyword.isNotEmpty) {
+        final setlistText = _listValue(live['setlist'])
+            .whereType<Map>()
+            .map(
+              (song) => '${_text(song['song_title'])} ${_text(song['title'])}',
+            )
+            .join(' ')
+            .toLowerCase();
+        if (!setlistText.contains(setlistKeyword)) continue;
+      }
+      final dates = _listValue(live['dates']);
+      final selectedDates = dates.whereType<Map>().where((date) {
+        final parsed = DateTime.tryParse(_text(date['event_date']));
+        if (_liveYearFilter != null &&
+            _liveYearFilter!.isNotEmpty &&
+            parsed?.year.toString() != _liveYearFilter) {
+          return false;
+        }
+        if (_liveMonthFilter != null &&
+            _liveMonthFilter!.isNotEmpty &&
+            parsed?.month.toString().padLeft(2, '0') != _liveMonthFilter) {
+          return false;
+        }
+        if (_liveCountryFilter != null &&
+            _liveCountryFilter!.isNotEmpty &&
+            _text(date['country']) != _liveCountryFilter) {
+          return false;
+        }
+        if (_livePrefectureFilter != null &&
+            _livePrefectureFilter!.isNotEmpty &&
+            _text(date['prefecture']) != _livePrefectureFilter &&
+            _text(date['state']) != _livePrefectureFilter) {
+          return false;
+        }
+        return true;
+      }).toList();
+      final hasLocationOrDateFilter =
+          (_liveYearFilter?.isNotEmpty ?? false) ||
+          (_liveMonthFilter?.isNotEmpty ?? false) ||
+          (_liveCountryFilter?.isNotEmpty ?? false) ||
+          (_livePrefectureFilter?.isNotEmpty ?? false);
+      if (hasLocationOrDateFilter && selectedDates.isEmpty) continue;
+      yield raw;
+    }
+  }
+
+  Widget _liveFilterDropdown({
+    required String label,
+    required String? value,
+    required List<String> items,
+    required ValueChanged<String?> onChanged,
+  }) {
+    return SizedBox(
+      width: 160,
+      child: DropdownButtonFormField<String>(
+        key: ValueKey('$label:$value'),
+        initialValue: value,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: label,
+          isDense: true,
+          border: const OutlineInputBorder(),
+        ),
+        items: [
+          const DropdownMenuItem(value: '', child: Text('すべて')),
+          ...items.map(
+            (item) => DropdownMenuItem(
+              value: item,
+              child: Text(item, overflow: TextOverflow.ellipsis),
+            ),
+          ),
+        ],
+        onChanged: onChanged,
+      ),
+    );
+  }
+
+  Widget _liveFilters(List<dynamic> lives) {
+    final years = <String>{};
+    final countries = <String>{};
+    final prefectures = <String>{};
+    final titles = <String>{};
+    for (final raw in lives) {
+      final live = _map(raw);
+      final title = _text(live['title']);
+      if (title.isNotEmpty) titles.add(title);
+      for (final rawDate in _listValue(live['dates'])) {
+        final date = _map(rawDate);
+        final parsed = DateTime.tryParse(_text(date['event_date']));
+        if (parsed != null) years.add(parsed.year.toString());
+        final country = _text(date['country']);
+        if (country.isNotEmpty) countries.add(country);
+        final prefecture = _text(date['prefecture']).isNotEmpty
+            ? _text(date['prefecture'])
+            : _text(date['state']);
+        if (prefecture.isNotEmpty) prefectures.add(prefecture);
+      }
+    }
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('絞り込み', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _liveFilterDropdown(
+                  label: '年',
+                  value: _liveYearFilter,
+                  items: years.toList()..sort(),
+                  onChanged: (value) => setState(() => _liveYearFilter = value),
+                ),
+                _liveFilterDropdown(
+                  label: '月',
+                  value: _liveMonthFilter,
+                  items: [
+                    for (var month = 1; month <= 12; month++)
+                      month.toString().padLeft(2, '0'),
+                  ],
+                  onChanged: (value) =>
+                      setState(() => _liveMonthFilter = value),
+                ),
+                _liveFilterDropdown(
+                  label: '国',
+                  value: _liveCountryFilter,
+                  items: countries.toList()..sort(),
+                  onChanged: (value) =>
+                      setState(() => _liveCountryFilter = value),
+                ),
+                _liveFilterDropdown(
+                  label: '県',
+                  value: _livePrefectureFilter,
+                  items: prefectures.toList()..sort(),
+                  onChanged: (value) =>
+                      setState(() => _livePrefectureFilter = value),
+                ),
+                _liveFilterDropdown(
+                  label: 'ライブ・ツアー',
+                  value: _liveTitleFilter,
+                  items: titles.toList()..sort(),
+                  onChanged: (value) =>
+                      setState(() => _liveTitleFilter = value),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              decoration: const InputDecoration(
+                labelText: 'キーワード検索',
+                prefixIcon: Icon(Icons.search),
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (value) => setState(() => _liveKeyword = value),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              decoration: const InputDecoration(
+                labelText: 'セットリスト曲',
+                prefixIcon: Icon(Icons.queue_music),
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (value) => setState(() => _liveSetlistKeyword = value),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => setState(() {
+                  _liveYearFilter = null;
+                  _liveMonthFilter = null;
+                  _liveCountryFilter = null;
+                  _livePrefectureFilter = null;
+                  _liveTitleFilter = null;
+                  _liveKeyword = '';
+                  _liveSetlistKeyword = '';
+                }),
+                child: const Text('フィルターをクリア'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1686,79 +1918,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                     key: k2,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: SizedBox(
-                          width: 760,
-                          child: Table(
-                            border: TableBorder.all(
-                              color: const Color(0xFFA2A9B1),
-                            ),
-                            columnWidths: const {
-                              0: FixedColumnWidth(140),
-                              1: FixedColumnWidth(120),
-                              2: FixedColumnWidth(130),
-                              3: FixedColumnWidth(230),
-                              4: FixedColumnWidth(140),
-                            },
-                            children: [
-                              TableRow(
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFEAECF0),
-                                ),
-                                children: [
-                                  _cell('名前', label: true),
-                                  _cell('担当カラー', label: true),
-                                  _cell('生年月日', label: true),
-                                  _cell('担当・特徴', label: true),
-                                  _cell('編集', label: true),
-                                ],
-                              ),
-                              ...members.map((m) {
-                                final map = _map(m);
-                                final memberColor = _normalizeMemberColorHex(
-                                  map['member_color_hex'],
-                                );
-                                return TableRow(
-                                  children: [
-                                    _cell(_text(map['name'])),
-                                    Padding(
-                                      padding: const EdgeInsets.all(8),
-                                      child: memberColor == null
-                                          ? const Text('なし')
-                                          : Row(
-                                              children: [
-                                                Container(
-                                                  width: 18,
-                                                  height: 18,
-                                                  decoration: BoxDecoration(
-                                                    color: _parseColor(
-                                                      memberColor,
-                                                    ),
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 6),
-                                                Expanded(
-                                                  child: Text(
-                                                    _fanColorName(memberColor),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                    ),
-                                    _cell(_display(map['birth_date'])),
-                                    _cell(_display(map['position_role'])),
-                                    TextButton(
-                                      onPressed: () => _memberDialog(map),
-                                      child: const Text('[編集]'),
-                                    ),
-                                  ],
-                                );
-                              }),
-                            ],
-                          ),
-                        ),
-                      ),
                       ...members.map((m) {
                         final map = _map(m);
                         final memberColor = _normalizeMemberColorHex(
@@ -1794,8 +1953,20 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                               else
                                 const Text('なし'),
                               Text(
+                                '担当カラー: ${memberColor == null ? 'なし' : _fanColorName(memberColor)}',
+                              ),
+                              Text('生年月日: ${_display(map['birth_date'])}'),
+                              Text('担当・特徴: ${_display(map['position_role'])}'),
+                              Text(
                                 _display(map['profile_bio'], 'プロフィールは未設定です。'),
                                 style: const TextStyle(height: 1.5),
+                              ),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  onPressed: () => _memberDialog(map),
+                                  child: const Text('[編集]'),
+                                ),
                               ),
                             ],
                           ),
@@ -1816,7 +1987,9 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                     key: k3,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ...lives.map((l) {
+                      _liveFilters(lives),
+                      const SizedBox(height: 8),
+                      ..._filteredLives(lives).map((l) {
                         final map = _map(l);
                         return Padding(
                           padding: const EdgeInsets.symmetric(vertical: 10),

@@ -1,3 +1,5 @@
+// ignore_for_file: curly_braces_in_flow_control_structures, deprecated_member_use, unnecessary_import, unnecessary_underscores, use_build_context_synchronously
+
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'dart:convert';
@@ -204,6 +206,7 @@ class _AddFavoriteSongPageState extends State<_AddFavoriteSongPage> {
   bool _searching = false;
   String _lastQuery = '';
   String? _searchError;
+  bool _showAllCandidates = false;
 
   @override
   void dispose() {
@@ -446,7 +449,22 @@ class _AddFavoriteSongPageState extends State<_AddFavoriteSongPage> {
                       .whereType<Map>()
                       .map((item) => Map<String, dynamic>.from(item))
                       .where(_belongsToOshiGroup)
+                      .take(_showAllCandidates ? 10000 : 5)
                       .map(_songTile),
+                  if (widget.candidates
+                              .whereType<Map>()
+                              .map((item) => Map<String, dynamic>.from(item))
+                              .where(_belongsToOshiGroup)
+                              .length >
+                          5 &&
+                      !_showAllCandidates)
+                    Center(
+                      child: TextButton(
+                        onPressed: () =>
+                            setState(() => _showAllCandidates = true),
+                        child: const Text('すべて表示'),
+                      ),
+                    ),
                 ],
                 if (_selected.isNotEmpty) ...[
                   const Divider(),
@@ -1778,6 +1796,35 @@ class _ProfileTabState extends State<ProfileTab> {
                               () => draftConfig[entry.key] = value,
                             ),
                           ),
+                        const Divider(),
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                'フォーマット設定',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => setPageState(() {
+                                final defaults = _defaultLayoutOptions();
+                                for (final key in [
+                                  'card_theme',
+                                  'song_format',
+                                  'live_format',
+                                  'stat_format',
+                                  'card_aspect',
+                                ]) {
+                                  draftLayout[key] = defaults[key];
+                                }
+                              }),
+                              child: const Text('Default'),
+                            ),
+                          ],
+                        ),
                         for (final entry in <String, List<String>>{
                           'card_theme': ['notebook', 'polaroid', 'ticket'],
                           'song_format': ['polaroid_grid', 'cd_shelf', 'list'],
@@ -1804,6 +1851,10 @@ class _ProfileTabState extends State<ProfileTab> {
                                     style: const TextStyle(fontSize: 12),
                                   ),
                                   DropdownButtonFormField<String>(
+                                    key: ValueKey(
+                                      'layout:${entry.key}:'
+                                      '${draftLayout[entry.key]}',
+                                    ),
                                     initialValue: entry.value.contains(selected)
                                         ? selected
                                         : entry.value.first,
@@ -2197,6 +2248,32 @@ class _ProfileTabState extends State<ProfileTab> {
             final date = live['event_date']?.toString() ?? '';
             final venue =
                 (live['venue'] ?? live['location_name'])?.toString() ?? '';
+            if (date.isNotEmpty || venue.isNotEmpty) {
+              schedules['$date|$venue'] = (date: date, venue: venue);
+            }
+            final dates = live['dates'];
+            if (dates is List) {
+              for (final rawDate in dates) {
+                if (rawDate is! Map) continue;
+                final scheduleDate = rawDate['event_date']?.toString() ?? '';
+                final scheduleVenue =
+                    (rawDate['venue'] ?? rawDate['location_name'])
+                        ?.toString() ??
+                    '';
+                if (scheduleDate.isNotEmpty || scheduleVenue.isNotEmpty) {
+                  schedules['$scheduleDate|$scheduleVenue'] = (
+                    date: scheduleDate,
+                    venue: scheduleVenue,
+                  );
+                }
+              }
+            }
+          }
+          for (final existing in draft.where(
+            (item) => item['title']?.toString().trim() == selectedTitle,
+          )) {
+            final date = existing['event_date']?.toString() ?? '';
+            final venue = existing['venue']?.toString() ?? '';
             if (date.isNotEmpty || venue.isNotEmpty) {
               schedules['$date|$venue'] = (date: date, venue: venue);
             }
