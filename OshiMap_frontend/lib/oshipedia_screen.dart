@@ -1,9 +1,12 @@
 // ignore_for_file: curly_braces_in_flow_control_structures, deprecated_member_use, unnecessary_brace_in_string_interps, unnecessary_underscores, use_null_aware_elements, sized_box_for_whitespace
 
 import 'dart:convert';
+import 'dart:js_interop';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:web/web.dart' as web;
 
 import 'api_client.dart';
 import 'globe_map_widget.dart';
@@ -53,11 +56,28 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   JsonMap? _data;
   bool _loading = false;
   String? _error;
+  String? _userId;
+
+  List<int> get _selectedGroupIds {
+    final ids = <int>{};
+    for (final entry in widget.userOshis) {
+      if (entry is Map) {
+        final id = (entry['group_id'] as num?)?.toInt();
+        if (id != null && id > 0) ids.add(id);
+      }
+    }
+    return ids.toList()..sort();
+  }
+
+  bool _isSelectedGroup(int? id) =>
+      id != null && _selectedGroupIds.contains(id);
 
   @override
   void initState() {
     super.initState();
-    _currentGroupId = widget.groupId;
+    _currentGroupId = _isSelectedGroup(widget.groupId)
+        ? widget.groupId
+        : (_selectedGroupIds.isEmpty ? null : _selectedGroupIds.first);
     _groupSearchFocusNode.addListener(_onGroupSearchFocusChanged);
     _load();
   }
@@ -71,8 +91,11 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   @override
   void didUpdateWidget(OshipediaScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.groupId != widget.groupId) {
-      _currentGroupId = widget.groupId;
+    if (oldWidget.groupId != widget.groupId ||
+        oldWidget.userOshis != widget.userOshis) {
+      _currentGroupId = _isSelectedGroup(widget.groupId)
+          ? widget.groupId
+          : (_selectedGroupIds.isEmpty ? null : _selectedGroupIds.first);
       _load();
     }
   }
@@ -88,7 +111,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   }
 
   Future<void> _load() async {
-    if (_currentGroupId == null) {
+    if (!_isSelectedGroup(_currentGroupId)) {
       setState(() {
         _data = null;
         _loading = false;
@@ -101,10 +124,16 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       _error = null;
     });
     try {
-      final data = await widget.api.fetchOshipedia(_currentGroupId!);
+      final groupId = _currentGroupId!;
+      await _loadUserId();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_selectedKey, jsonEncode(_selectedGroupIds));
+      final official = await widget.api.fetchOshipedia(groupId);
+      final personal = await _readPersonal(groupId);
+      final data = personal ?? _copyJson(official);
       if (!mounted) return;
       setState(() {
-        _data = data;
+        _data = _currentGroupId == groupId ? data : null;
         _loading = false;
       });
     } catch (e) {
@@ -113,6 +142,227 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
           _error = e.toString();
           _loading = false;
         });
+    }
+  }
+
+  Map<String, dynamic> _copyJson(Map<String, dynamic> value) =>
+      (jsonDecode(jsonEncode(value)) as Map).cast<String, dynamic>();
+
+  Future<void> _loadUserId() async {
+    if (_userId != null && _userId!.isNotEmpty) return;
+    for (final entry in widget.userOshis) {
+      if (entry is Map && entry['user_id'] != null) {
+        _userId = entry['user_id'].toString();
+        return;
+      }
+    }
+    final token = await widget.api.getToken();
+    if (token == null || token.isEmpty) {
+      _userId = 'anonymous';
+      return;
+    }
+    try {
+      final payload = token.split('.')[1];
+      final normalized = base64Url.normalize(payload);
+      final map = jsonDecode(utf8.decode(base64Url.decode(normalized)));
+      if (map is Map) {
+        _userId = (map['user_id'] ?? map['sub'] ?? map['id'] ?? 'anonymous')
+            .toString();
+        return;
+      }
+    } on FormatException {
+      // The authenticated API still determines access; storage gets an isolated key.
+    }
+    _userId = 'anonymous';
+  }
+
+  String _personalKey(int groupId) =>
+      'oshipedia_personal_v1:${_userId ?? 'anonymous'}:$groupId';
+
+  String get _selectedKey =>
+      'oshipedia_selected_ids_v1:${_userId ?? 'anonymous'}';
+
+  Future<Map<String, dynamic>?> _readPersonal(int groupId) async {
+    if (!_isSelectedGroup(groupId)) return null;
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_personalKey(groupId));
+    if (raw == null) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    } on FormatException {
+      await prefs.remove(_personalKey(groupId));
+    }
+    return null;
+  }
+
+  Future<void> _savePersonal() async {
+    final groupId = _currentGroupId;
+    if (_data == null || !_isSelectedGroup(groupId)) return;
+    await _loadUserId();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_personalKey(groupId!), jsonEncode(_data));
+    await prefs.setString(_selectedKey, jsonEncode(_selectedGroupIds));
+    if (mounted) setState(() {});
+  }
+
+  void _replaceRecord(
+    String key,
+    Map<String, dynamic>? current,
+    Map<String, dynamic> value,
+  ) {
+    final records = List<dynamic>.from(_data?[key] as List? ?? const []);
+    final index = current == null
+        ? -1
+        : records.indexWhere(
+            (item) =>
+                item is Map &&
+                item['id']?.toString() == current['id']?.toString(),
+          );
+    final record = Map<String, dynamic>.from(value);
+    if (index >= 0) {
+      record['id'] = current!['id'];
+      records[index] = record;
+    } else {
+      record['id'] = 'local-${DateTime.now().microsecondsSinceEpoch}';
+      records.add(record);
+    }
+    _data = {...?_data, key: records};
+  }
+
+  Future<void> _deleteRecord(String key, Map<String, dynamic> record) async {
+    final records = List<dynamic>.from(_data?[key] as List? ?? const [])
+      ..removeWhere(
+        (item) =>
+            item is Map && item['id']?.toString() == record['id']?.toString(),
+      );
+    _data = {...?_data, key: records};
+    await _savePersonal();
+  }
+
+  Future<void> _exportBundle() async {
+    if (_selectedGroupIds.isEmpty) return;
+    await _loadUserId();
+    final groups = <Map<String, dynamic>>[];
+    try {
+      for (final id in _selectedGroupIds) {
+        final stored = await _readPersonal(id);
+        final data = stored ?? await widget.api.fetchOshipedia(id);
+        groups.add({'group_id': id, 'data': data});
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('エクスポートに失敗しました: $e')));
+      }
+      return;
+    }
+    final json = jsonEncode({
+      'schema_version': 2,
+      'exported_at': DateTime.now().toUtc().toIso8601String(),
+      'selected_group_ids': _selectedGroupIds,
+      'groups': groups,
+    });
+    final blob = web.Blob(
+      [json.toJS].toJS,
+      web.BlobPropertyBag(type: 'application/json;charset=utf-8'),
+    );
+    final url = web.URL.createObjectURL(blob);
+    final anchor = web.HTMLAnchorElement()
+      ..href = url
+      ..download = 'oshipedia_personal_bundle.json';
+    anchor.click();
+    web.URL.revokeObjectURL(url);
+  }
+
+  Future<void> _importBundle() async {
+    await _loadUserId();
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['json'],
+      withData: true,
+    );
+    final file = picked?.files.single;
+    final bytes = file?.bytes;
+    if (file == null || bytes == null) return;
+    if (bytes.length > 2 * 1024 * 1024) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('インポートできるJSONは2MB以下です')));
+      }
+      return;
+    }
+    try {
+      final decoded = jsonDecode(utf8.decode(bytes));
+      if (decoded is! Map)
+        throw const FormatException('root must be an object');
+      final version = (decoded['schema_version'] as num?)?.toInt();
+      final restored = <int, Map<String, dynamic>>{};
+      if (version == 2) {
+        final ids = (decoded['selected_group_ids'] as List? ?? const [])
+            .map((value) => (value as num?)?.toInt())
+            .whereType<int>()
+            .toSet();
+        for (final raw in decoded['groups'] as List? ?? const []) {
+          if (raw is! Map) continue;
+          final id = (raw['group_id'] as num?)?.toInt();
+          final data = raw['data'];
+          if (id != null &&
+              ids.contains(id) &&
+              _isSelectedGroup(id) &&
+              data is Map) {
+            restored[id] = Map<String, dynamic>.from(data);
+          }
+        }
+      } else if (version == 1) {
+        final id = (decoded['group_id'] as num?)?.toInt();
+        final data = decoded['data'] ?? decoded;
+        if (id != null && _isSelectedGroup(id) && data is Map) {
+          restored[id] = Map<String, dynamic>.from(data);
+        }
+      } else {
+        throw const FormatException('unsupported schema_version');
+      }
+      if (restored.isEmpty) {
+        throw const FormatException('選択中の推しのデータがありません');
+      }
+      if (!mounted) return;
+      final overwrite = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('個人データを上書き'),
+          content: Text('${restored.length}件の選択中推しデータを上書きします。よろしいですか？'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('キャンセル'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('上書き'),
+            ),
+          ],
+        ),
+      );
+      if (overwrite != true) return;
+      final prefs = await SharedPreferences.getInstance();
+      for (final entry in restored.entries) {
+        await prefs.setString(_personalKey(entry.key), jsonEncode(entry.value));
+      }
+      await prefs.setString(_selectedKey, jsonEncode(_selectedGroupIds));
+      await _load();
+    } on FormatException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('インポートできないJSONです: ${e.message}')),
+        );
+      }
+    } on TypeError {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('インポートできないJSON形式です')));
+      }
     }
   }
 
@@ -162,224 +412,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         : 'YYYY-MM-DD 形式で入力してください';
   }
 
-  Future<void> _showCreateSuggestion([Map<String, dynamic>? initial]) async {
-    if (_currentGroupId == null || !_canEditCurrentGroup) return;
-    final source = TextEditingController();
-    final note = TextEditingController();
-    final reason = TextEditingController();
-    final proposed = TextEditingController();
-    var targetType = _text(initial?['target_type']);
-    if (targetType.isEmpty) targetType = 'profile';
-    var targetId = (initial?['target_id'] as num?)?.toInt();
-    var field = _text(initial?['field_name']);
-    final fields = <String, List<String>>{
-      'profile': const [
-        'lead_summary',
-        'formed_year',
-        'agency_label',
-        'fan_name',
-        'official_url',
-        'biography',
-      ],
-      'member': const [
-        'name',
-        'member_color_hex',
-        'birth_date',
-        'position_role',
-        'profile_bio',
-      ],
-      'live': const ['title', 'event_date', 'venue', 'description'],
-    };
-    if (!fields[targetType]!.contains(field)) {
-      field = fields[targetType]!.first;
-    }
-
-    String currentValue() {
-      if (targetType == 'profile') {
-        return _text(_map(_data?['profile'])[field]);
-      }
-      final records = _list(targetType == 'member' ? 'members' : 'lives');
-      for (final record in records) {
-        final map = _map(record);
-        if ((map['id'] as num?)?.toInt() == targetId) return _text(map[field]);
-      }
-      return '';
-    }
-
-    final submitted = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('修正提案を作成'),
-          content: SizedBox(
-            width: 520,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: targetType,
-                    items: const [
-                      DropdownMenuItem(value: 'profile', child: Text('グループ')),
-                      DropdownMenuItem(value: 'member', child: Text('メンバー')),
-                      DropdownMenuItem(value: 'live', child: Text('ライブ')),
-                    ],
-                    onChanged: (value) {
-                      if (value == null) return;
-                      setDialogState(() {
-                        targetType = value;
-                        field = fields[value]!.first;
-                        final records = _list(
-                          value == 'member'
-                              ? 'members'
-                              : value == 'live'
-                              ? 'lives'
-                              : '',
-                        );
-                        targetId = value == 'profile'
-                            ? null
-                            : records.isEmpty
-                            ? null
-                            : (_map(records.first)['id'] as num?)?.toInt();
-                      });
-                    },
-                    decoration: const InputDecoration(labelText: '対象'),
-                  ),
-                  if (targetType != 'profile')
-                    DropdownButtonFormField<int>(
-                      initialValue: targetId,
-                      items: _list(targetType == 'member' ? 'members' : 'lives')
-                          .map((record) {
-                            final map = _map(record);
-                            return DropdownMenuItem<int>(
-                              value: (map['id'] as num).toInt(),
-                              child: Text(
-                                _text(
-                                  map[targetType == 'member'
-                                      ? 'name'
-                                      : 'title'],
-                                ),
-                              ),
-                            );
-                          })
-                          .toList(),
-                      onChanged: (value) =>
-                          setDialogState(() => targetId = value),
-                      decoration: const InputDecoration(labelText: '対象レコード'),
-                    ),
-                  DropdownButtonFormField<String>(
-                    initialValue: field,
-                    items: fields[targetType]!
-                        .map(
-                          (value) => DropdownMenuItem(
-                            value: value,
-                            child: Text(value),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (value) =>
-                        setDialogState(() => field = value ?? field),
-                    decoration: const InputDecoration(labelText: '項目'),
-                  ),
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      '変更前: ${currentValue().isEmpty ? '(空欄)' : currentValue()}',
-                    ),
-                  ),
-                  TextField(
-                    controller: proposed,
-                    decoration: const InputDecoration(labelText: '変更後'),
-                    minLines: 1,
-                    maxLines: 4,
-                  ),
-                  TextField(
-                    controller: source,
-                    decoration: const InputDecoration(
-                      labelText: '出典URL（必須）',
-                      helperText: 'https:// から始まるURL',
-                    ),
-                  ),
-                  TextField(
-                    controller: reason,
-                    decoration: const InputDecoration(
-                      labelText: '理由（必須）',
-                      helperText: '提案の理由を具体的に入力してください',
-                    ),
-                  ),
-                  TextField(
-                    controller: note,
-                    decoration: const InputDecoration(labelText: '根拠・補足'),
-                    minLines: 1,
-                    maxLines: 4,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('キャンセル'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (!_validHttpUrl(source.text) ||
-                    proposed.text.trim().isEmpty ||
-                    reason.text.trim().isEmpty ||
-                    (targetType != 'profile' && targetId == null)) {
-                  ScaffoldMessenger.of(dialogContext).showSnackBar(
-                    const SnackBar(content: Text('変更後・出典URL・理由を入力してください')),
-                  );
-                  return;
-                }
-                Navigator.pop(dialogContext, true);
-              },
-              child: const Text('提案する'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (submitted != true) return;
-    final token = await widget.api.getToken();
-    final response = await http.post(
-      Uri.parse(
-        '${widget.api.baseUrl}/oshipedia/$_currentGroupId/edit-requests',
-      ),
-      headers: {
-        'Content-Type': 'application/json',
-        if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
-      },
-      body: jsonEncode({
-        'target_type': targetType,
-        'target_id': targetId,
-        'field_name': field,
-        'current_value': currentValue(),
-        'proposed_value': proposed.text.trim(),
-        'reason': reason.text.trim(),
-        'source_url': source.text.trim(),
-        'source_note': note.text.trim(),
-      }),
-    );
-    if (!mounted) return;
-    if (response.statusCode == 201) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('修正提案を送信しました')));
-    } else {
-      var message = '修正提案の送信に失敗しました';
-      try {
-        final body = jsonDecode(response.body);
-        if (body is Map && _text(body['error']).isNotEmpty) {
-          message = _text(body['error']);
-        }
-      } on FormatException {
-        // Keep the generic message for non-JSON responses.
-      }
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
-    }
+  Future<void> _showCreateSuggestion() async {
+    await _editProfile();
   }
 
   Map<String, dynamic>? _oshiEntryForGroup(int? groupId) {
@@ -408,8 +442,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     return earliest ?? matches.first;
   }
 
-  bool get _canEditCurrentGroup =>
-      _oshiEntryForGroup(_currentGroupId)?['can_edit_oshipedia'] == true;
+  bool get _canEditCurrentGroup => _isSelectedGroup(_currentGroupId);
 
   String get _editRestrictionMessage {
     final entry = _oshiEntryForGroup(_currentGroupId);
@@ -685,15 +718,16 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       ),
     );
     if (result == true) {
-      await widget.api.updateOshipediaProfile(_currentGroupId!, {
+      final profile = {
         'lead_summary': _clean(c[0].text),
         'formed_year': _clean(c[1].text),
         'agency_label': _clean(c[2].text),
         'fan_name': _clean(c[3].text),
         'official_url': c[4].text.trim(),
         'biography': c[5].text.trim(),
-      });
-      await _load();
+      };
+      _data = {...?_data, 'profile': profile};
+      await _savePersonal();
     }
   }
 
@@ -789,13 +823,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
               TextButton(
                 onPressed: () async {
                   Navigator.pop(ctx, false);
-                  await widget.api.deleteOshipediaMember(
-                    _currentGroupId!,
-                    (_text(member['id']).isEmpty
-                        ? 0
-                        : int.parse(_text(member['id']))),
-                  );
-                  await _load();
+                  await _deleteRecord('members', member);
                 },
                 child: const Text('削除'),
               ),
@@ -820,16 +848,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         'profile_bio': tc[4].text.trim(),
         'display_order': member?['display_order'] ?? 0,
       };
-      if (member == null) {
-        await widget.api.createOshipediaMember(_currentGroupId!, payload);
-      } else {
-        await widget.api.updateOshipediaMember(
-          _currentGroupId!,
-          (member['id'] as num).toInt(),
-          payload,
-        );
-      }
-      await _load();
+      _replaceRecord('members', member, payload);
+      await _savePersonal();
     }
   }
 
@@ -1031,11 +1051,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
             TextButton(
               onPressed: () async {
                 Navigator.pop(ctx, false);
-                await widget.api.deleteOshipediaLive(
-                  _currentGroupId!,
-                  (live['id'] as num).toInt(),
-                );
-                await _load();
+                await _deleteRecord('lives', live);
               },
               child: const Text('削除'),
             ),
@@ -1058,16 +1074,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         'description': tc[3].text.trim(),
         'sort_order': live?['sort_order'] ?? 0,
       };
-      if (live == null) {
-        await widget.api.createOshipediaLive(_currentGroupId!, payload);
-      } else {
-        await widget.api.updateOshipediaLive(
-          _currentGroupId!,
-          (live['id'] as num).toInt(),
-          payload,
-        );
-      }
-      await _load();
+      _replaceRecord('lives', live, payload);
+      await _savePersonal();
     }
   }
 
@@ -1176,11 +1184,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
               TextButton(
                 onPressed: () async {
                   Navigator.pop(ctx, false);
-                  final id = (spot['id'] as num?)?.toInt();
-                  if (id != null)
-                    await widget.api.deleteOshipediaSpot(_currentGroupId!, id);
-                  await _load();
-                  await widget.onSpotsUpdated?.call();
+                  await _deleteRecord('spots', spot);
                 },
                 child: const Text('削除'),
               ),
@@ -1197,7 +1201,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       ),
     );
     if (result == true) {
-      final id = spot == null ? null : (spot['id'] as num?)?.toInt();
       final payload = <String, dynamic>{
         'name': tc[0].text,
         'related_work': tc[1].text,
@@ -1207,13 +1210,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         'lat': lat,
         'lng': lng,
       };
-      if (spot == null) {
-        await widget.api.createOshipediaSpot(_currentGroupId!, payload);
-      } else if (id != null) {
-        await widget.api.updateOshipediaSpot(_currentGroupId!, id, payload);
-      }
-      await _load();
-      await widget.onSpotsUpdated?.call();
+      _replaceRecord('spots', spot, payload);
+      await _savePersonal();
     }
   }
 
@@ -1231,7 +1229,9 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         final id = (group['id'] is num)
             ? (group['id'] as num).toInt()
             : int.tryParse(group['id']?.toString() ?? '');
-        if (id != null && _norm(name).contains(_norm(_groupSearchQuery))) {
+        if (id != null &&
+            _isSelectedGroup(id) &&
+            _norm(name).contains(_norm(_groupSearchQuery))) {
           matches.add(group);
         }
       }
@@ -1241,7 +1241,9 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         final id = (group['id'] is num)
             ? (group['id'] as num).toInt()
             : int.tryParse(group['id']?.toString() ?? '');
-        if (id != null && id != _currentGroupId) matches.add(group);
+        if (id != null && id != _currentGroupId && _isSelectedGroup(id)) {
+          matches.add(group);
+        }
       }
       matches.sort((a, b) {
         final aId = (a['id'] is num)
@@ -1280,7 +1282,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
             onTapOutside: (_) {},
             style: TextStyle(color: primaryText),
             decoration: InputDecoration(
-              hintText: '他グループのOshipediaを検索...',
+              hintText: '選択中の推しを検索...',
               hintStyle: TextStyle(color: secondaryText),
               prefixIcon: Icon(Icons.search, color: secondaryText),
               filled: true,
@@ -1337,7 +1339,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                       child: Text(
                         _groupSearchQuery.trim().isNotEmpty
                             ? '検索結果（${matches.length}件）'
-                            : '他グループ候補（${matches.length}件）',
+                            : '選択中の推し候補（${matches.length}件）',
                         style: TextStyle(color: secondaryText, fontSize: 12),
                       ),
                     ),
@@ -1350,7 +1352,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                               child: Text(
                                 _groupSearchQuery.trim().isNotEmpty
                                     ? '該当するグループが見つかりません'
-                                    : '他グループ候補がありません',
+                                    : '選択中の推し候補がありません',
                                 style: TextStyle(color: secondaryText),
                               ),
                             )
@@ -1378,8 +1380,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                                     return const SizedBox.shrink();
                                   final name = map['name']?.toString() ?? '';
                                   final entry = _oshiEntryForGroup(id);
-                                  final canEdit =
-                                      entry?['can_edit_oshipedia'] == true;
+                                  final canEdit = _isSelectedGroup(id);
                                   final owned = entry != null;
                                   return ListTile(
                                     title: Text(
@@ -1447,6 +1448,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                                       ],
                                     ),
                                     onTap: () {
+                                      if (!_isSelectedGroup(id)) return;
                                       _groupSearchFocusNode.unfocus();
                                       _groupSearchCtrl.clear();
                                       setState(() {
@@ -1647,7 +1649,18 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                         ? () => _showCreateSuggestion()
                         : null,
                     icon: const Icon(Icons.edit_note_outlined),
-                    label: const Text('修正提案'),
+                    label: const Text('個人メモを編集'),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: 'Oshipediaをエクスポート',
+                    onPressed: _exportBundle,
+                    icon: const Icon(Icons.file_download_outlined),
+                  ),
+                  IconButton(
+                    tooltip: 'Oshipediaをインポート',
+                    onPressed: _importBundle,
+                    icon: const Icon(Icons.file_upload_outlined),
                   ),
                 ],
               ),
