@@ -38,7 +38,11 @@ const _profileLayoutOptions = <String, Map<String, String>>{
   },
   'live_format': {'ticket': 'チケット風', 'stamp_list': 'スタンプ一覧'},
   'stat_format': {'stamp': 'スタンプ風', 'label': 'ラベル風'},
-  'card_aspect': {'story': 'ストーリー縦長（9:16）', 'auto': '内容に合わせる（自動）'},
+  'card_aspect': {
+    'story': 'ストーリー縦長（9:16）',
+    'landscape': 'ライブチケット横長',
+    'auto': '内容に合わせる（自動）',
+  },
 };
 const _profileLayoutOptionDescriptions = <String, Map<String, String>>{
   'card_theme': {
@@ -56,7 +60,11 @@ const _profileLayoutOptionDescriptions = <String, Map<String, String>>{
     'stamp_list': '日付バッジ付きのコンパクトな行で一覧表示',
   },
   'stat_format': {'stamp': '枠付きの押印風バッジで強調表示', 'label': 'すっきり並んだシンプルなチップで表示'},
-  'card_aspect': {'story': 'SNSストーリーズ投稿向けの縦長比率', 'auto': '項目量に合わせて高さを自動調整'},
+  'card_aspect': {
+    'story': 'SNSストーリーズ投稿向けの縦長比率',
+    'landscape': '横長のライブチケット風レイアウトで表示',
+    'auto': '項目量に合わせて高さを自動調整',
+  },
 };
 const _profileSectionLabels = <String, String>{
   'header': 'ヘッダー（名前・推し）',
@@ -69,6 +77,65 @@ const _profileSectionLabels = <String, String>{
 
 @JS('eval')
 external JSAny jsEval(JSString code);
+
+class _MemberSelectionPage extends StatefulWidget {
+  final String groupName;
+  final List<String> members;
+  final String initialMember;
+
+  const _MemberSelectionPage({
+    required this.groupName,
+    required this.members,
+    required this.initialMember,
+  });
+
+  @override
+  State<_MemberSelectionPage> createState() => _MemberSelectionPageState();
+}
+
+class _MemberSelectionPageState extends State<_MemberSelectionPage> {
+  late String _selected = widget.initialMember;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('推しメンバー追加・編集'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, _selected),
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+      body: ListView(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.groups),
+            title: Text(widget.groupName),
+            subtitle: const Text('推しグループ'),
+          ),
+          if (widget.members.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('選択できる推しメンバーがありません'),
+            )
+          else
+            RadioGroup<String>(
+              groupValue: _selected,
+              onChanged: (value) => setState(() => _selected = value ?? ''),
+              child: Column(
+                children: [
+                  for (final member in widget.members)
+                    RadioListTile<String>(value: member, title: Text(member)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
 
 class ProfileTab extends StatefulWidget {
   final ApiClient api;
@@ -281,7 +348,7 @@ class _AddFavoriteSongPageState extends State<_AddFavoriteSongPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('好きな楽曲を追加'),
+        title: const Text('好きな楽曲を追加・編集'),
         actions: [
           TextButton(
             onPressed: _finish,
@@ -353,6 +420,48 @@ class _AddFavoriteSongPageState extends State<_AddFavoriteSongPage> {
                       .map((item) => Map<String, dynamic>.from(item))
                       .where(_belongsToOshiGroup)
                       .map(_songTile),
+                ],
+                if (_selected.isNotEmpty) ...[
+                  const Divider(),
+                  const ListTile(
+                    title: Text(
+                      '表示順',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text('ドラッグして表示順を変更'),
+                  ),
+                  SizedBox(
+                    height: (_selected.length * 72.0).clamp(72.0, 360.0),
+                    child: ReorderableListView.builder(
+                      buildDefaultDragHandles: false,
+                      itemCount: _selected.length,
+                      onReorderItem: (oldIndex, newIndex) {
+                        setState(() {
+                          final item = _selected.removeAt(oldIndex);
+                          _selected.insert(newIndex, item);
+                        });
+                      },
+                      itemBuilder: (context, index) {
+                        final song = Map<String, dynamic>.from(
+                          _selected[index] as Map,
+                        );
+                        return ListTile(
+                          key: ValueKey(_trackId(song)),
+                          leading: ReorderableDragStartListener(
+                            index: index,
+                            child: const Icon(Icons.drag_handle),
+                          ),
+                          title: Text(song['title']?.toString() ?? ''),
+                          subtitle: Text(song['artist']?.toString() ?? ''),
+                          trailing: IconButton(
+                            tooltip: '削除',
+                            icon: const Icon(Icons.remove_circle_outline),
+                            onPressed: () => _toggleSong(song),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -467,6 +576,7 @@ class OshiProfileCard extends StatelessWidget {
       ],
     );
 
+    final isLandscapeTicket = aspect == 'landscape';
     final card = cardTheme == 'notebook'
         ? Stack(
             children: [
@@ -653,7 +763,7 @@ class OshiProfileCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       constraints: BoxConstraints(
-        maxWidth: aspect == 'story' ? 420 : 620,
+        maxWidth: isLandscapeTicket ? 820 : (aspect == 'story' ? 420 : 620),
         minHeight: aspect == 'story' ? 680 : 0,
       ),
       decoration: cardTheme == 'notebook'
@@ -674,7 +784,46 @@ class OshiProfileCard extends StatelessWidget {
               ],
             )
           : null,
-      child: card,
+      child: isLandscapeTicket
+          ? Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF111827) : Colors.white,
+                border: Border.all(color: theme, width: 2),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 104,
+                    child: Column(
+                      children: [
+                        Icon(Icons.confirmation_number, size: 48, color: theme),
+                        const SizedBox(height: 8),
+                        Text(
+                          'LIVE\nTICKET',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: theme,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    width: 1,
+                    height: 180,
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    color: muted,
+                  ),
+                  Expanded(child: content),
+                ],
+              ),
+            )
+          : card,
     );
   }
 
@@ -1137,6 +1286,7 @@ class _ProfileTabState extends State<ProfileTab> {
   bool _loading = true;
   Map<String, dynamic> _layoutOptions = _defaultLayoutOptions();
   bool _capturingCard = false;
+  final Map<int, String> _memberOverrides = {};
 
   static Map<String, dynamic> _defaultLayoutOptions() => {
     'card_theme': 'notebook',
@@ -1423,7 +1573,6 @@ class _ProfileTabState extends State<ProfileTab> {
       _layoutOptions['section_order'] as List? ??
           _defaultLayoutOptions()['section_order'] as List,
     )..remove('favorite_lives');
-    final bioController = TextEditingController(text: _bio);
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -1455,7 +1604,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   'song_format': ['polaroid_grid', 'cd_shelf', 'list'],
                   'live_format': ['ticket', 'stamp_list'],
                   'stat_format': ['stamp', 'label'],
-                  'card_aspect': ['story', 'auto'],
+                  'card_aspect': ['story', 'landscape', 'auto'],
                 }.entries)
                   Builder(
                     builder: (context) {
@@ -1557,12 +1706,6 @@ class _ProfileTabState extends State<ProfileTab> {
                     );
                   },
                 ),
-                TextField(
-                  controller: bioController,
-                  maxLength: 200,
-                  maxLines: 3,
-                  decoration: const InputDecoration(labelText: '自己紹介'),
-                ),
                 const SizedBox(height: 8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
@@ -1578,7 +1721,6 @@ class _ProfileTabState extends State<ProfileTab> {
                         setState(() {
                           _config = draftConfig;
                           _layoutOptions = draftLayout;
-                          _bio = bioController.text;
                         });
                         await _save();
                       },
@@ -1592,7 +1734,6 @@ class _ProfileTabState extends State<ProfileTab> {
         ),
       ),
     );
-    bioController.dispose();
   }
 
   Future<void> _showEditMenuSheet() async {
@@ -1623,7 +1764,7 @@ class _ProfileTabState extends State<ProfileTab> {
                 (_config['show_attended_lives'] ?? true))
               ListTile(
                 leading: const Icon(Icons.confirmation_number),
-                title: const Text('参加したライブを追加'),
+                title: const Text('参加したライブを追加・編集'),
                 onTap: () {
                   Navigator.pop(ctx);
                   _showAttendedLiveDialog();
@@ -1632,7 +1773,7 @@ class _ProfileTabState extends State<ProfileTab> {
             if (_config['show_favorite_songs'] ?? true)
               ListTile(
                 leading: const Icon(Icons.music_note),
-                title: const Text('好きな楽曲を追加'),
+                title: const Text('好きな楽曲を追加・編集'),
                 onTap: () {
                   Navigator.pop(ctx);
                   _showSongDialog();
@@ -1641,16 +1782,104 @@ class _ProfileTabState extends State<ProfileTab> {
             if (_config['show_members'] ?? true)
               ListTile(
                 leading: const Icon(Icons.person_add_alt),
-                title: const Text('推しメンバー追加'),
+                title: const Text('推しメンバー追加・編集'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  widget.onOpenOshiSettings?.call();
+                  _showMemberSelectionPage();
                 },
               ),
+            ListTile(
+              leading: const Icon(Icons.notes),
+              title: const Text('自己紹介編集'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _showBioDialog();
+              },
+            ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _showBioDialog() async {
+    final controller = TextEditingController(text: _bio);
+    final value = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('自己紹介編集'),
+        content: TextField(
+          controller: controller,
+          maxLength: 200,
+          maxLines: 4,
+          decoration: const InputDecoration(hintText: '自己紹介を入力'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('キャンセル'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (value == null) return;
+    setState(() => _bio = value);
+    await _save();
+  }
+
+  Future<void> _showMemberSelectionPage() async {
+    final activeOshi =
+        widget.activeOshi ??
+        (widget.userOshis.isEmpty ? null : widget.userOshis.first);
+    if (activeOshi == null) return;
+    final groupId = (activeOshi['group_id'] as num?)?.toInt() ?? 0;
+    final groupName = activeOshi['group_name']?.toString() ?? '';
+    final members = <String>{};
+    for (final raw in widget.groups) {
+      if (raw is! Map) continue;
+      final group = Map<String, dynamic>.from(raw);
+      final matches =
+          group['id'] == groupId ||
+          group['group_id'] == groupId ||
+          group['name']?.toString() == groupName;
+      if (!matches) continue;
+      final rawMembers = group['members'];
+      if (rawMembers is List) {
+        for (final member in rawMembers) {
+          final value = member is Map
+              ? (member['name'] ?? member['member_name'])?.toString().trim()
+              : member.toString().trim();
+          if (value?.isNotEmpty == true) members.add(value!);
+        }
+      }
+    }
+    for (final oshi in widget.userOshis) {
+      if ((oshi['group_id'] as num?)?.toInt() == groupId) {
+        final member = oshi['member_name']?.toString().trim();
+        if (member?.isNotEmpty == true) members.add(member!);
+      }
+    }
+    final selected =
+        _memberOverrides[groupId] ??
+        activeOshi['member_name']?.toString() ??
+        '';
+    final result = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (ctx) => _MemberSelectionPage(
+          groupName: groupName,
+          members: members.toList()..sort(),
+          initialMember: selected,
+        ),
+      ),
+    );
+    if (result == null) return;
+    setState(() => _memberOverrides[groupId] = result);
   }
 
   Future<void> _showSongDialog() async {
@@ -1681,11 +1910,11 @@ class _ProfileTabState extends State<ProfileTab> {
         (widget.userOshis.isEmpty ? null : widget.userOshis.first);
     final selectedGroupId = (activeOshi?['group_id'] as num?)?.toInt();
     final selectedGroupName = activeOshi?['group_name']?.toString() ?? '';
+    var query = '';
+    var lives = <dynamic>[];
     final titleController = TextEditingController();
     final dateController = TextEditingController();
     final venueController = TextEditingController();
-    var query = '';
-    var lives = <dynamic>[];
     final draft = _attendedLives
         .map((item) => Map<String, dynamic>.from(item as Map))
         .toList();
@@ -1704,7 +1933,7 @@ class _ProfileTabState extends State<ProfileTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('参加したライブを追加'),
+          title: const Text('参加したライブを追加・編集'),
           content: SizedBox(
             width: 500,
             height: 520,
@@ -1716,9 +1945,91 @@ class _ProfileTabState extends State<ProfileTab> {
                   title: Text(selectedGroupName),
                   subtitle: const Text('現在の推しグループ'),
                 ),
+                if (draft.isNotEmpty)
+                  ExpansionTile(
+                    initiallyExpanded: true,
+                    title: const Text('現在設定中のライブ情報'),
+                    children: [
+                      for (var index = 0; index < draft.length; index++)
+                        ListTile(
+                          dense: true,
+                          title: Text(draft[index]['title']?.toString() ?? ''),
+                          subtitle: Text(
+                            '${draft[index]['event_date'] ?? ''} '
+                            '${draft[index]['venue'] ?? ''}',
+                          ),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () =>
+                                setDialogState(() => draft.removeAt(index)),
+                          ),
+                        ),
+                    ],
+                  ),
                 TextField(
-                  decoration: const InputDecoration(labelText: 'ライブを検索'),
+                  decoration: const InputDecoration(labelText: 'ライブタイトル検索'),
                   onChanged: (value) => setDialogState(() => query = value),
+                ),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text(
+                      '候補',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+                Builder(
+                  builder: (context) {
+                    final selectedIndex = lives.indexWhere(
+                      (raw) =>
+                          Map<String, dynamic>.from(raw)['title']?.toString() ==
+                          titleController.text,
+                    );
+                    final filtered = lives.where((raw) {
+                      final live = Map<String, dynamic>.from(raw as Map);
+                      return query.isEmpty ||
+                          (live['title']?.toString() ?? '').contains(query);
+                    }).toList();
+                    return DropdownButtonFormField<int>(
+                      key: ValueKey(selectedIndex),
+                      initialValue: selectedIndex >= 0 ? selectedIndex : null,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: '選択したライブタイトル',
+                      ),
+                      items: [
+                        for (var index = 0; index < lives.length; index++)
+                          if (filtered.contains(lives[index]))
+                            DropdownMenuItem(
+                              value: index,
+                              child: Text(
+                                Map<String, dynamic>.from(
+                                      lives[index] as Map,
+                                    )['title']?.toString() ??
+                                    '',
+                              ),
+                            ),
+                      ],
+                      onChanged: (index) {
+                        if (index == null) return;
+                        final live = Map<String, dynamic>.from(
+                          lives[index] as Map,
+                        );
+                        setDialogState(() {
+                          titleController.text =
+                              live['title']?.toString() ?? '';
+                          dateController.text =
+                              live['event_date']?.toString() ?? '';
+                          venueController.text =
+                              (live['venue'] ?? live['location_name'])
+                                  ?.toString() ??
+                              '';
+                        });
+                      },
+                    );
+                  },
                 ),
                 Expanded(
                   child: ListView(
@@ -1756,15 +2067,71 @@ class _ProfileTabState extends State<ProfileTab> {
                 const Divider(),
                 TextField(
                   controller: titleController,
-                  decoration: const InputDecoration(labelText: 'ライブタイトル'),
+                  readOnly: true,
+                  decoration: const InputDecoration(labelText: '選択したライブタイトル'),
                 ),
-                TextField(
-                  controller: dateController,
-                  decoration: const InputDecoration(labelText: '日程'),
+                DropdownButtonFormField<String>(
+                  key: ValueKey('date:${dateController.text}'),
+                  initialValue: dateController.text.isEmpty
+                      ? null
+                      : dateController.text,
+                  decoration: const InputDecoration(labelText: '日程（選択式）'),
+                  items: lives
+                      .where(
+                        (raw) =>
+                            Map<String, dynamic>.from(
+                              raw as Map,
+                            )['title']?.toString() ==
+                            titleController.text,
+                      )
+                      .map(
+                        (raw) => Map<String, dynamic>.from(
+                          raw as Map,
+                        )['event_date']?.toString(),
+                      )
+                      .whereType<String>()
+                      .where((value) => value.isNotEmpty)
+                      .toSet()
+                      .map(
+                        (value) =>
+                            DropdownMenuItem(value: value, child: Text(value)),
+                      )
+                      .toList(),
+                  onChanged: (value) =>
+                      setDialogState(() => dateController.text = value ?? ''),
                 ),
-                TextField(
-                  controller: venueController,
-                  decoration: const InputDecoration(labelText: '会場'),
+                DropdownButtonFormField<String>(
+                  key: ValueKey('venue:${venueController.text}'),
+                  initialValue: venueController.text.isEmpty
+                      ? null
+                      : venueController.text,
+                  decoration: const InputDecoration(labelText: '会場（選択式）'),
+                  items: lives
+                      .where(
+                        (raw) =>
+                            Map<String, dynamic>.from(
+                              raw as Map,
+                            )['title']?.toString() ==
+                            titleController.text,
+                      )
+                      .map(
+                        (raw) =>
+                            (Map<String, dynamic>.from(raw)['venue'] ??
+                                    Map<String, dynamic>.from(
+                                      raw,
+                                    )['location_name'])
+                                ?.toString(),
+                      )
+                      .whereType<String>()
+                      .where((value) => value.isNotEmpty)
+                      .toSet()
+                      .map(
+                        (value) =>
+                            DropdownMenuItem(value: value, child: Text(value)),
+                      )
+                      .toList(),
+                  onChanged: (value) =>
+                      setDialogState(() => venueController.text = value ?? ''),
                 ),
               ],
             ),
@@ -1823,7 +2190,14 @@ class _ProfileTabState extends State<ProfileTab> {
       bio: public?['bio']?.toString() ?? _bio,
       groups: public?['groups'] is List
           ? public!['groups'] as List
-          : widget.userOshis,
+          : widget.userOshis.map((oshi) {
+              final result = Map<String, dynamic>.from(oshi);
+              final groupId = (result['group_id'] as num?)?.toInt();
+              if (groupId != null && _memberOverrides[groupId] != null) {
+                result['member_name'] = _memberOverrides[groupId];
+              }
+              return result;
+            }).toList(),
       songs: public?['favorite_songs'] is List
           ? public!['favorite_songs'] as List
           : _songs,
