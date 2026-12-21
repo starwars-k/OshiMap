@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_client.dart';
 import 'main.dart' show hexToColor;
@@ -485,6 +486,7 @@ class OshiProfileCard extends StatelessWidget {
   final List attendedLives;
   final int visited;
   final int wants;
+  final List<String> wantSpotNames;
   final int liveCount;
   final int oshiDays;
   final bool readOnly;
@@ -503,6 +505,7 @@ class OshiProfileCard extends StatelessWidget {
     required this.attendedLives,
     required this.visited,
     required this.wants,
+    required this.wantSpotNames,
     required this.liveCount,
     required this.oshiDays,
     this.readOnly = false,
@@ -870,9 +873,13 @@ class OshiProfileCard extends StatelessWidget {
     final stamp = layout['stat_format']?.toString() == 'stamp';
     final stats = <Widget>[
       if (show('show_visited_count')) Text('投稿 $visited'),
-      if (show('show_want_count')) Text('行きたい $wants'),
+      if (show('show_want_count'))
+        if (wantSpotNames.isEmpty)
+          const SizedBox.shrink()
+        else
+          for (final name in wantSpotNames) Text('行きたい $name'),
       if (show('show_live_count')) Text('ライブ $liveCount'),
-      if (show('show_oshi_days')) Text('推し歴 ${oshiDays}日'),
+      if (show('show_oshi_days')) Text('推し歴 $oshiDays日'),
     ];
     return Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -1282,6 +1289,8 @@ class _ProfileTabState extends State<ProfileTab> {
   List<dynamic> _lives = [];
   List<dynamic> _attendedLives = [];
   List<dynamic> _songCandidates = [];
+  List<dynamic> _attendedLiveCandidates = [];
+  Set<String> _visibleWantSpotKeys = {};
   String _bio = '';
   bool _loading = true;
   Map<String, dynamic> _layoutOptions = _defaultLayoutOptions();
@@ -1368,8 +1377,23 @@ class _ProfileTabState extends State<ProfileTab> {
             if (id.isNotEmpty && seen.add(id)) candidateSongs.add(song);
           }
         }
+        if (groupId != null) {
+          try {
+            final oshipedia = await widget.api.fetchOshipedia(groupId);
+            _attendedLiveCandidates = oshipedia['lives'] is List
+                ? List<dynamic>.from(oshipedia['lives'] as List)
+                : [];
+          } catch (_) {
+            _attendedLiveCandidates = [];
+          }
+        }
       }
       _songCandidates = candidateSongs;
+      final prefs = await SharedPreferences.getInstance();
+      final visibleKeys = prefs.getStringList(_wantSpotPrefsKey);
+      _visibleWantSpotKeys = visibleKeys == null
+          ? _wantSpots.map(_wantSpotKey).toSet()
+          : visibleKeys.toSet();
     } catch (_) {}
     if (mounted) setState(() => _loading = false);
   }
@@ -1433,6 +1457,38 @@ class _ProfileTabState extends State<ProfileTab> {
         : <String, dynamic>{};
     return pin['status']?.toString() == 'WANT_TO_GO';
   }).length;
+
+  static const _wantSpotPrefsKey = 'profile_visible_want_spot_keys';
+
+  List<Map<String, dynamic>> get _wantSpots => widget.pins
+      .where((raw) {
+        if (raw is! Map) return false;
+        return raw['status']?.toString() == 'WANT_TO_GO';
+      })
+      .map((raw) => Map<String, dynamic>.from(raw as Map))
+      .toList();
+
+  String _wantSpotKey(Map<String, dynamic> spot) {
+    final id = spot['id'] ?? spot['pin_id'];
+    if (id != null) return id.toString();
+    return '${spot['latitude'] ?? spot['lat']}:'
+        '${spot['longitude'] ?? spot['lng']}:'
+        '${_wantSpotName(spot)}';
+  }
+
+  String _wantSpotName(Map<String, dynamic> spot) =>
+      (spot['name'] ??
+              spot['title'] ??
+              spot['location_name'] ??
+              spot['place_name'] ??
+              spot['address'] ??
+              '名称未設定')
+          .toString();
+
+  List<String> get _visibleWantSpotNames => _wantSpots
+      .where((spot) => _visibleWantSpotKeys.contains(_wantSpotKey(spot)))
+      .map(_wantSpotName)
+      .toList();
 
   int get _liveCount => _attendedLives.length;
 
@@ -1796,10 +1852,68 @@ class _ProfileTabState extends State<ProfileTab> {
                 _showBioDialog();
               },
             ),
+            if (_config['show_want_count'] ?? true)
+              ListTile(
+                leading: const Icon(Icons.place),
+                title: const Text('行きたいスポット表示'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _showWantSpotVisibilityDialog();
+                },
+              ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _showWantSpotVisibilityDialog() async {
+    final draft = Set<String>.from(_visibleWantSpotKeys);
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('行きたいスポット表示'),
+          content: SizedBox(
+            width: 420,
+            child: _wantSpots.isEmpty
+                ? const Text('行きたいスポットはありません')
+                : ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final spot in _wantSpots)
+                        SwitchListTile(
+                          title: Text(_wantSpotName(spot)),
+                          value: draft.contains(_wantSpotKey(spot)),
+                          onChanged: (value) => setDialogState(() {
+                            final key = _wantSpotKey(spot);
+                            if (value) {
+                              draft.add(key);
+                            } else {
+                              draft.remove(key);
+                            }
+                          }),
+                        ),
+                    ],
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('キャンセル'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('保存'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved != true) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_wantSpotPrefsKey, draft.toList());
+    if (mounted) setState(() => _visibleWantSpotKeys = draft);
   }
 
   Future<void> _showBioDialog() async {
@@ -1910,46 +2024,77 @@ class _ProfileTabState extends State<ProfileTab> {
         (widget.userOshis.isEmpty ? null : widget.userOshis.first);
     final selectedGroupId = (activeOshi?['group_id'] as num?)?.toInt();
     final selectedGroupName = activeOshi?['group_name']?.toString() ?? '';
-    var query = '';
-    var lives = <dynamic>[];
-    final titleController = TextEditingController();
-    final dateController = TextEditingController();
-    final venueController = TextEditingController();
+    final lives = _attendedLiveCandidates;
+    var selectedTitle = '';
+    var selectedDate = '';
+    var selectedVenue = '';
+    int? editingIndex;
     final draft = _attendedLives
         .map((item) => Map<String, dynamic>.from(item as Map))
         .toList();
-    if (selectedGroupId != null) {
-      try {
-        final data = await widget.api.fetchOshipedia(selectedGroupId);
-        lives = data['lives'] is List
-            ? List<dynamic>.from(data['lives'] as List)
-            : <dynamic>[];
-      } catch (_) {
-        lives = <dynamic>[];
-      }
-    }
-    if (!mounted) return;
+    final liveTitles = lives
+        .map(
+          (raw) =>
+              Map<String, dynamic>.from(raw as Map)['title']?.toString() ?? '',
+        )
+        .where((title) => title.isNotEmpty)
+        .toSet()
+        .toList();
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('参加したライブを追加・編集'),
-          content: SizedBox(
-            width: 500,
-            height: 520,
-            child: Column(
-              children: [
-                ListTile(
-                  dense: true,
-                  leading: const Icon(Icons.groups),
-                  title: Text(selectedGroupName),
-                  subtitle: const Text('現在の推しグループ'),
-                ),
-                if (draft.isNotEmpty)
-                  ExpansionTile(
-                    initiallyExpanded: true,
-                    title: const Text('現在設定中のライブ情報'),
-                    children: [
+        builder: (ctx, setDialogState) {
+          final selectedLives = lives.where((raw) {
+            final live = Map<String, dynamic>.from(raw as Map);
+            return live['title']?.toString() == selectedTitle;
+          }).toList();
+          final dates = selectedLives
+              .map(
+                (raw) =>
+                    Map<String, dynamic>.from(
+                      raw as Map,
+                    )['event_date']?.toString() ??
+                    '',
+              )
+              .where((value) => value.isNotEmpty)
+              .toSet()
+              .toList();
+          if (selectedDate.isNotEmpty && !dates.contains(selectedDate)) {
+            dates.add(selectedDate);
+          }
+          final venues = selectedLives
+              .map((raw) {
+                final live = Map<String, dynamic>.from(raw as Map);
+                return (live['venue'] ?? live['location_name'])?.toString() ??
+                    '';
+              })
+              .where((value) => value.isNotEmpty)
+              .toSet()
+              .toList();
+          if (selectedVenue.isNotEmpty && !venues.contains(selectedVenue)) {
+            venues.add(selectedVenue);
+          }
+          return AlertDialog(
+            title: const Text('参加したライブを追加・編集'),
+            content: SizedBox(
+              width: 500,
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.groups),
+                      title: Text(selectedGroupName),
+                      subtitle: const Text('現在の推しグループ'),
+                    ),
+                    if (draft.isNotEmpty) ...[
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '現在設定中のライブ情報',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
                       for (var index = 0; index < draft.length; index++)
                         ListTile(
                           dense: true,
@@ -1958,213 +2103,122 @@ class _ProfileTabState extends State<ProfileTab> {
                             '${draft[index]['event_date'] ?? ''} '
                             '${draft[index]['venue'] ?? ''}',
                           ),
+                          onTap: () => setDialogState(() {
+                            editingIndex = index;
+                            selectedTitle =
+                                draft[index]['title']?.toString() ?? '';
+                            selectedDate =
+                                draft[index]['event_date']?.toString() ?? '';
+                            selectedVenue =
+                                draft[index]['venue']?.toString() ?? '';
+                            if (!liveTitles.contains(selectedTitle) &&
+                                selectedTitle.isNotEmpty) {
+                              liveTitles.add(selectedTitle);
+                            }
+                          }),
                           trailing: IconButton(
                             icon: const Icon(Icons.delete_outline),
-                            onPressed: () =>
-                                setDialogState(() => draft.removeAt(index)),
+                            onPressed: () => setDialogState(() {
+                              draft.removeAt(index);
+                              if (editingIndex == index) editingIndex = null;
+                            }),
                           ),
                         ),
+                      const Divider(),
                     ],
-                  ),
-                TextField(
-                  decoration: const InputDecoration(labelText: 'ライブタイトル検索'),
-                  onChanged: (value) => setDialogState(() => query = value),
-                ),
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: Padding(
-                    padding: EdgeInsets.only(top: 8),
-                    child: Text(
-                      '候補',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ),
-                Builder(
-                  builder: (context) {
-                    final selectedIndex = lives.indexWhere(
-                      (raw) =>
-                          Map<String, dynamic>.from(raw)['title']?.toString() ==
-                          titleController.text,
-                    );
-                    final filtered = lives.where((raw) {
-                      final live = Map<String, dynamic>.from(raw as Map);
-                      return query.isEmpty ||
-                          (live['title']?.toString() ?? '').contains(query);
-                    }).toList();
-                    return DropdownButtonFormField<int>(
-                      key: ValueKey(selectedIndex),
-                      initialValue: selectedIndex >= 0 ? selectedIndex : null,
+                    DropdownButtonFormField<String>(
+                      key: ValueKey(selectedTitle),
+                      initialValue: selectedTitle.isEmpty
+                          ? null
+                          : selectedTitle,
                       isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: '選択したライブタイトル',
                       ),
-                      items: [
-                        for (var index = 0; index < lives.length; index++)
-                          if (filtered.contains(lives[index]))
-                            DropdownMenuItem(
-                              value: index,
-                              child: Text(
-                                Map<String, dynamic>.from(
-                                      lives[index] as Map,
-                                    )['title']?.toString() ??
-                                    '',
-                              ),
+                      items: liveTitles
+                          .map(
+                            (title) => DropdownMenuItem(
+                              value: title,
+                              child: Text(title),
                             ),
-                      ],
-                      onChanged: (index) {
-                        if (index == null) return;
-                        final live = Map<String, dynamic>.from(
-                          lives[index] as Map,
-                        );
-                        setDialogState(() {
-                          titleController.text =
-                              live['title']?.toString() ?? '';
-                          dateController.text =
-                              live['event_date']?.toString() ?? '';
-                          venueController.text =
-                              (live['venue'] ?? live['location_name'])
-                                  ?.toString() ??
-                              '';
-                        });
-                      },
-                    );
-                  },
-                ),
-                Expanded(
-                  child: ListView(
-                    children: lives
-                        .where((raw) {
-                          final live = Map<String, dynamic>.from(raw as Map);
-                          final searchable =
-                              '${live['title'] ?? ''} ${live['event_date'] ?? ''} '
-                              '${live['venue'] ?? live['location_name'] ?? ''}';
-                          return query.isEmpty || searchable.contains(query);
-                        })
-                        .map((raw) {
-                          final live = Map<String, dynamic>.from(raw as Map);
-                          return ListTile(
-                            title: Text(live['title']?.toString() ?? ''),
-                            subtitle: Text(
-                              '${live['event_date'] ?? ''} '
-                              '${live['venue'] ?? live['location_name'] ?? ''}',
+                          )
+                          .toList(),
+                      onChanged: (title) => setDialogState(() {
+                        selectedTitle = title ?? '';
+                        selectedDate = '';
+                        selectedVenue = '';
+                      }),
+                    ),
+                    DropdownButtonFormField<String>(
+                      key: ValueKey('date:$selectedTitle:$selectedDate'),
+                      initialValue: selectedDate.isEmpty ? null : selectedDate,
+                      decoration: const InputDecoration(labelText: '日程（選択式）'),
+                      items: dates
+                          .map(
+                            (value) => DropdownMenuItem(
+                              value: value,
+                              child: Text(value),
                             ),
-                            onTap: () => setDialogState(() {
-                              titleController.text =
-                                  live['title']?.toString() ?? '';
-                              dateController.text =
-                                  live['event_date']?.toString() ?? '';
-                              venueController.text =
-                                  (live['venue'] ?? live['location_name'])
-                                      ?.toString() ??
-                                  '';
-                            }),
-                          );
-                        })
-                        .toList(),
-                  ),
+                          )
+                          .toList(),
+                      onChanged: (value) =>
+                          setDialogState(() => selectedDate = value ?? ''),
+                    ),
+                    DropdownButtonFormField<String>(
+                      key: ValueKey('venue:$selectedTitle:$selectedVenue'),
+                      initialValue: selectedVenue.isEmpty
+                          ? null
+                          : selectedVenue,
+                      decoration: const InputDecoration(labelText: '会場（選択式）'),
+                      items: venues
+                          .map(
+                            (value) => DropdownMenuItem(
+                              value: value,
+                              child: Text(value),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) =>
+                          setDialogState(() => selectedVenue = value ?? ''),
+                    ),
+                  ],
                 ),
-                const Divider(),
-                TextField(
-                  controller: titleController,
-                  readOnly: true,
-                  decoration: const InputDecoration(labelText: '選択したライブタイトル'),
-                ),
-                DropdownButtonFormField<String>(
-                  key: ValueKey('date:${dateController.text}'),
-                  initialValue: dateController.text.isEmpty
-                      ? null
-                      : dateController.text,
-                  decoration: const InputDecoration(labelText: '日程（選択式）'),
-                  items: lives
-                      .where(
-                        (raw) =>
-                            Map<String, dynamic>.from(
-                              raw as Map,
-                            )['title']?.toString() ==
-                            titleController.text,
-                      )
-                      .map(
-                        (raw) => Map<String, dynamic>.from(
-                          raw as Map,
-                        )['event_date']?.toString(),
-                      )
-                      .whereType<String>()
-                      .where((value) => value.isNotEmpty)
-                      .toSet()
-                      .map(
-                        (value) =>
-                            DropdownMenuItem(value: value, child: Text(value)),
-                      )
-                      .toList(),
-                  onChanged: (value) =>
-                      setDialogState(() => dateController.text = value ?? ''),
-                ),
-                DropdownButtonFormField<String>(
-                  key: ValueKey('venue:${venueController.text}'),
-                  initialValue: venueController.text.isEmpty
-                      ? null
-                      : venueController.text,
-                  decoration: const InputDecoration(labelText: '会場（選択式）'),
-                  items: lives
-                      .where(
-                        (raw) =>
-                            Map<String, dynamic>.from(
-                              raw as Map,
-                            )['title']?.toString() ==
-                            titleController.text,
-                      )
-                      .map(
-                        (raw) =>
-                            (Map<String, dynamic>.from(raw)['venue'] ??
-                                    Map<String, dynamic>.from(
-                                      raw,
-                                    )['location_name'])
-                                ?.toString(),
-                      )
-                      .whereType<String>()
-                      .where((value) => value.isNotEmpty)
-                      .toSet()
-                      .map(
-                        (value) =>
-                            DropdownMenuItem(value: value, child: Text(value)),
-                      )
-                      .toList(),
-                  onChanged: (value) =>
-                      setDialogState(() => venueController.text = value ?? ''),
-                ),
-              ],
+              ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('キャンセル'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final title = titleController.text.trim();
-                if (title.isEmpty || draft.length >= 100) return;
-                draft.add({
-                  'group_id': selectedGroupId,
-                  'group_name': selectedGroupName,
-                  'title': title,
-                  'event_date': dateController.text.trim(),
-                  'venue': venueController.text.trim(),
-                });
-                Navigator.pop(ctx);
-                setState(() => _attendedLives = draft);
-                _save();
-              },
-              child: const Text('保存'),
-            ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('キャンセル'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (selectedTitle.trim().isEmpty ||
+                      (editingIndex == null && draft.length >= 100)) {
+                    return;
+                  }
+                  final item = <String, dynamic>{
+                    'group_id': selectedGroupId,
+                    'group_name': selectedGroupName,
+                    'title': selectedTitle.trim(),
+                    'event_date': selectedDate.trim(),
+                    'venue': selectedVenue.trim(),
+                  };
+                  if (editingIndex == null) {
+                    draft.add(item);
+                  } else {
+                    draft[editingIndex!] = item;
+                  }
+                  Navigator.pop(ctx);
+                  setState(() => _attendedLives = draft);
+                  _save();
+                },
+                child: const Text('保存'),
+              ),
+            ],
+          );
+        },
       ),
     );
-    titleController.dispose();
-    dateController.dispose();
-    venueController.dispose();
   }
 
   Widget _profileCard({required bool readOnly, Map<String, dynamic>? public}) {
@@ -2207,6 +2261,9 @@ class _ProfileTabState extends State<ProfileTab> {
       attendedLives: publicAttended,
       visited: (public?['visited_count'] as num?)?.toInt() ?? _visitedCount,
       wants: (public?['want_count'] as num?)?.toInt() ?? _wantCount,
+      wantSpotNames: public?['want_spot_names'] is List
+          ? List<String>.from(public!['want_spot_names'] as List)
+          : _visibleWantSpotNames,
       liveCount: (public?['live_count'] as num?)?.toInt() ?? _liveCount,
       oshiDays: (public?['oshi_days'] as num?)?.toInt() ?? _oshiDays,
       readOnly: readOnly,
@@ -2348,6 +2405,9 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
             attendedLives: attendedLives,
             visited: (_data!['visited_count'] as num?)?.toInt() ?? 0,
             wants: (_data!['want_count'] as num?)?.toInt() ?? 0,
+            wantSpotNames: _data!['want_spot_names'] is List
+                ? List<String>.from(_data!['want_spot_names'] as List)
+                : const [],
             liveCount: (_data!['live_count'] as num?)?.toInt() ?? 0,
             oshiDays: (_data!['oshi_days'] as num?)?.toInt() ?? 0,
             readOnly: true,
