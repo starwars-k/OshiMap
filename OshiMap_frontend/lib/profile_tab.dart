@@ -235,10 +235,7 @@ class _AddFavoriteSongPageState extends State<_AddFavoriteSongPage> {
     if (groupName.isEmpty) return false;
     final artist = song['artist']?.toString().trim().toLowerCase() ?? '';
     final artistNames = song['artist_name']?.toString().trim().toLowerCase();
-    return artist == groupName ||
-        artistNames == groupName ||
-        artist.contains(groupName) ||
-        groupName.contains(artist);
+    return artist == groupName || artistNames == groupName;
   }
 
   void _toggleSong(Map<String, dynamic> song) {
@@ -791,42 +788,56 @@ class OshiProfileCard extends StatelessWidget {
             )
           : null,
       child: isLandscapeTicket
-          ? Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF111827) : Colors.white,
-                border: Border.all(color: theme, width: 2),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 104,
-                    child: Column(
+          ? AspectRatio(
+              aspectRatio: 16 / 9,
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF111827) : Colors.white,
+                  border: Border.all(color: theme, width: 2),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: SizedBox(
+                    width: 780,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.confirmation_number, size: 48, color: theme),
-                        const SizedBox(height: 8),
-                        Text(
-                          'LIVE\nTICKET',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: theme,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.2,
+                        SizedBox(
+                          width: 104,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.confirmation_number,
+                                size: 48,
+                                color: theme,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'LIVE\nTICKET',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: theme,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 1.2,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
+                        Container(
+                          width: 1,
+                          constraints: const BoxConstraints(minHeight: 180),
+                          margin: const EdgeInsets.symmetric(horizontal: 16),
+                          color: muted,
+                        ),
+                        Expanded(child: content),
                       ],
                     ),
                   ),
-                  Container(
-                    width: 1,
-                    height: 180,
-                    margin: const EdgeInsets.symmetric(horizontal: 16),
-                    color: muted,
-                  ),
-                  Expanded(child: content),
-                ],
+                ),
               ),
             )
           : card,
@@ -1290,6 +1301,7 @@ class _ProfileTabState extends State<ProfileTab> {
   List<dynamic> _attendedLives = [];
   List<dynamic> _songCandidates = [];
   List<dynamic> _attendedLiveCandidates = [];
+  final Map<int, List<String>> _oshiGroupMemberCandidates = {};
   Set<String> _visibleWantSpotKeys = {};
   String _bio = '';
   bool _loading = true;
@@ -1383,6 +1395,21 @@ class _ProfileTabState extends State<ProfileTab> {
             _attendedLiveCandidates = oshipedia['lives'] is List
                 ? List<dynamic>.from(oshipedia['lives'] as List)
                 : [];
+            final rawMembers = oshipedia['members'];
+            if (rawMembers is List) {
+              _oshiGroupMemberCandidates[groupId] = rawMembers
+                  .map(
+                    (member) => member is Map
+                        ? (member['name'] ?? member['member_name'])
+                              ?.toString()
+                              .trim()
+                        : member.toString().trim(),
+                  )
+                  .whereType<String>()
+                  .where((member) => member.isNotEmpty)
+                  .toSet()
+                  .toList();
+            }
           } catch (_) {
             _attendedLiveCandidates = [];
           }
@@ -1971,6 +1998,16 @@ class _ProfileTabState extends State<ProfileTab> {
     final groupId = (activeOshi['group_id'] as num?)?.toInt() ?? 0;
     final groupName = activeOshi['group_name']?.toString() ?? '';
     final members = <String>{};
+    members.addAll(_oshiGroupMemberCandidates[groupId] ?? const []);
+    final activeMembers = activeOshi['members'];
+    if (activeMembers is List) {
+      for (final member in activeMembers) {
+        final value = member is Map
+            ? (member['name'] ?? member['member_name'])?.toString().trim()
+            : member.toString().trim();
+        if (value?.isNotEmpty == true) members.add(value!);
+      }
+    }
     for (final raw in widget.groups) {
       if (raw is! Map) continue;
       final group = Map<String, dynamic>.from(raw);
@@ -2057,13 +2094,17 @@ class _ProfileTabState extends State<ProfileTab> {
         .where((title) => title.isNotEmpty)
         .toSet()
         .toList();
+    for (final raw in draft) {
+      final title = raw['title']?.toString().trim() ?? '';
+      if (title.isNotEmpty && !liveTitles.contains(title)) liveTitles.add(title);
+    }
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           final selectedLives = lives.where((raw) {
             final live = Map<String, dynamic>.from(raw as Map);
-            return live['title']?.toString() == selectedTitle;
+            return live['title']?.toString().trim() == selectedTitle;
           }).toList();
           final schedules = <String, ({String date, String venue})>{};
           for (final raw in selectedLives) {
@@ -2138,10 +2179,12 @@ class _ProfileTabState extends State<ProfileTab> {
                       const Divider(),
                     ],
                     DropdownButtonFormField<String>(
-                      key: ValueKey(selectedTitle),
+                      key: ValueKey('live-title:$selectedGroupId:$editingIndex'),
                       initialValue: selectedTitle.isEmpty
                           ? null
-                          : selectedTitle,
+                          : liveTitles.contains(selectedTitle)
+                          ? selectedTitle
+                          : null,
                       isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: '選択したライブタイトル',
@@ -2163,7 +2206,8 @@ class _ProfileTabState extends State<ProfileTab> {
                     if (selectedTitle.isNotEmpty)
                       DropdownButtonFormField<String>(
                         key: ValueKey(
-                          'schedule:$selectedTitle:$currentSchedule',
+                          'live-schedule:$selectedGroupId:$editingIndex:'
+                          '$selectedTitle:$currentSchedule',
                         ),
                         initialValue: schedules.containsKey(currentSchedule)
                             ? currentSchedule
