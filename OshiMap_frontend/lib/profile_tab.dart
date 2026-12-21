@@ -104,7 +104,9 @@ class _MemberSelectionPageState extends State<_MemberSelectionPage> {
         title: const Text('推しメンバー追加・編集'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, _selected),
+            onPressed: widget.members.isEmpty
+                ? null
+                : () => Navigator.pop(context, _selected),
             child: const Text('保存'),
           ),
         ],
@@ -409,7 +411,8 @@ class _AddFavoriteSongPageState extends State<_AddFavoriteSongPage> {
                     ..._results.map(_songTile),
                   const Divider(),
                 ],
-                if (widget.candidates.isNotEmpty) ...[
+                if (_queryController.text.trim().isEmpty &&
+                    widget.candidates.isNotEmpty) ...[
                   const ListTile(
                     title: Text(
                       '推しグループの楽曲候補',
@@ -874,10 +877,7 @@ class OshiProfileCard extends StatelessWidget {
     final stats = <Widget>[
       if (show('show_visited_count')) Text('投稿 $visited'),
       if (show('show_want_count'))
-        if (wantSpotNames.isEmpty)
-          const SizedBox.shrink()
-        else
-          for (final name in wantSpotNames) Text('行きたい $name'),
+        for (final name in wantSpotNames) Text('行きたい $name'),
       if (show('show_live_count')) Text('ライブ $liveCount'),
       if (show('show_oshi_days')) Text('推し歴 $oshiDays日'),
     ];
@@ -1629,167 +1629,184 @@ class _ProfileTabState extends State<ProfileTab> {
       _layoutOptions['section_order'] as List? ??
           _defaultLayoutOptions()['section_order'] as List,
     )..remove('favorite_lives');
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => SafeArea(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              16,
-              16,
-              16 + MediaQuery.viewInsetsOf(ctx).bottom,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'レイアウト設定',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                for (final entry in labels.entries)
-                  SwitchListTile(
-                    title: Text(entry.value),
-                    value: draftConfig[entry.key] ?? true,
-                    onChanged: (value) =>
-                        setSheetState(() => draftConfig[entry.key] = value),
-                  ),
-                for (final entry in <String, List<String>>{
-                  'card_theme': ['notebook', 'polaroid', 'ticket'],
-                  'song_format': ['polaroid_grid', 'cd_shelf', 'list'],
-                  'live_format': ['ticket', 'stamp_list'],
-                  'stat_format': ['stamp', 'label'],
-                  'card_aspect': ['story', 'landscape', 'auto'],
-                }.entries)
-                  Builder(
-                    builder: (context) {
-                      final selected = draftLayout[entry.key]?.toString();
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _profileLayoutLabels[entry.key] ?? entry.key,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          Text(
-                            _profileLayoutDescriptions[entry.key] ?? '',
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          DropdownButtonFormField<String>(
-                            initialValue: entry.value.contains(selected)
-                                ? selected
-                                : entry.value.first,
-                            items: entry.value
-                                .map(
-                                  (v) => DropdownMenuItem(
-                                    value: v,
-                                    child: Text(
-                                      _profileLayoutOptions[entry.key]?[v] ?? v,
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (v) =>
-                                setSheetState(() => draftLayout[entry.key] = v),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4, bottom: 8),
-                            child: Text(
-                              _profileLayoutOptionDescriptions[entry
-                                      .key]?[draftLayout[entry.key]
-                                          ?.toString() ??
-                                      entry.value.first] ??
-                                  '',
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                const Divider(),
-                const Text(
-                  'セクション表示順',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const Text('上下ボタンで表示順を変更できます', style: TextStyle(fontSize: 12)),
-                ...List.generate(
-                  (draftLayout['section_order'] as List).length,
-                  (index) {
-                    final key = (draftLayout['section_order'] as List)[index]
-                        .toString();
-                    return ListTile(
-                      key: ValueKey(key),
-                      dense: true,
-                      leading: const Icon(Icons.drag_handle),
-                      title: Text(_profileSectionLabels[key] ?? key),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            onPressed: index == 0
-                                ? null
-                                : () => setSheetState(() {
-                                    final order = List<String>.from(
-                                      draftLayout['section_order'] as List,
-                                    );
-                                    final item = order.removeAt(index);
-                                    order.insert(index - 1, item);
-                                    draftLayout['section_order'] = order;
-                                  }),
-                            icon: const Icon(Icons.arrow_upward),
-                          ),
-                          IconButton(
-                            onPressed:
-                                index ==
-                                    (draftLayout['section_order'] as List)
-                                            .length -
-                                        1
-                                ? null
-                                : () => setSheetState(() {
-                                    final order = List<String>.from(
-                                      draftLayout['section_order'] as List,
-                                    );
-                                    final item = order.removeAt(index);
-                                    order.insert(index + 1, item);
-                                    draftLayout['section_order'] = order;
-                                  }),
-                            icon: const Icon(Icons.arrow_downward),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
+    final result =
+        await Navigator.push<
+          ({Map<String, bool> config, Map<String, dynamic> layout})
+        >(
+          context,
+          MaterialPageRoute(
+            builder: (ctx) => StatefulBuilder(
+              builder: (ctx, setPageState) => Scaffold(
+                appBar: AppBar(
+                  title: const Text('レイアウト設定'),
+                  actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(ctx),
                       child: const Text('キャンセル'),
                     ),
-                    const SizedBox(width: 8),
                     FilledButton(
-                      onPressed: () async {
-                        Navigator.pop(ctx);
-                        setState(() {
-                          _config = draftConfig;
-                          _layoutOptions = draftLayout;
-                        });
-                        await _save();
-                      },
+                      onPressed: () => Navigator.pop(ctx, (
+                        config: draftConfig,
+                        layout: draftLayout,
+                      )),
                       child: const Text('保存'),
                     ),
                   ],
                 ),
-              ],
+                body: SafeArea(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final entry in labels.entries)
+                          SwitchListTile(
+                            title: Text(entry.value),
+                            value: draftConfig[entry.key] ?? true,
+                            onChanged: (value) => setPageState(
+                              () => draftConfig[entry.key] = value,
+                            ),
+                          ),
+                        for (final entry in <String, List<String>>{
+                          'card_theme': ['notebook', 'polaroid', 'ticket'],
+                          'song_format': ['polaroid_grid', 'cd_shelf', 'list'],
+                          'live_format': ['ticket', 'stamp_list'],
+                          'stat_format': ['stamp', 'label'],
+                          'card_aspect': ['story', 'landscape', 'auto'],
+                        }.entries)
+                          Builder(
+                            builder: (context) {
+                              final selected = draftLayout[entry.key]
+                                  ?.toString();
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _profileLayoutLabels[entry.key] ??
+                                        entry.key,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  Text(
+                                    _profileLayoutDescriptions[entry.key] ?? '',
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                  DropdownButtonFormField<String>(
+                                    initialValue: entry.value.contains(selected)
+                                        ? selected
+                                        : entry.value.first,
+                                    items: entry.value
+                                        .map(
+                                          (v) => DropdownMenuItem(
+                                            value: v,
+                                            child: Text(
+                                              _profileLayoutOptions[entry
+                                                      .key]?[v] ??
+                                                  v,
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
+                                    onChanged: (v) => setPageState(
+                                      () => draftLayout[entry.key] = v,
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      top: 4,
+                                      bottom: 8,
+                                    ),
+                                    child: Text(
+                                      _profileLayoutOptionDescriptions[entry
+                                              .key]?[draftLayout[entry.key]
+                                                  ?.toString() ??
+                                              entry.value.first] ??
+                                          '',
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        const Divider(),
+                        const Text(
+                          'セクション表示順',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        const Text(
+                          '上下ボタンで表示順を変更できます',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                        ...List.generate(
+                          (draftLayout['section_order'] as List).length,
+                          (index) {
+                            final key =
+                                (draftLayout['section_order'] as List)[index]
+                                    .toString();
+                            return ListTile(
+                              key: ValueKey(key),
+                              dense: true,
+                              leading: const Icon(Icons.drag_handle),
+                              title: Text(_profileSectionLabels[key] ?? key),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    onPressed: index == 0
+                                        ? null
+                                        : () => setPageState(() {
+                                            final order = List<String>.from(
+                                              draftLayout['section_order']
+                                                  as List,
+                                            );
+                                            final item = order.removeAt(index);
+                                            order.insert(index - 1, item);
+                                            draftLayout['section_order'] =
+                                                order;
+                                          }),
+                                    icon: const Icon(Icons.arrow_upward),
+                                  ),
+                                  IconButton(
+                                    onPressed:
+                                        index ==
+                                            (draftLayout['section_order']
+                                                        as List)
+                                                    .length -
+                                                1
+                                        ? null
+                                        : () => setPageState(() {
+                                            final order = List<String>.from(
+                                              draftLayout['section_order']
+                                                  as List,
+                                            );
+                                            final item = order.removeAt(index);
+                                            order.insert(index + 1, item);
+                                            draftLayout['section_order'] =
+                                                order;
+                                          }),
+                                    icon: const Icon(Icons.arrow_downward),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
-      ),
-    );
+        );
+    if (result == null) return;
+    setState(() {
+      _config = result.config;
+      _layoutOptions = result.layout;
+    });
+    await _save();
   }
 
   Future<void> _showEditMenuSheet() async {
@@ -2048,31 +2065,25 @@ class _ProfileTabState extends State<ProfileTab> {
             final live = Map<String, dynamic>.from(raw as Map);
             return live['title']?.toString() == selectedTitle;
           }).toList();
-          final dates = selectedLives
-              .map(
-                (raw) =>
-                    Map<String, dynamic>.from(
-                      raw as Map,
-                    )['event_date']?.toString() ??
-                    '',
-              )
-              .where((value) => value.isNotEmpty)
-              .toSet()
-              .toList();
-          if (selectedDate.isNotEmpty && !dates.contains(selectedDate)) {
-            dates.add(selectedDate);
+          final schedules = <String, ({String date, String venue})>{};
+          for (final raw in selectedLives) {
+            final live = Map<String, dynamic>.from(raw as Map);
+            final date = live['event_date']?.toString() ?? '';
+            final venue =
+                (live['venue'] ?? live['location_name'])?.toString() ?? '';
+            if (date.isNotEmpty || venue.isNotEmpty) {
+              schedules['$date|$venue'] = (date: date, venue: venue);
+            }
           }
-          final venues = selectedLives
-              .map((raw) {
-                final live = Map<String, dynamic>.from(raw as Map);
-                return (live['venue'] ?? live['location_name'])?.toString() ??
-                    '';
-              })
-              .where((value) => value.isNotEmpty)
-              .toSet()
-              .toList();
-          if (selectedVenue.isNotEmpty && !venues.contains(selectedVenue)) {
-            venues.add(selectedVenue);
+          final currentSchedule =
+              selectedDate.isNotEmpty || selectedVenue.isNotEmpty
+              ? '$selectedDate|$selectedVenue'
+              : '';
+          if (currentSchedule.isNotEmpty) {
+            schedules[currentSchedule] = (
+              date: selectedDate,
+              venue: selectedVenue,
+            );
           }
           return AlertDialog(
             title: const Text('参加したライブを追加・編集'),
@@ -2149,38 +2160,33 @@ class _ProfileTabState extends State<ProfileTab> {
                         selectedVenue = '';
                       }),
                     ),
-                    DropdownButtonFormField<String>(
-                      key: ValueKey('date:$selectedTitle:$selectedDate'),
-                      initialValue: selectedDate.isEmpty ? null : selectedDate,
-                      decoration: const InputDecoration(labelText: '日程（選択式）'),
-                      items: dates
-                          .map(
-                            (value) => DropdownMenuItem(
-                              value: value,
-                              child: Text(value),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) =>
-                          setDialogState(() => selectedDate = value ?? ''),
-                    ),
-                    DropdownButtonFormField<String>(
-                      key: ValueKey('venue:$selectedTitle:$selectedVenue'),
-                      initialValue: selectedVenue.isEmpty
-                          ? null
-                          : selectedVenue,
-                      decoration: const InputDecoration(labelText: '会場（選択式）'),
-                      items: venues
-                          .map(
-                            (value) => DropdownMenuItem(
-                              value: value,
-                              child: Text(value),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) =>
-                          setDialogState(() => selectedVenue = value ?? ''),
-                    ),
+                    if (selectedTitle.isNotEmpty)
+                      DropdownButtonFormField<String>(
+                        key: ValueKey(
+                          'schedule:$selectedTitle:$currentSchedule',
+                        ),
+                        initialValue: schedules.containsKey(currentSchedule)
+                            ? currentSchedule
+                            : null,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: '日程・会場'),
+                        items: schedules.entries
+                            .map(
+                              (entry) => DropdownMenuItem(
+                                value: entry.key,
+                                child: Text(
+                                  '${entry.value.date} ${entry.value.venue}'
+                                      .trim(),
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) => setDialogState(() {
+                          final schedule = schedules[value];
+                          selectedDate = schedule?.date ?? '';
+                          selectedVenue = schedule?.venue ?? '';
+                        }),
+                      ),
                   ],
                 ),
               ),
@@ -2193,6 +2199,7 @@ class _ProfileTabState extends State<ProfileTab> {
               FilledButton(
                 onPressed: () {
                   if (selectedTitle.trim().isEmpty ||
+                      currentSchedule.isEmpty ||
                       (editingIndex == null && draft.length >= 100)) {
                     return;
                   }
