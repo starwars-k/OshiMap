@@ -1410,6 +1410,29 @@ class ApiClient {
     throw Exception('Oshipediaの取得に失敗しました');
   }
 
+  Future<JsonMap> fetchOshipediaTabSettings() async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/users/me/oshipedia-tab-settings'),
+      headers: await _headers(auth: true),
+    );
+    if (res.statusCode == 200) {
+      return _decodeJsonMap(res, 'Oshipediaタブ設定');
+    }
+    if (res.statusCode == 404) return <String, dynamic>{};
+    throw Exception('Oshipediaタブ設定の取得に失敗しました（HTTP ${res.statusCode}）');
+  }
+
+  Future<void> updateOshipediaTabSettings(JsonMap settings) async {
+    final res = await http.put(
+      Uri.parse('$baseUrl/users/me/oshipedia-tab-settings'),
+      headers: await _headers(auth: true),
+      body: jsonEncode(settings),
+    );
+    if (res.statusCode != 200 && res.statusCode != 204) {
+      throw Exception('Oshipediaタブ設定の保存に失敗しました（HTTP ${res.statusCode}）');
+    }
+  }
+
   Future<void> updateOshipediaProfile(
     int groupId,
     Map<String, dynamic> payload,

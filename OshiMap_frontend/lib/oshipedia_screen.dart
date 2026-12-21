@@ -46,13 +46,16 @@ class OshipediaScreen extends StatefulWidget {
 
 class _OshipediaScreenState extends State<OshipediaScreen> {
   final ScrollController _scroll = ScrollController();
-  final ScrollController _groupSearchScrollCtrl = ScrollController();
   final Map<String, GlobalKey> _keys = {};
   int? _currentGroupId;
-  final TextEditingController _groupSearchCtrl = TextEditingController();
-  final FocusNode _groupSearchFocusNode = FocusNode();
-  String _groupSearchQuery = '';
-  bool _isGroupSearchOpen = false;
+  final List<String> _defaultTabIds = const [
+    'profile',
+    'members',
+    'lives',
+    'spots',
+  ];
+  late List<String> _tabOrder;
+  late Set<String> _visibleTabs;
   JsonMap? _data;
   bool _loading = false;
   String? _error;
@@ -78,14 +81,10 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     _currentGroupId = _isSelectedGroup(widget.groupId)
         ? widget.groupId
         : (_selectedGroupIds.isEmpty ? null : _selectedGroupIds.first);
-    _groupSearchFocusNode.addListener(_onGroupSearchFocusChanged);
+    _tabOrder = List<String>.from(_defaultTabIds);
+    _visibleTabs = _defaultTabIds.toSet();
+    _loadTabSettings();
     _load();
-  }
-
-  void _onGroupSearchFocusChanged() {
-    if (_groupSearchFocusNode.hasFocus && !_isGroupSearchOpen && mounted) {
-      setState(() => _isGroupSearchOpen = true);
-    }
   }
 
   @override
@@ -102,12 +101,128 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
 
   @override
   void dispose() {
-    _groupSearchFocusNode.removeListener(_onGroupSearchFocusChanged);
-    _groupSearchFocusNode.dispose();
     _scroll.dispose();
-    _groupSearchScrollCtrl.dispose();
-    _groupSearchCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadTabSettings() async {
+    try {
+      final settings = await widget.api.fetchOshipediaTabSettings();
+      final tabs = settings['tabs'];
+      if (tabs is List) {
+        final order = <String>[];
+        final visible = <String>{};
+        for (final value in tabs) {
+          if (value is! Map) continue;
+          final id = value['id']?.toString();
+          if (id == null ||
+              !_defaultTabIds.contains(id) ||
+              order.contains(id)) {
+            continue;
+          }
+          order.add(id);
+          if (value['visible'] != false) visible.add(id);
+        }
+        for (final id in _defaultTabIds) {
+          if (!order.contains(id)) {
+            order.add(id);
+            visible.add(id);
+          }
+        }
+        if (mounted) {
+          setState(() {
+            _tabOrder = order;
+            _visibleTabs = visible;
+          });
+        }
+      }
+    } catch (error) {
+      debugPrint('Oshipedia tab settings load failed: $error');
+    }
+  }
+
+  Future<void> _saveTabSettings() async {
+    await widget.api.updateOshipediaTabSettings({
+      'tabs': [
+        for (var index = 0; index < _tabOrder.length; index++)
+          {
+            'id': _tabOrder[index],
+            'visible': _visibleTabs.contains(_tabOrder[index]),
+            'order': index,
+          },
+      ],
+    });
+  }
+
+  Future<void> _showTabSettings() async {
+    var order = List<String>.from(_tabOrder);
+    var visible = Set<String>.from(_visibleTabs);
+    final titles = <String, String>{
+      'profile': 'グループプロフィール',
+      'members': 'メンバー',
+      'lives': 'ライブ・ツアー',
+      'spots': '聖地・ファン情報',
+    };
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('タブ表示設定'),
+          content: SizedBox(
+            width: 420,
+            height: 320,
+            child: ReorderableListView.builder(
+              shrinkWrap: true,
+              itemCount: order.length,
+              onReorder: (oldIndex, newIndex) {
+                setDialogState(() {
+                  if (newIndex > oldIndex) newIndex--;
+                  final id = order.removeAt(oldIndex);
+                  order.insert(newIndex, id);
+                });
+              },
+              itemBuilder: (context, index) {
+                final id = order[index];
+                return SwitchListTile(
+                  key: ValueKey(id),
+                  title: Text(titles[id] ?? id),
+                  value: visible.contains(id),
+                  onChanged: (enabled) {
+                    setDialogState(() {
+                      enabled ? visible.add(id) : visible.remove(id);
+                    });
+                  },
+                );
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('キャンセル'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('保存'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved != true) return;
+    setState(() {
+      _tabOrder = order;
+      _visibleTabs = visible;
+    });
+    try {
+      await _saveTabSettings();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('タブ設定の保存に失敗しました: $error')));
+      }
+    }
   }
 
   Future<void> _load() async {
@@ -371,8 +486,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   List<dynamic> _list(String key) =>
       (_data?[key] as List<dynamic>? ?? const []);
   String _text(dynamic v) => v?.toString() ?? '';
-  String _norm(String s) =>
-      s.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
   String _clean(String value) => value.trim().replaceAll(RegExp(r'\s+'), ' ');
   bool _validHttpUrl(String value) {
     final uri = Uri.tryParse(value.trim());
@@ -1215,265 +1328,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     }
   }
 
-  Widget _buildGroupSearchBar(
-    Color primaryText,
-    Color secondaryText,
-    Color cardBackground,
-    Color borderColor,
-  ) {
-    final matches = <dynamic>[];
-    if (_groupSearchQuery.trim().isNotEmpty) {
-      for (final group in widget.groups) {
-        if (group is! Map) continue;
-        final name = group['name']?.toString() ?? '';
-        final id = (group['id'] is num)
-            ? (group['id'] as num).toInt()
-            : int.tryParse(group['id']?.toString() ?? '');
-        if (id != null &&
-            _isSelectedGroup(id) &&
-            _norm(name).contains(_norm(_groupSearchQuery))) {
-          matches.add(group);
-        }
-      }
-    } else if (_isGroupSearchOpen) {
-      for (final group in widget.groups) {
-        if (group is! Map) continue;
-        final id = (group['id'] is num)
-            ? (group['id'] as num).toInt()
-            : int.tryParse(group['id']?.toString() ?? '');
-        if (id != null && id != _currentGroupId && _isSelectedGroup(id)) {
-          matches.add(group);
-        }
-      }
-      matches.sort((a, b) {
-        final aId = (a['id'] is num)
-            ? (a['id'] as num).toInt()
-            : int.tryParse(a['id']?.toString() ?? '');
-        final bId = (b['id'] is num)
-            ? (b['id'] as num).toInt()
-            : int.tryParse(b['id']?.toString() ?? '');
-        final aOwned = _oshiEntryForGroup(aId) != null;
-        final bOwned = _oshiEntryForGroup(bId) != null;
-        if (aOwned != bOwned) return aOwned ? -1 : 1;
-        final aName = a['name']?.toString() ?? '';
-        final bName = b['name']?.toString() ?? '';
-        return aName.compareTo(bName);
-      });
-      if (matches.length > 30) matches.removeRange(30, matches.length);
-    }
-    return TapRegion(
-      onTapOutside: (_) {
-        if (_isGroupSearchOpen || _groupSearchFocusNode.hasFocus) {
-          _groupSearchFocusNode.unfocus();
-          if (mounted) setState(() => _isGroupSearchOpen = false);
-        }
-      },
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            controller: _groupSearchCtrl,
-            focusNode: _groupSearchFocusNode,
-            onTap: () {
-              if (!_isGroupSearchOpen) {
-                setState(() => _isGroupSearchOpen = true);
-              }
-            },
-            onTapOutside: (_) {},
-            style: TextStyle(color: primaryText),
-            decoration: InputDecoration(
-              hintText: '選択中の推しを検索...',
-              hintStyle: TextStyle(color: secondaryText),
-              prefixIcon: Icon(Icons.search, color: secondaryText),
-              filled: true,
-              fillColor: cardBackground,
-              enabledBorder: OutlineInputBorder(
-                borderSide: BorderSide(color: borderColor),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderSide: BorderSide(color: widget.themeColor, width: 2),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              suffixIcon: _groupSearchQuery.isNotEmpty
-                  ? IconButton(
-                      tooltip: 'クリア',
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _groupSearchCtrl.clear();
-                        setState(() {
-                          _groupSearchQuery = '';
-                          _isGroupSearchOpen = true;
-                        });
-                      },
-                    )
-                  : null,
-            ),
-            onChanged: (value) => setState(() {
-              _groupSearchQuery = value;
-              _isGroupSearchOpen = true;
-            }),
-          ),
-          if (_isGroupSearchOpen || _groupSearchQuery.trim().isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Material(
-              elevation: 4,
-              color: cardBackground,
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: widget.themeColor.withValues(alpha: 0.5),
-                  ),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      child: Text(
-                        _groupSearchQuery.trim().isNotEmpty
-                            ? '検索結果（${matches.length}件）'
-                            : '選択中の推し候補（${matches.length}件）',
-                        style: TextStyle(color: secondaryText, fontSize: 12),
-                      ),
-                    ),
-                    const Divider(height: 1),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 220),
-                      child: matches.isEmpty
-                          ? Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Text(
-                                _groupSearchQuery.trim().isNotEmpty
-                                    ? '該当するグループが見つかりません'
-                                    : '選択中の推し候補がありません',
-                                style: TextStyle(color: secondaryText),
-                              ),
-                            )
-                          : Scrollbar(
-                              controller: _groupSearchScrollCtrl,
-                              thumbVisibility: true,
-                              child: ListView.separated(
-                                controller: _groupSearchScrollCtrl,
-                                primary: false,
-                                shrinkWrap: true,
-                                padding: EdgeInsets.zero,
-                                itemCount: matches.length,
-                                separatorBuilder: (_, __) =>
-                                    const Divider(height: 1),
-                                itemBuilder: (context, index) {
-                                  final map = Map<String, dynamic>.from(
-                                    matches[index] as Map,
-                                  );
-                                  final id = (map['id'] is num)
-                                      ? (map['id'] as num).toInt()
-                                      : int.tryParse(
-                                          map['id']?.toString() ?? '',
-                                        );
-                                  if (id == null)
-                                    return const SizedBox.shrink();
-                                  final name = map['name']?.toString() ?? '';
-                                  final entry = _oshiEntryForGroup(id);
-                                  final canEdit = _isSelectedGroup(id);
-                                  final owned = entry != null;
-                                  return ListTile(
-                                    title: Text(
-                                      name,
-                                      style: TextStyle(color: primaryText),
-                                    ),
-                                    trailing: Wrap(
-                                      spacing: 4,
-                                      children: [
-                                        if (id == _currentGroupId)
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 4,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              borderRadius:
-                                                  BorderRadius.circular(999),
-                                              border: Border.all(
-                                                color: widget.themeColor,
-                                              ),
-                                            ),
-                                            child: Text(
-                                              '表示中',
-                                              style: TextStyle(
-                                                fontSize: 11,
-                                                color: widget.themeColor,
-                                              ),
-                                            ),
-                                          ),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 4,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: canEdit
-                                                ? widget.themeColor.withValues(
-                                                    alpha: 0.18,
-                                                  )
-                                                : cardBackground,
-                                            borderRadius: BorderRadius.circular(
-                                              999,
-                                            ),
-                                            border: Border.all(
-                                              color: canEdit
-                                                  ? widget.themeColor
-                                                  : borderColor,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            canEdit
-                                                ? '編集可'
-                                                : owned
-                                                ? '閲覧専用'
-                                                : '未登録',
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              color: canEdit
-                                                  ? widget.themeColor
-                                                  : secondaryText,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    onTap: () {
-                                      if (!_isSelectedGroup(id)) return;
-                                      _groupSearchFocusNode.unfocus();
-                                      _groupSearchCtrl.clear();
-                                      setState(() {
-                                        _currentGroupId = id;
-                                        _groupSearchQuery = '';
-                                        _isGroupSearchOpen = false;
-                                      });
-                                      widget.onSelectGroup?.call(id);
-                                      _load();
-                                    },
-                                  );
-                                },
-                              ),
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   Widget _section(
     String title,
     Widget child, {
@@ -1529,6 +1383,13 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       child: Text('$n $title', style: TextStyle(color: widget.themeColor)),
     ),
   );
+
+  int _tabNumber(String id) => switch (id) {
+    'profile' => 1,
+    'members' => 2,
+    'lives' => 3,
+    _ => 4,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -1619,13 +1480,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
             96,
           ),
           children: [
-            _buildGroupSearchBar(
-              primaryText,
-              secondaryText,
-              cardBackground,
-              borderColor,
-            ),
-            const SizedBox(height: 10),
             Text(
               groupName,
               style: TextStyle(
@@ -1652,6 +1506,11 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                     label: const Text('個人メモを編集'),
                   ),
                   const Spacer(),
+                  IconButton(
+                    tooltip: 'タブ表示設定',
+                    onPressed: _showTabSettings,
+                    icon: const Icon(Icons.tune),
+                  ),
                   IconButton(
                     tooltip: 'Oshipediaをエクスポート',
                     onPressed: _exportBundle,
@@ -1775,14 +1634,23 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                     '目次',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                  _tocItem(1, 'グループプロフィール'),
-                  _tocItem(2, 'メンバー'),
-                  _tocItem(3, 'ライブ・ツアー'),
-                  _tocItem(4, '聖地・ファン情報'),
+                  for (final tabId in _tabOrder)
+                    if (_visibleTabs.contains(tabId))
+                      _tocItem(
+                        _tabNumber(tabId),
+                        switch (tabId) {
+                          'profile' => 'グループプロフィール',
+                          'members' => 'メンバー',
+                          'lives' => 'ライブ・ツアー',
+                          _ => '聖地・ファン情報',
+                        },
+                      ),
                 ],
               ),
             ),
-            _section(
+            for (final tabId in _tabOrder.where(_visibleTabs.contains)) ...[
+              if (tabId == 'profile')
+                _section(
               'グループプロフィール',
               Container(
                 key: k1,
@@ -1800,7 +1668,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 child: const Text('[編集]'),
               ),
             ),
-            _section(
+              if (tabId == 'members')
+                _section(
               'メンバー',
               Column(
                 key: k2,
@@ -1927,7 +1796,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 child: const Text('[+ メンバー追加]'),
               ),
             ),
-            _section(
+              if (tabId == 'lives')
+                _section(
               'ライブ・ツアー',
               Column(
                 key: k3,
@@ -1990,7 +1860,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 child: const Text('[+ ライブ追加]'),
               ),
             ),
-            _section(
+              if (tabId == 'spots')
+                _section(
               '聖地・ファン情報',
               Column(
                 key: k4,
@@ -2077,6 +1948,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 child: const Text('[+ 聖地情報を追加]'),
               ),
             ),
+            ],
           ],
         ),
       ),
