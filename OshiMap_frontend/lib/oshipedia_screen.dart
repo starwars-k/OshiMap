@@ -3,6 +3,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_client.dart';
@@ -156,9 +157,11 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       await _loadUserId();
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_selectedKey, jsonEncode(_selectedGroupIds));
-      final official = await widget.api.fetchOshipedia(groupId);
+      final official = await _loadDefault(groupId);
       final personal = await _readPersonal(groupId);
-      final data = personal ?? _copyJson(official);
+      final data = personal == null
+          ? _copyJson(official)
+          : _mergeJson(_copyJson(official), personal);
       if (!mounted) return;
       setState(() {
         _data = _currentGroupId == groupId ? data : null;
@@ -175,6 +178,159 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
 
   Map<String, dynamic> _copyJson(Map<String, dynamic> value) =>
       (jsonDecode(jsonEncode(value)) as Map).cast<String, dynamic>();
+
+  Map<String, dynamic> _mergeJson(
+    Map<String, dynamic> defaults,
+    Map<String, dynamic> overlay,
+  ) {
+    final merged = <String, dynamic>{...defaults};
+    for (final entry in overlay.entries) {
+      final defaultValue = merged[entry.key];
+      if (defaultValue is Map && entry.value is Map) {
+        merged[entry.key] = _mergeJson(
+          Map<String, dynamic>.from(defaultValue),
+          Map<String, dynamic>.from(entry.value),
+        );
+      } else {
+        merged[entry.key] = entry.value;
+      }
+    }
+    return merged;
+  }
+
+  Future<Map<String, dynamic>> _loadDefault(int groupId) async {
+    final groupName = widget.groups
+        .whereType<Map>()
+        .map((entry) => Map<String, dynamic>.from(entry))
+        .where((entry) => (entry['id'] as num?)?.toInt() == groupId)
+        .map((entry) => entry['name']?.toString() ?? '')
+        .firstWhere((name) => name.isNotEmpty, orElse: () => '');
+    final names = <String>{if (groupName.isNotEmpty) groupName};
+    final relativeBases = <Uri>[
+      Uri.base,
+      Uri.base.resolve('../'),
+    ];
+    for (final base in relativeBases) {
+      try {
+        final manifest = await _fetchJson(
+          base.resolve('data/oshipedia/seed_manifest.json'),
+        );
+        if (manifest is List) {
+          for (var index = 0; index < manifest.length; index++) {
+            final entry = manifest[index];
+            if (entry is Map &&
+                (entry['group_id'] as num?)?.toInt() == groupId) {
+              names.add(entry['name']?.toString() ?? '');
+              if (entry['name'] != null) {
+                final name = entry['name'].toString();
+                for (final fileName in <String>{
+                  name,
+                  name.replaceAll('/', '_'),
+                }) {
+                  final path =
+                      'data/oshipedia/groups/${index + 1}_$fileName.json';
+                  final data = await _fetchGroup(base.resolve(path), groupId);
+                  if (data != null) return data;
+                }
+              }
+            }
+          }
+        }
+      } catch (_) {
+        // Try the next base URL; local and GitHub Pages layouts differ.
+      }
+    }
+    for (final base in relativeBases) {
+      for (final name in names) {
+        for (var index = 1; index <= 53; index++) {
+          for (final fileName in <String>{name, name.replaceAll('/', '_')}) {
+            final data = await _fetchGroup(
+              base.resolve('data/oshipedia/groups/${index}_$fileName.json'),
+              groupId,
+            );
+            if (data != null) return data;
+          }
+        }
+      }
+    }
+    return widget.api.fetchOshipedia(groupId).then(_normalizeDefault);
+  }
+
+  Future<dynamic> _fetchJson(Uri uri) async {
+    final response = await http.get(uri);
+    if (response.statusCode != 200) {
+      throw Exception('JSON seed not found: ${uri.path}');
+    }
+    return jsonDecode(utf8.decode(response.bodyBytes));
+  }
+
+  Future<Map<String, dynamic>?> _fetchGroup(Uri uri, int groupId) async {
+    try {
+      final decoded = await _fetchJson(uri);
+      if (decoded is Map) {
+        final data = Map<String, dynamic>.from(decoded);
+        if ((data['group_id'] as num?)?.toInt() == groupId) {
+          return _normalizeDefault(data);
+        }
+      }
+    } catch (_) {
+      // A candidate path is allowed to be absent.
+    }
+    return null;
+  }
+
+  Map<String, dynamic> _normalizeDefault(Map<String, dynamic> value) {
+    final data = _copyJson(value);
+    final profile = _map(data['profile']);
+    data['profile'] = {
+      ...profile,
+      'lead_summary':
+          profile['lead_summary']?.toString().trim() ??
+          profile['biography']?.toString().trim() ??
+          '',
+      'agency_label': profile['agency_label']?.toString().trim() ??
+          [
+            profile['agency']?.toString().trim() ?? '',
+            profile['label']?.toString().trim() ?? '',
+          ].where((value) => value.isNotEmpty).join(' / '),
+      'biography':
+          profile['biography']?.toString().trim() ??
+          profile['lead_summary']?.toString().trim() ??
+          '',
+    };
+    data['group'] = {
+      'id': data['group_id'],
+      'name': data['name'],
+      ..._map(data['group']),
+    };
+    data['members'] = (_listValue(data['members']))
+        .whereType<Map>()
+        .map((value) {
+          final member = Map<String, dynamic>.from(value);
+          return {
+            ...member,
+            'position_role':
+                member['position_role'] ?? member['role'] ?? '',
+          };
+        })
+        .toList();
+    data['lives'] = (_listValue(data['lives']))
+        .whereType<Map>()
+        .map((value) {
+          final live = Map<String, dynamic>.from(value);
+          return {
+            ...live,
+            'dates': _listValue(live['dates']),
+            'setlist': _listValue(live['setlist']),
+          };
+        })
+        .toList();
+    data['spots'] = _listValue(data['spots']);
+    return data;
+  }
+
+  List<dynamic> _listValue(dynamic value) =>
+      value is List ? List<dynamic>.from(value) : <dynamic>[];
 
   Future<void> _loadUserId() async {
     if (_userId != null && _userId!.isNotEmpty) return;
@@ -272,7 +428,11 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
       value is Map<String, dynamic> ? value : <String, dynamic>{};
   List<dynamic> _list(String key) =>
       (_data?[key] as List<dynamic>? ?? const []);
-  String _text(dynamic v) => v?.toString() ?? '';
+  String _text(dynamic v) => v?.toString().trim() ?? '';
+  String _display(dynamic value, [String unset = '未設定']) {
+    final text = _text(value);
+    return text.isEmpty ? unset : text;
+  }
   String _clean(String value) => value.trim().replaceAll(RegExp(r'\s+'), ' ');
   bool _validHttpUrl(String value) {
     final uri = Uri.tryParse(value.trim());
@@ -615,6 +775,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     );
     if (result == true) {
       final profile = {
+        ...p,
         'lead_summary': _clean(c[0].text),
         'formed_year': _clean(c[1].text),
         'agency_label': _clean(c[2].text),
@@ -969,6 +1130,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         'venue': _clean(tc[2].text),
         'description': tc[3].text.trim(),
         'sort_order': live?['sort_order'] ?? 0,
+        'dates': List<dynamic>.from(live?['dates'] as List? ?? const []),
+        'setlist': List<dynamic>.from(live?['setlist'] as List? ?? const []),
       };
       _replaceRecord('lives', live, payload);
       await _savePersonal();
@@ -1343,13 +1506,13 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   TableRow(
                     children: [
                       _cell('結成・デビュー年', label: true),
-                      _cell(_text(profile['formed_year'])),
+                      _cell(_display(profile['formed_year'])),
                     ],
                   ),
                   TableRow(
                     children: [
                       _cell('事務所・レーベル', label: true),
-                      _cell(_text(profile['agency_label'])),
+                      _cell(_display(profile['agency_label'])),
                     ],
                   ),
                   if (_text(profile['fan_name']).trim().isNotEmpty)
@@ -1362,7 +1525,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   TableRow(
                     children: [
                       _cell('公式URL', label: true),
-                      _cell(_text(profile['official_url'])),
+                      _cell(_display(profile['official_url'])),
                     ],
                   ),
                   TableRow(
@@ -1422,9 +1585,10 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 key: k1,
                 width: double.infinity,
                 child: Text(
-                  _text(profile['biography']).isEmpty
-                      ? 'プロフィール情報を編集してください。'
-                      : _text(profile['biography']),
+                  _display(
+                    profile['biography'],
+                    'プロフィール情報は未設定です。',
+                  ),
                   style: const TextStyle(height: 1.7),
                 ),
               ),
@@ -1478,7 +1642,12 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                                 Padding(
                                   padding: const EdgeInsets.all(8),
                                   child: memberColor == null
-                                      ? const Text('なし')
+                                      ? Text(
+                                          _display(
+                                            map['member_color_name'],
+                                            '未設定',
+                                          ),
+                                        )
                                       : Row(
                                           children: [
                                             Container(
@@ -1497,8 +1666,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                                           ],
                                         ),
                                 ),
-                                _cell(_text(map['birth_date'])),
-                                _cell(_text(map['position_role'])),
+                                _cell(_display(map['birth_date'])),
+                                _cell(_display(map['position_role'])),
                                 TextButton(
                                   onPressed: () => _memberDialog(map),
                                   child: const Text('[編集]'),
@@ -1543,11 +1712,11 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                               ],
                             )
                           else
-                            const Text('なし'),
+                            Text(
+                              _display(map['member_color_name'], '未設定'),
+                            ),
                           Text(
-                            _text(map['profile_bio']).isEmpty
-                                ? 'プロフィール未登録'
-                                : _text(map['profile_bio']),
+                            _display(map['profile_bio'], 'プロフィールは未設定です。'),
                             style: const TextStyle(height: 1.5),
                           ),
                         ],
@@ -1598,8 +1767,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                             return TableRow(
                               children: [
                                 _cell(_text(map['title'])),
-                                _cell(_text(map['event_date'])),
-                                _cell(_text(map['venue'])),
+                                _cell(_display(map['event_date'])),
+                                _cell(_display(map['venue'])),
                                 TextButton(
                                   onPressed: () => _liveDialog(map),
                                   child: const Text('[編集]'),
