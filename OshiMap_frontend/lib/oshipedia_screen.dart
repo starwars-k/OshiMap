@@ -51,6 +51,55 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     'lives',
     'spots',
   ];
+  static const List<String> _prefectureOrder = [
+    '北海道',
+    '青森県',
+    '岩手県',
+    '宮城県',
+    '秋田県',
+    '山形県',
+    '福島県',
+    '茨城県',
+    '栃木県',
+    '群馬県',
+    '埼玉県',
+    '千葉県',
+    '東京都',
+    '神奈川県',
+    '新潟県',
+    '富山県',
+    '石川県',
+    '福井県',
+    '山梨県',
+    '長野県',
+    '岐阜県',
+    '静岡県',
+    '愛知県',
+    '三重県',
+    '滋賀県',
+    '京都府',
+    '大阪府',
+    '兵庫県',
+    '奈良県',
+    '和歌山県',
+    '鳥取県',
+    '島根県',
+    '岡山県',
+    '広島県',
+    '山口県',
+    '徳島県',
+    '香川県',
+    '愛媛県',
+    '高知県',
+    '福岡県',
+    '佐賀県',
+    '長崎県',
+    '熊本県',
+    '大分県',
+    '宮崎県',
+    '鹿児島県',
+    '沖縄県',
+  ];
   late List<String> _tabOrder;
   late Set<String> _visibleTabs;
   JsonMap? _data;
@@ -61,7 +110,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
   String? _liveMonthFilter;
   String? _liveCountryFilter;
   String? _livePrefectureFilter;
-  String? _liveTitleFilter;
   String? _liveHostFilter;
   String? _liveFCFilter;
   String _liveKeyword = '';
@@ -431,8 +479,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('初期化'),
           ),
-        ],
-      ),
+          ],
+        ),
     );
     if (confirmed != true) return;
     setState(() {
@@ -654,12 +702,15 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     String text, {
     bool label = false,
     TextAlign align = TextAlign.start,
+    bool bordered = true,
   }) => Container(
     constraints: const BoxConstraints(minWidth: 70),
     padding: const EdgeInsets.all(8),
     decoration: BoxDecoration(
       color: label ? const Color(0xFFF1F5F9) : const Color(0xFFFFFFFF),
-      border: Border.all(color: const Color(0xFFCBD5E1), width: 0.5),
+      border: bordered
+          ? Border.all(color: const Color(0xFFCBD5E1), width: 0.5)
+          : null,
     ),
     child: Text(
       text,
@@ -776,11 +827,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     for (final raw in lives) {
       final live = _map(raw);
       final title = _text(live['title']);
-      if (_liveTitleFilter != null &&
-          _liveTitleFilter!.isNotEmpty &&
-          title != _liveTitleFilter) {
-        continue;
-      }
       final searchable = <String>[
         title,
         _text(live['description']),
@@ -948,11 +994,8 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     final years = <String>{};
     final countries = <String>{};
     final prefectures = <String>{};
-    final titles = <String>{};
     for (final raw in lives) {
       final live = _map(raw);
-      final title = _text(live['title']);
-      if (title.isNotEmpty) titles.add(title);
       for (final rawDate in _listValue(live['dates'])) {
         final date = _map(rawDate);
         final parsed = DateTime.tryParse(_text(date['event_date']));
@@ -1007,16 +1050,23 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                 _liveFilterDropdown(
                   label: '県',
                   value: _livePrefectureFilter,
-                  items: prefectures.toList()..sort(),
+                  items: () {
+                    final known = prefectures
+                        .where(_prefectureOrder.contains)
+                        .toList()
+                      ..sort(
+                        (a, b) => _prefectureOrder
+                            .indexOf(a)
+                            .compareTo(_prefectureOrder.indexOf(b)),
+                      );
+                    final overseas = prefectures
+                        .where((item) => !_prefectureOrder.contains(item))
+                        .toList()
+                      ..sort();
+                    return [...known, ...overseas];
+                  }(),
                   onChanged: (value) =>
                       setState(() => _livePrefectureFilter = value),
-                ),
-                _liveFilterDropdown(
-                  label: 'ライブ・ツアー',
-                  value: _liveTitleFilter,
-                  items: titles.toList()..sort(),
-                  onChanged: (value) =>
-                      setState(() => _liveTitleFilter = value),
                 ),
                 _liveFilterDropdown(
                   label: '主催',
@@ -1081,7 +1131,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                   _liveMonthFilter = null;
                   _liveCountryFilter = null;
                   _livePrefectureFilter = null;
-                  _liveTitleFilter = null;
                   _liveHostFilter = null;
                   _liveFCFilter = null;
                   _liveKeyword = '';
@@ -1704,7 +1753,7 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                           : '緯度 ${lat!.toStringAsFixed(5)} / 経度 ${lng!.toStringAsFixed(5)}',
                     ),
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -1751,8 +1800,12 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
     Widget? action,
     Key? key,
   }) {
+    final sectionKey = key is GlobalKey
+        ? key
+        : _keys.putIfAbsent('$number', () => GlobalKey());
+    _keys['$number'] = sectionKey;
     return Container(
-      key: key,
+      key: sectionKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1899,18 +1952,12 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
         ? '選択中の推しグループ'
         : _text(group['name']);
     final width = MediaQuery.of(context).size.width;
-    final k1 = GlobalKey();
-    final k2 = GlobalKey();
-    final k3 = GlobalKey();
-    _keys['1'] = k1;
-    _keys['2'] = k2;
-    _keys['3'] = k3;
     return Scaffold(
       resizeToAvoidBottomInset: true,
       backgroundColor: pageBackground,
       body: RefreshIndicator(
         onRefresh: _load,
-        child: ListView(
+        child: SingleChildScrollView(
           controller: _scroll,
           padding: EdgeInsets.fromLTRB(
             width < 480 ? 12 : 24,
@@ -1918,7 +1965,9 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
             width < 480 ? 12 : 24,
             96,
           ),
-          children: [
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
             Text(
               groupName,
               style: TextStyle(
@@ -2003,126 +2052,173 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
             ),
             const SizedBox(height: 12),
             Container(
-              decoration: BoxDecoration(
-                color: cardBackground,
-                border: Border.all(color: borderColor),
-              ),
+              color: cardBackground,
               child: Table(
                 border: TableBorder.all(color: borderColor, width: 1),
+                defaultVerticalAlignment:
+                    TableCellVerticalAlignment.intrinsicHeight,
                 columnWidths: width < 480
                     ? const {0: FixedColumnWidth(116), 1: FlexColumnWidth()}
                     : const {0: FixedColumnWidth(180), 1: FlexColumnWidth()},
                 children: [
                   TableRow(
-                    children: [_cell('グループ名', label: true), _cell(groupName)],
-                  ),
-                  TableRow(
                     children: [
-                      _cell('結成年・デビュー年', label: true),
-                      _cell((() {
-                        final formed = _text(profile['formed_year']).trim();
-                        final debut = _text(profile['debut_year']).trim();
-                        if (formed.isNotEmpty && debut.isNotEmpty) {
-                          return '$formed／$debut';
-                        }
-                        return formed.isNotEmpty ? formed : debut;
-                      })()),
+                      _cell('グループ名', label: true, bordered: false),
+                      _cell(groupName, bordered: false),
                     ],
                   ),
                   TableRow(
                     children: [
-                      _cell('事務所・レーベル', label: true),
-                      _cell((() {
-                        final agency = _text(profile['agency']).trim();
-                        final agencyLabel = _text(profile['agency_label']).trim();
-                        final label = _text(profile['label']).trim();
-                        final parts = [
-                          if (agency.isNotEmpty) agency
-                          else if (agencyLabel.isNotEmpty) agencyLabel,
-                          if (label.isNotEmpty) label,
-                        ];
-                        return parts.join(' ／ ');
-                      })()),
+                      _cell('結成年・デビュー年', label: true, bordered: false),
+                      _cell(
+                        (() {
+                          final formed = _text(profile['formed_year']).trim();
+                          final debut = _text(profile['debut_year']).trim();
+                          if (formed.isNotEmpty && debut.isNotEmpty) {
+                            return '$formed／$debut';
+                          }
+                          return formed.isNotEmpty ? formed : debut;
+                        })(),
+                        bordered: false,
+                      ),
                     ],
                   ),
                   TableRow(
                     children: [
-                      _cell('ファンネーム', label: true),
-                      _cell(_text(profile['fan_name']).trim()),
+                      _cell('事務所・レーベル', label: true, bordered: false),
+                      _cell(
+                        (() {
+                          final agency = _text(profile['agency']).trim();
+                          final agencyLabel = _text(profile['agency_label']).trim();
+                          final label = _text(profile['label']).trim();
+                          final parts = [
+                            if (agency.isNotEmpty) agency
+                            else if (agencyLabel.isNotEmpty) agencyLabel,
+                            if (label.isNotEmpty) label,
+                          ];
+                          return parts.join(' ／ ');
+                        })(),
+                        bordered: false,
+                      ),
                     ],
                   ),
                   TableRow(
                     children: [
-                      _cell('公式URL', label: true),
-                      _cell(_text(profile['official_url']).trim()),
+                      _cell('ファンネーム', label: true, bordered: false),
+                      _cell(_text(profile['fan_name']).trim(), bordered: false),
                     ],
                   ),
                   TableRow(
                     children: [
-                      _cell('メンバー', label: true),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _cell((() {
-                            final names = members
-                                .whereType<Map>()
-                                .map((map) => _text(map['name']).trim())
-                                .where((name) => name.isNotEmpty)
-                                .take(3)
-                                .join('、');
-                            return names;
-                          })()),
-                          if (members.length >= 4)
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () => _scrollToSection('1'),
-                                child: const Padding(
-                                  padding: EdgeInsets.only(top: 2),
-                                  child: Text('すべて表示'),
+                      _cell('公式URL', label: true, bordered: false),
+                      _cell(_text(profile['official_url']).trim(), bordered: false),
+                    ],
+                  ),
+                  TableRow(
+                    children: [
+                      _cell('メンバー', label: true, bordered: false),
+                      Container(
+                        width: double.infinity,
+                        color: const Color(0xFFFFFFFF),
+                        padding: const EdgeInsets.all(8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text((() {
+                              final names = members
+                                  .whereType<Map>()
+                                  .map((map) => _text(map['name']).trim())
+                                  .where((name) => name.isNotEmpty)
+                                  .take(3)
+                                  .join('、');
+                              return names;
+                            })()),
+                            if (members.length > 3)
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: _visibleTabs.contains('members')
+                                      ? GestureDetector(
+                                          behavior: HitTestBehavior.opaque,
+                                          onTap: () => _scrollToSection(
+                                            '${_tabNumber('members')}',
+                                          ),
+                                          child: Text(
+                                            '他${members.length - 3}件',
+                                            style: TextStyle(
+                                              color: widget.themeColor,
+                                            ),
+                                          ),
+                                        )
+                                      : Text(
+                                          '他${members.length - 3}件',
+                                          style: TextStyle(
+                                            color: widget.themeColor,
+                                          ),
+                                        ),
                                 ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),
                   TableRow(
                     children: [
-                      _cell('ライブ', label: true),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _cell(lives.take(2).map((raw) {
-                            final live = _map(raw);
-                            final title = _text(live['title']).trim();
-                            final date = _text(live['event_date']).trim();
-                            return title.isNotEmpty
-                                ? (date.isNotEmpty ? '$title（$date）' : title)
-                                : date;
-                          }).join('\n')),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => _scrollToSection('2'),
-                              child: const Padding(
-                                padding: EdgeInsets.only(top: 2),
-                                child: Text('すべて表示'),
+                      _cell('ライブ', label: true, bordered: false),
+                      Container(
+                        width: double.infinity,
+                        color: const Color(0xFFFFFFFF),
+                        padding: const EdgeInsets.all(8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(lives.take(2).map((raw) {
+                              final live = _map(raw);
+                              final title = _text(live['title']).trim();
+                              final date = _text(live['event_date']).trim();
+                              return title.isNotEmpty
+                                  ? (date.isNotEmpty ? '$title（$date）' : title)
+                                  : date;
+                            }).join('\n')),
+                            if (lives.length > 2)
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: _visibleTabs.contains('lives')
+                                      ? GestureDetector(
+                                          behavior: HitTestBehavior.opaque,
+                                          onTap: () => _scrollToSection(
+                                            '${_tabNumber('lives')}',
+                                          ),
+                                          child: Text(
+                                            '他${lives.length - 2}件',
+                                            style: TextStyle(
+                                              color: widget.themeColor,
+                                            ),
+                                          ),
+                                        )
+                                      : Text(
+                                          '他${lives.length - 2}件',
+                                          style: TextStyle(
+                                            color: widget.themeColor,
+                                          ),
+                                        ),
+                                ),
                               ),
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),
                   TableRow(
                     children: [
-                      _cell('聖地数', label: true),
-                      _cell('${spots.length}'),
+                      _cell('聖地数', label: true, bordered: false),
+                      _cell('${spots.length}', bordered: false),
                     ],
                   ),
                 ],
@@ -2199,7 +2295,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                     ],
                   ),
                   number: 1,
-                  key: k1,
                   action: TextButton(
                     onPressed: () => _memberDialog(),
                     child: const Text('[+ メンバー追加]'),
@@ -2234,7 +2329,6 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                     ],
                   ),
                   number: 2,
-                  key: k2,
                   action: TextButton(
                     onPressed: () => _liveDialog(),
                     child: const Text('[+ ライブ追加]'),
@@ -2324,14 +2418,13 @@ class _OshipediaScreenState extends State<OshipediaScreen> {
                     ],
                   ),
                   number: 3,
-                  key: k3,
                   action: TextButton(
                     onPressed: () => _spotDialog(),
                     child: const Text('[+ 聖地情報を追加]'),
                   ),
                 ),
             ],
-          ],
+          ),
         ),
       ),
     );
