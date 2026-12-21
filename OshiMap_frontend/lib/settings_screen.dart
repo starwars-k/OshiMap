@@ -258,6 +258,7 @@ class OshipediaTransferButton extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
     child: OutlinedButton.icon(
+      key: const ValueKey('oshipedia_transfer_button'),
       onPressed: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (context) =>

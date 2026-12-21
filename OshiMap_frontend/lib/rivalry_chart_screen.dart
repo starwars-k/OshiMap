@@ -17,11 +17,14 @@ class RivalryChartItem extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => isOwnOshi
-      ? InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onOpenOwnOshipedia,
-          child: child,
-        )
-      : child;
+  Widget build(BuildContext context) {
+    if (!isOwnOshi) {
+      return IgnorePointer(child: child);
+    }
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onOpenOwnOshipedia,
+      child: child,
+    );
+  }
 }
