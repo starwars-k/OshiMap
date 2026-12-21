@@ -2208,6 +2208,27 @@ class _ProfileTabState extends State<ProfileTab> {
   }
 
   Future<void> _showAttendedLiveDialog() async {
+    String normalizeLiveTitle(String title) =>
+        title.replaceAll('“', '"').replaceAll('”', '"').trim();
+    void addLiveTitle(List<String> titles, String title) {
+      final normalizedTitle = normalizeLiveTitle(title);
+      if (normalizedTitle.isEmpty ||
+          titles.any(
+            (existing) =>
+                normalizeLiveTitle(existing) == normalizedTitle,
+          )) {
+        return;
+      }
+      titles.add(normalizedTitle);
+    }
+    String? findLiveTitle(List<String> titles, String title) {
+      final normalizedTitle = normalizeLiveTitle(title);
+      for (final existing in titles) {
+        if (normalizeLiveTitle(existing) == normalizedTitle) return existing;
+      }
+      return null;
+    }
+
     final activeOshi =
         widget.activeOshi ??
         (widget.userOshis.isEmpty ? null : widget.userOshis.first);
@@ -2221,18 +2242,15 @@ class _ProfileTabState extends State<ProfileTab> {
     final draft = _attendedLives
         .map((item) => Map<String, dynamic>.from(item as Map))
         .toList();
-    final liveTitles = lives
-        .map(
-          (raw) =>
-              Map<String, dynamic>.from(raw as Map)['title']?.toString() ?? '',
-        )
-        .where((title) => title.isNotEmpty)
-        .toSet()
-        .toList();
+    final liveTitles = <String>[];
+    for (final raw in lives) {
+      addLiveTitle(
+        liveTitles,
+        Map<String, dynamic>.from(raw as Map)['title']?.toString() ?? '',
+      );
+    }
     for (final raw in draft) {
-      final title = raw['title']?.toString().trim() ?? '';
-      if (title.isNotEmpty && !liveTitles.contains(title))
-        liveTitles.add(title);
+      addLiveTitle(liveTitles, raw['title']?.toString() ?? '');
     }
     await showDialog<void>(
       context: context,
@@ -2240,7 +2258,8 @@ class _ProfileTabState extends State<ProfileTab> {
         builder: (ctx, setDialogState) {
           final selectedLives = lives.where((raw) {
             final live = Map<String, dynamic>.from(raw as Map);
-            return live['title']?.toString().trim() == selectedTitle;
+            return normalizeLiveTitle(live['title']?.toString() ?? '') ==
+                normalizeLiveTitle(selectedTitle);
           }).toList();
           final schedules = <String, ({String date, String venue})>{};
           for (final raw in selectedLives) {
@@ -2270,7 +2289,9 @@ class _ProfileTabState extends State<ProfileTab> {
             }
           }
           for (final existing in draft.where(
-            (item) => item['title']?.toString().trim() == selectedTitle,
+            (item) =>
+                normalizeLiveTitle(item['title']?.toString() ?? '') ==
+                normalizeLiveTitle(selectedTitle),
           )) {
             final date = existing['event_date']?.toString() ?? '';
             final venue = existing['venue']?.toString() ?? '';
@@ -2319,16 +2340,14 @@ class _ProfileTabState extends State<ProfileTab> {
                           ),
                           onTap: () => setDialogState(() {
                             editingIndex = index;
-                            selectedTitle =
-                                draft[index]['title']?.toString() ?? '';
+                            selectedTitle = normalizeLiveTitle(
+                              draft[index]['title']?.toString() ?? '',
+                            );
                             selectedDate =
                                 draft[index]['event_date']?.toString() ?? '';
                             selectedVenue =
                                 draft[index]['venue']?.toString() ?? '';
-                            if (!liveTitles.contains(selectedTitle) &&
-                                selectedTitle.isNotEmpty) {
-                              liveTitles.add(selectedTitle);
-                            }
+                            addLiveTitle(liveTitles, selectedTitle);
                           }),
                           trailing: IconButton(
                             icon: const Icon(Icons.delete_outline),
@@ -2346,9 +2365,7 @@ class _ProfileTabState extends State<ProfileTab> {
                       ),
                       initialValue: selectedTitle.isEmpty
                           ? null
-                          : liveTitles.contains(selectedTitle)
-                          ? selectedTitle
-                          : null,
+                          : findLiveTitle(liveTitles, selectedTitle),
                       isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: '選択したライブタイトル',
@@ -2414,7 +2431,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   final item = <String, dynamic>{
                     'group_id': selectedGroupId,
                     'group_name': selectedGroupName,
-                    'title': selectedTitle.trim(),
+                    'title': normalizeLiveTitle(selectedTitle),
                     'event_date': selectedDate.trim(),
                     'venue': selectedVenue.trim(),
                   };
